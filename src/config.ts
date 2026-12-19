@@ -18,6 +18,8 @@ export interface SternwayConfig {
   schedule: { passEveryMin: number; nightHours: number };
   /** The Pilot's conflict classifier (rule 4). Its provider key is read only from the environment. */
   pilot: { classifierModel: string; classifierTimeoutSec: number };
+  /** The Wright: Tirion's time limit and the provider variables passed into its sandbox (nothing else is). */
+  wright: { timeoutSec: number; passEnv: string[] };
 }
 
 /** A line name becomes part of a cell id and a branch name (SPEC section 8), so it must fit [\w.]+. */
@@ -31,6 +33,11 @@ const nonEmpty = z.string().trim().min(1);
 export const DEFAULT_TEST_GLOBS = ["test/**", "tests/**", "**/*.test.*", "**/*.spec.*"] as const;
 /** A small, cheap model is enough to pick "mechanical" or "semantic"; `vendor:model` as Omega reads it. */
 export const DEFAULT_CLASSIFIER_MODEL = "anthropic:claude-haiku-4-5";
+/** Provider keys Tirion may need; only those set in the environment are passed. Tokens are never on this list. */
+export const DEFAULT_TIRION_PASS_ENV = ["ANTHROPIC_API_KEY", "OPENAI_API_KEY", "GEMINI_API_KEY", "OPENROUTER_API_KEY"] as const;
+/** Environment variable names that must never reach Tirion, whatever the config says. */
+export const FORBIDDEN_TIRION_ENV: ReadonlySet<string> = new Set(["GITHUB_TOKEN", "GH_TOKEN", "SONAR_TOKEN"]);
+const ENV_NAME_PATTERN = /^[A-Za-z_]\w*$/;
 const positiveInt = z.number().int().positive();
 
 function isValidRegex(pattern: string): boolean {
@@ -85,6 +92,19 @@ export const configSchema = z.strictObject({
     .strictObject({
       classifierModel: nonEmpty.default(DEFAULT_CLASSIFIER_MODEL),
       classifierTimeoutSec: positiveInt.default(60),
+    })
+    .prefault({}),
+  wright: z
+    .strictObject({
+      timeoutSec: positiveInt.default(900),
+      passEnv: z
+        .array(
+          z
+            .string()
+            .regex(ENV_NAME_PATTERN, "must be an environment variable name")
+            .refine((name) => !FORBIDDEN_TIRION_ENV.has(name.toUpperCase()), "GitHub and Sonar tokens never reach Tirion"),
+        )
+        .default([...DEFAULT_TIRION_PASS_ENV]),
     })
     .prefault({}),
 });

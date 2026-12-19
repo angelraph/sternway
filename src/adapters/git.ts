@@ -184,9 +184,23 @@ export async function cherryPick(worktree: string, sha: string, options: CherryP
  * ("(cherry picked from commit <sha>)"), or undefined when the branch has no such pick.
  */
 export async function findCherryPick(worktree: string, sourceSha: string, since: string): Promise<string | undefined> {
-  const line = `(cherry picked from commit ${sourceSha})`;
-  const out = await git(worktree).raw(["log", "--format=%H", "--fixed-strings", `--grep=${line}`, `${since}..HEAD`]);
+  return findCommitWithMessage(worktree, `(cherry picked from commit ${sourceSha})`, since);
+}
+
+/** The newest commit in `since..HEAD` whose message contains `text` literally, or undefined. */
+export async function findCommitWithMessage(worktree: string, text: string, since: string): Promise<string | undefined> {
+  const out = await git(worktree).raw(["log", "--format=%H", "--fixed-strings", `--grep=${text}`, `${since}..HEAD`]);
   return nonEmptyLines(out)[0];
+}
+
+/** The patch a commit made against its first parent (for a merge: everything the merged branch brought). */
+export async function commitPatch(dir: string, sha: string): Promise<string> {
+  return git(dir).raw(["diff", "--no-color", `${sha}^1`, sha]);
+}
+
+/** `git diff --numstat --no-renames <from> <to>`: per file added and deleted lines, renames as delete + add. */
+export async function diffNumstat(dir: string, from: string, to: string): Promise<string> {
+  return git(dir).raw(["diff", "--numstat", "--no-renames", from, to]);
 }
 
 /** Which of `paths` are files in the tree of `rev`. */

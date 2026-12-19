@@ -3,6 +3,8 @@
 import { realpathSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
+import { resolveTirionCommand, type TirionCommand } from "./adapters/tirion.js";
+import { admitWorker, omegaCliAdmissionRunner, resolveOmegaCommand, type AdmissionRunner } from "./crew/admission.js";
 import type { LineName } from "./types.js";
 
 export type Command =
@@ -118,6 +120,35 @@ export async function main(
   return handler(command);
 }
 
+export interface AdmitDeps {
+  stateRoot?: string;
+  /** Defaults to resolveTirionCommand(). */
+  tirion?: () => TirionCommand;
+  /** Defaults to the Omega CLI's `delegated-work code-worker-admit`. */
+  runner?: () => AdmissionRunner;
+  io?: CliIo;
+}
+
+/** `sternway admit`: runs the code-worker admission once, stores state/admission.json and prints its status. */
+export function createAdmitHandler(deps: AdmitDeps = {}): CommandHandler {
+  return async () => {
+    const io = deps.io ?? defaultIo;
+    try {
+      const record = await admitWorker({
+        stateRoot: deps.stateRoot ?? "state",
+        tirion: (deps.tirion ?? (() => resolveTirionCommand()))(),
+        runner: (deps.runner ?? (() => omegaCliAdmissionRunner(resolveOmegaCommand())))(),
+      });
+      io.out(`Tirion code-worker admission: ${record.status} (omega exit ${record.exitCode}, kit ${record.kitPath})\n`);
+      if (record.status !== "passed" && record.detail !== undefined) io.err(`${record.detail}\n`);
+      return record.status === "passed" ? 0 : 1;
+    } catch (error) {
+      io.err(`sternway admit: ${(error as Error).message}\n`);
+      return 1;
+    }
+  };
+}
+
 /** True when this module is the process entry point (not when imported by tests). */
 export function isEntryPoint(moduleUrl: string, scriptPath: string | undefined): boolean {
   if (scriptPath === undefined) {
@@ -127,5 +158,5 @@ export function isEntryPoint(moduleUrl: string, scriptPath: string | undefined):
 }
 
 if (isEntryPoint(import.meta.url, process.argv[1])) {
-  process.exitCode = await main(process.argv.slice(2));
+  process.exitCode = await main(process.argv.slice(2), { admit: createAdmitHandler() });
 }

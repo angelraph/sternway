@@ -54,7 +54,11 @@ export type RefusalCode =
   | "DIFF_OVER_BUDGET"
   | "TIRION_TIMEOUT"
   | "SUITE_BROKEN"
-  | "NO_TEST_IN_FIX";
+  | "NO_TEST_IN_FIX"
+  /** Tirion is not admitted as an Omega code worker (`sternway admit` has not passed). */
+  | "WORKER_NOT_ADMITTED"
+  /** Tirion kept failing (exit 1 twice, exit 75 past its retries, a usage error, or no resolved commit). */
+  | "TIRION_FAILED";
 
 export interface SonarGate {
   status: "OK" | "ERROR";
@@ -71,7 +75,8 @@ export interface Cell {
   exposure?: Exposure;
   /** sha: the picked commit (clean). reason: why the conflict got its class (conflict). */
   pick?: { result: "clean" | "conflict"; sha?: string; conflictClass?: ConflictClass; reason?: string; files?: string[] };
-  wright?: { sessionId?: string; attempts: number; costUsd?: number; exitCode?: number };
+  /** commitSha: the resolved commit (carries the `Sternway-Cell: <cellId>` trailer). */
+  wright?: { sessionId?: string; attempts: number; costUsd?: number; exitCode?: number; commitSha?: string };
   verify?: { redBefore: boolean; greenAfter: boolean; suitePassed: boolean; headSha: string; sonar?: SonarGate };
   pr?: { number: number; url: string; draft: true };
   refusal?: { code: RefusalCode; detail: string };

@@ -1,53 +1,27 @@
-import { writeFile } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { InMemorySubagentSessionStore, SubagentSupervisor, type SubagentSessionRecord } from "@future-agi/omega-core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
-  childEnv,
   classifyExit,
-  defaultSpawn,
   parseResultJson,
+  resolveTirionCommand,
   runTirion,
-  type SpawnOutcome,
-  type SpawnRequest,
+  sessionIdFromLogLine,
+  tirionArgs,
+  tirionEnvNames,
+  TirionNotFoundError,
+  type TirionCommand,
 } from "../../src/adapters/tirion.js";
 import { makeTempDir, removeTempDir } from "../helpers/child.js";
 
-const options = { taskFile: join("wt", ".sternway", "task.md"), cwd: "wt", timeoutSec: 900 };
 const resultJson = JSON.stringify({ session_id: "sess_abcd1234", exit_classification: "success", cost: { estimated_usd_micros: 1_250_000 } });
 
-function fakeSpawn(outcome: SpawnOutcome): { spawn: (request: SpawnRequest) => Promise<SpawnOutcome>; requests: SpawnRequest[] } {
-  const requests: SpawnRequest[] = [];
-  return {
-    spawn: async (request) => {
-      requests.push(request);
-      return outcome;
-    },
-    requests,
-  };
-}
-
-const missingFile = async (): Promise<string> => {
-  throw new Error("ENOENT");
-};
-
-describe("runTirion", () => {
-  it("runs headless with the documented flags and parses the result file", async () => {
-    const { spawn, requests } = fakeSpawn({ exitCode: 0, signal: null });
-    const read: string[] = [];
-    const result = await runTirion(options, {
-      spawn,
-      env: {},
-      readFile: async (path) => {
-        read.push(path);
-        return resultJson;
-      },
-    });
-
-    const resultFile = join("wt", ".sternway", "tirion-result.json");
-    expect(result).toEqual({ exitCode: 0, outcome: "ok", sessionId: "sess_abcd1234", classification: "success", costUsd: 1.25 });
-    expect(read).toEqual([resultFile]);
-    expect(requests[0]).toMatchObject({ command: "tirion", cwd: "wt", killAfterMs: 960_000 });
-    expect(requests[0]?.args).toEqual([
+describe("tirionArgs", () => {
+  it("builds the documented headless command line, with --resume only when resuming", () => {
+    const options = { taskFile: join("wt", ".sternway", "task.md"), cwd: "wt", timeoutSec: 900 };
+    const args = tirionArgs(options, "r.json");
+    expect(args).toEqual([
       "--cd",
       "wt",
       "--mode",
@@ -57,37 +31,13 @@ describe("runTirion", () => {
       "--format",
       "result-json",
       "--result-file",
-      resultFile,
+      "r.json",
       "--prompt-permission-mode",
       "fail-on-ask",
       "--timeout",
       "900",
     ]);
-  });
-
-  it("adds --resume only when resuming, and keeps that session id when no result file exists", async () => {
-    const { spawn, requests } = fakeSpawn({ exitCode: 75, signal: null });
-    const result = await runTirion({ ...options, resumeSessionId: "sess_feed", resultFile: "r.json", command: "tirion.exe" }, { spawn, env: {}, readFile: missingFile });
-    expect(requests[0]?.args.slice(-2)).toEqual(["--resume", "sess_feed"]);
-    expect(requests[0]?.args).toContain("r.json");
-    expect(requests[0]?.command).toBe("tirion.exe");
-    expect(result).toEqual({ exitCode: 75, outcome: "retry", sessionId: "sess_feed" });
-  });
-
-  it.each([
-    [{ exitCode: null, signal: "SIGTERM" }, 143, "timeout"],
-    [{ exitCode: null, signal: "SIGINT" }, 130, "interrupted"],
-  ] as const)("maps a kill by signal %o to exit %i", async (outcome, exitCode, classified) => {
-    const result = await runTirion(options, { ...fakeSpawn(outcome), env: {}, readFile: missingFile });
-    expect(result).toEqual({ exitCode, outcome: classified });
-  });
-
-  it("passes a minimal env: base variables and passEnv only", async () => {
-    const { spawn, requests } = fakeSpawn({ exitCode: 0, signal: null });
-    const env = { PATH: "/bin", SystemRoot: "C:\\Windows", TIRION_HOME: "/t", GITHUB_TOKEN: "gh", SONAR_TOKEN: "s", ANTHROPIC_API_KEY: "k" };
-    await runTirion({ ...options, passEnv: ["ANTHROPIC_API_KEY", "UNSET_VAR"] }, { spawn, env, readFile: missingFile });
-    expect(requests[0]?.env).toEqual({ PATH: "/bin", SystemRoot: "C:\\Windows", TIRION_HOME: "/t", ANTHROPIC_API_KEY: "k" });
-    expect(childEnv({ HOME: "/h", OTHER: "x" })).toEqual({ HOME: "/h" });
+    expect(tirionArgs({ ...options, resumeSessionId: "sess_feed" }, "r.json").slice(-2)).toEqual(["--resume", "sess_feed"]);
   });
 });
 
@@ -104,15 +54,11 @@ describe("classifyExit", () => {
   ] as const)("maps %i to %s", (code, outcome) => {
     expect(classifyExit(code)).toBe(outcome);
   });
-
-  it("treats a signal kill without a code as timeout unless it was SIGINT", () => {
-    expect(classifyExit(null)).toBe("timeout");
-    expect(classifyExit(null, "SIGINT")).toBe("interrupted");
-  });
 });
 
 describe("parseResultJson", () => {
   it.each([
+    [resultJson, { sessionId: "sess_abcd1234", classification: "success", costUsd: 1.25 }],
     ['{"cost":{"total_cost_usd":0.5}}', { costUsd: 0.5 }],
     ['{"cost_usd":2,"session_id":7}', { costUsd: 2 }],
     ['{"cost":null}', {}],
@@ -125,42 +71,140 @@ describe("parseResultJson", () => {
   });
 });
 
-describe("defaultSpawn and the real result file", () => {
+describe("sessionIdFromLogLine", () => {
+  it.each([
+    ["session sess_01HZX9.a-b started", "sess_01HZX9.a-b"],
+    ["[tirion] session (sess_abc), workspace=x", "sess_abc"],
+    ['{"session":"sess_q1"}', undefined],
+    ["session: 'sess_q2';", "sess_q2"],
+    ["sess_ alone", undefined],
+    ["no id here", undefined],
+    ["sess_bad/char", undefined],
+    ["", undefined],
+  ])("reads %j", (line, expected) => {
+    expect(sessionIdFromLogLine(line)).toBe(expected);
+  });
+});
+
+describe("tirionEnvNames", () => {
+  it("passes the settings variables and provider keys, never a GitHub or Sonar token", () => {
+    expect(tirionEnvNames(["ANTHROPIC_API_KEY", "GITHUB_TOKEN", "sonar_token", "GH_TOKEN", "TIRION_HOME"])).toEqual(["TIRION_HOME", "TIRION_SETTINGS_PATH", "ANTHROPIC_API_KEY"]);
+    expect(tirionEnvNames()).toEqual(["TIRION_HOME", "TIRION_SETTINGS_PATH"]);
+  });
+});
+
+describe("resolveTirionCommand", () => {
+  const abs = process.platform === "win32" ? "C:\\tools\\tirion.exe" : "/opt/tirion";
+  const yes = () => true;
+  const no = () => false;
+
+  it("uses an absolute TIRION_PATH", () => {
+    expect(resolveTirionCommand({ TIRION_PATH: ` ${abs} ` }, process.platform, yes)).toEqual({ command: abs, args: [] });
+  });
+
+  it.each([
+    [{ TIRION_PATH: "tirion" }, yes, "must be an absolute path"],
+    [{ TIRION_PATH: abs }, no, "names no file"],
+    [{}, yes, "set TIRION_PATH"],
+  ] as const)("refuses %j", (env, exists, message) => {
+    expect(() => resolveTirionCommand(env, "linux", exists)).toThrow(TirionNotFoundError);
+    expect(() => resolveTirionCommand(env, "linux", exists)).toThrow(message);
+  });
+
+  it("falls back to the standard install location, never to PATH", () => {
+    expect(resolveTirionCommand({ LOCALAPPDATA: "C:\\Users\\a\\AppData\\Local" }, "win32", yes).command).toBe(join("C:\\Users\\a\\AppData\\Local", "Programs", "tirion", "tirion.exe"));
+    expect(resolveTirionCommand({ HOME: "/home/a" }, "linux", yes).command).toBe(join("/home/a", ".local", "bin", "tirion"));
+    expect(() => resolveTirionCommand({ HOME: "/home/a" }, "linux", no)).toThrow(/tirion not found at/);
+  });
+});
+
+describe("runTirion under an Omega supervisor", () => {
   let dir: string;
+  let supervisor: SubagentSupervisor;
 
   beforeEach(async () => {
     dir = await makeTempDir("tirion");
+    await mkdir(join(dir, ".sternway"), { recursive: true });
+    supervisor = new SubagentSupervisor({ store: new InMemorySubagentSessionStore(), supervisorId: "sternway" });
   });
 
   afterEach(async () => {
+    supervisor.dispose();
     await removeTempDir(dir);
   });
 
-  const node = (script: string, killAfterMs = 20_000): SpawnRequest => ({
-    command: process.execPath,
-    args: ["-e", script],
-    cwd: dir,
-    env: childEnv(process.env),
-    killAfterMs,
+  /** A node one-liner standing in for tirion; Tirion's own flags follow it and are ignored. */
+  const node = (script: string): TirionCommand => ({ command: process.execPath, args: ["-e", script, "--"] });
+  const options = (tirion: TirionCommand, extra: object = {}) => ({ taskFile: join(dir, ".sternway", "task.md"), cwd: dir, timeoutSec: 30, tirion, ...extra });
+
+  it("reports the session id from the log before the run ends, then the result file's cost", { timeout: 30_000 }, async () => {
+    const seen: { id: string; resultWritten: boolean }[] = [];
+    const resultFile = join(dir, ".sternway", "tirion-result.json");
+    const script = [
+      "process.stderr.write('session sess_early1 opened\\n');",
+      `setTimeout(() => { require('fs').writeFileSync(${JSON.stringify(resultFile)}, ${JSON.stringify(resultJson.replace("sess_abcd1234", "sess_early1"))}); process.exit(0); }, 300);`,
+    ].join(" ");
+    const result = await runTirion(options(node(script)), {
+      supervisor,
+      onSessionId: async (id) => {
+        seen.push({ id, resultWritten: await import("node:fs").then((fs) => fs.existsSync(resultFile)) });
+      },
+    });
+    expect(seen).toEqual([{ id: "sess_early1", resultWritten: false }]);
+    expect(result).toMatchObject({ exitCode: 0, outcome: "ok", sessionId: "sess_early1", costUsd: 1.25, classification: "success" });
+    expect(result.subagentSessionId).toMatch(/^subagent/);
   });
 
-  it("reports the child's exit code", { timeout: 30_000 }, async () => {
-    await expect(defaultSpawn(node("process.exit(75)"))).resolves.toEqual({ exitCode: 75, signal: null });
+  it("keeps the exit code, reads a session id from a last log line without a newline, and removes a stale result", { timeout: 30_000 }, async () => {
+    await writeFile(join(dir, ".sternway", "tirion-result.json"), resultJson);
+    const ids: string[] = [];
+    const result = await runTirion(options(node("process.stderr.write('log sess_tail9'); process.exit(75)")), { supervisor, onSessionId: async (id) => void ids.push(id) });
+    expect(result).toMatchObject({ exitCode: 75, outcome: "retry", sessionId: "sess_tail9" });
+    expect(result.costUsd).toBeUndefined();
+    expect(ids).toEqual(["sess_tail9"]);
   });
 
-  it("kills a child that outlives its deadline", { timeout: 30_000 }, async () => {
-    const outcome = await defaultSpawn(node("setTimeout(() => {}, 20000)", 200));
-    expect(outcome.exitCode === null ? outcome.signal : outcome.exitCode).not.toBe(0);
+  it("falls back to the resumed session id when Tirion reveals none", { timeout: 30_000 }, async () => {
+    const result = await runTirion(options(node("process.exit(1)"), { resumeSessionId: "sess_old" }), { supervisor });
+    expect(result).toMatchObject({ exitCode: 1, outcome: "failed", sessionId: "sess_old" });
   });
 
-  it("rejects when the command cannot start", async () => {
-    await expect(defaultSpawn({ ...node(""), command: join(dir, "no-such-tirion") })).rejects.toThrow();
+  it("maps the sandbox stopping a run past its deadline to 143", { timeout: 30_000 }, async () => {
+    const result = await runTirion(options(node("setInterval(() => {}, 1000)"), { timeoutSec: 0, killGraceMs: 300 }), { supervisor });
+    expect(result).toMatchObject({ exitCode: 143, outcome: "timeout" });
   });
 
-  it("reads the result file from disk by default", async () => {
-    const resultFile = join(dir, "result.json");
-    await writeFile(resultFile, resultJson);
-    const result = await runTirion({ ...options, resultFile }, { ...fakeSpawn({ exitCode: 1, signal: null }), env: {} });
-    expect(result).toMatchObject({ exitCode: 1, outcome: "failed", sessionId: "sess_abcd1234" });
+  it("surfaces a failing checkpoint write instead of losing it", { timeout: 30_000 }, async () => {
+    await expect(
+      runTirion(options(node("process.stderr.write('sess_x1\\n')")), {
+        supervisor,
+        onSessionId: async () => {
+          throw new Error("disk full");
+        },
+      }),
+    ).rejects.toThrow("disk full");
+  });
+
+  it("throws when the supervisor never ran the command", async () => {
+    const refused = { id: "s1", status: "failed", error: "subagent_depth_limit", message: "too deep" } as unknown as SubagentSessionRecord;
+    const fake = { start: async () => refused, wait: async () => refused } as unknown as SubagentSupervisor;
+    await expect(runTirion(options(node("")), { supervisor: fake, readFile: async () => "" })).rejects.toThrow("Tirion did not start: too deep");
+  });
+
+  it("passes only the allowed variables into the sandbox", { timeout: 30_000 }, async () => {
+    const saved = { ...process.env };
+    process.env.GITHUB_TOKEN = "gh-secret";
+    process.env.SONAR_TOKEN = "sonar-secret";
+    process.env.STERNWAY_TEST_KEY = "provider";
+    try {
+      const out = join(dir, "env.json");
+      await runTirion(options(node(`require('fs').writeFileSync(${JSON.stringify(out)}, JSON.stringify(process.env))`), { passEnv: ["STERNWAY_TEST_KEY", "GITHUB_TOKEN"] }), { supervisor });
+      const env = JSON.parse(await import("node:fs/promises").then((fs) => fs.readFile(out, "utf8"))) as Record<string, string>;
+      expect(env.STERNWAY_TEST_KEY).toBe("provider");
+      expect(env.GITHUB_TOKEN).toBeUndefined();
+      expect(env.SONAR_TOKEN).toBeUndefined();
+    } finally {
+      process.env = saved;
+    }
   });
 });

@@ -1,5 +1,60 @@
 {
-  "$comment": "Placeholder. Generated with createOmegaCodeWorkerAdapterManifest (SPEC section 4, Wright; cookbook 53) when the Wright prompt is implemented.",
-  "name": "sternway-wright",
-  "command": "tirion"
+  "protocol": "omega-delegated-worker-adapter-manifest/v0",
+  "createdAt": "2026-12-19T00:00:00.000Z",
+  "name": "Tirion (Sternway Wright)",
+  "runtimeKind": "code_worker",
+  "mode": "single_command",
+  "command": "tirion",
+  "args": [
+    "--mode",
+    "build",
+    "--format",
+    "result-json",
+    "--prompt-permission-mode",
+    "fail-on-ask",
+    "--timeout",
+    "900"
+  ],
+  "taskDelivery": "args",
+  "taskArgFlag": "--prompt",
+  "subagentRuntime": "code-agent",
+  "timeoutMs": 960000,
+  "roles": [
+    "implementer"
+  ],
+  "capabilityRefs": [
+    "code_edit"
+  ],
+  "toolRefs": [],
+  "envVarRefs": [
+    "TIRION_HOME",
+    "TIRION_SETTINGS_PATH"
+  ],
+  "secretRefs": [
+    "ANTHROPIC_API_KEY",
+    "OPENAI_API_KEY",
+    "GEMINI_API_KEY",
+    "OPENROUTER_API_KEY"
+  ],
+  "supportsStreaming": false,
+  "supportsResume": true,
+  "supportsReview": false,
+  "evidenceContract": {
+    "transcriptPolicy": "redacted_replay_ref",
+    "releaseGate": "delegated_work_ready",
+    "reviewRequired": true,
+    "mergeRequired": true,
+    "restCycleRequired": true,
+    "expectedEvidence": [
+      "omega-delegated-work-session/v0",
+      "omega-delegated-worker-supervisor-pool/v0",
+      "omega-delegated-worker-supervisor-pool-eval/v0"
+    ]
+  },
+  "metadata": {
+    "adapterKitProtocol": "omega-code-worker-adapter-kit/v0",
+    "generator": "sternway src/crew/admission.ts buildWorkerManifest"
+  },
+  "adapterId": "sternway-wright-tirion",
+  "fingerprint": "b6cfeb069e90982682b8d5c943b4af31f948a55831156ae6a418d17d29f7a4d9"
 }

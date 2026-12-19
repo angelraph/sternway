@@ -75,7 +75,7 @@ tirion --prompt @<worktree>/.sternway/task.md \
 ```
 - Run it through Omega `SubagentSupervisor` with `FileSubagentSessionStore` at `state/subagents.json`, a fixed `supervisorId: "sternway"`, and `LocalSandbox({ inheritEnv: false })`. Only the provider key is passed through (`--pass-env`, or the profile `env`). (Recipe 52.)
 - Tirion is admitted once as a code worker: `omega delegated-work code-worker-admit worker.manifest.json --task "<trial>"`. Sternway refuses to run Wright while the kit status is not `passed`. (Recipe 53.)
-- Exit codes: `0` → continue · `75` → safe retry (max 2) · `143` → `TIRION_TIMEOUT` · `1` → one retry, then refuse.
+- Exit codes: `0` → continue · `75` → safe retry (max 2), then `TIRION_FAILED` · `143`/`130` → `TIRION_TIMEOUT` · `1` → one retry, then `TIRION_FAILED` · `2`/`3` → `TIRION_FAILED` (usage error, logged loudly). Not admitted → `WORKER_NOT_ADMITTED`.
 - Vortex is configured in Tirion (`/config vortex`), so Tirion runs SonarQube checks on its own edits before it finishes.
 
 ### Pilot conflict classification (rules first, model second)
@@ -139,13 +139,14 @@ type CellStatus = "queued" | "running" | "backported" | "not_affected" | "refuse
 
 type RefusalCode =
   | "NOT_AFFECTED" | "EXPOSURE_UNKNOWN" | "FEATURE_ABSENT" | "SECURITY_SENSITIVE"
-  | "GATE_FAILED_TWICE" | "DIFF_OVER_BUDGET" | "TIRION_TIMEOUT" | "SUITE_BROKEN" | "NO_TEST_IN_FIX";
+  | "GATE_FAILED_TWICE" | "DIFF_OVER_BUDGET" | "TIRION_TIMEOUT" | "SUITE_BROKEN" | "NO_TEST_IN_FIX"
+  | "WORKER_NOT_ADMITTED" | "TIRION_FAILED";
 
 interface Cell {
   id: CellId; fix: Fix; line: LineName; baseSha: string;
   status: CellStatus; exposure?: Exposure;
   pick?: { result: "clean" | "conflict"; sha?: string; conflictClass?: "mechanical" | "semantic" | "refuse"; reason?: string; files?: string[] };
-  wright?: { sessionId?: string; attempts: number; costUsd?: number; exitCode?: number };
+  wright?: { sessionId?: string; attempts: number; costUsd?: number; exitCode?: number; commitSha?: string };
   verify?: { redBefore: boolean; greenAfter: boolean; suitePassed: boolean; headSha: string;
              sonar?: { status: "OK" | "ERROR"; conditions: unknown[]; analysedSha: string } };
   pr?: { number: number; url: string; draft: true };

@@ -48,6 +48,7 @@ describe("loadConfigFile", () => {
       sonar: { organization: "<org>", projectKey: "<patient-project-key>" },
       schedule: { passEveryMin: 20, nightHours: 7 },
       pilot: { classifierModel: "anthropic:claude-haiku-4-5", classifierTimeoutSec: 60 },
+      wright: { timeoutSec: 900, passEnv: ["ANTHROPIC_API_KEY"] },
     });
   });
 
@@ -79,6 +80,16 @@ describe("loadConfig", () => {
     expect(config.trace).toEqual({ maxTags: 40, maxProbes: 14, tagPattern: String.raw`^v\d+\.\d+\.\d+$` });
     expect(config.schedule).toEqual({ passEveryMin: 20, nightHours: 7 });
     expect(config.pilot).toEqual({ classifierModel: "anthropic:claude-haiku-4-5", classifierTimeoutSec: 60 });
+    expect(config.wright).toEqual({ timeoutSec: 900, passEnv: ["ANTHROPIC_API_KEY", "OPENAI_API_KEY", "GEMINI_API_KEY", "OPENROUTER_API_KEY"] });
+  });
+
+  it("never lets a GitHub or Sonar token into the Wright's pass-through list", () => {
+    const problems = problemsOf({ ...minimal, wright: { passEnv: ["ANTHROPIC_API_KEY", "GITHUB_TOKEN", "sonar_token", "BAD NAME"] } });
+    expect(problems).toEqual([
+      expect.stringMatching(/^wright\.passEnv\[1\]: GitHub and Sonar tokens never reach Tirion/),
+      expect.stringMatching(/^wright\.passEnv\[2\]: GitHub and Sonar tokens never reach Tirion/),
+      expect.stringMatching(/^wright\.passEnv\[3\]: must be an environment variable name/),
+    ]);
   });
 
   it("reports a missing required field by path", () => {
