@@ -59,6 +59,8 @@ const KILL_GRACE_MS = 60_000;
 
 export const defaultSpawn: SpawnFn = (request) =>
   new Promise((resolve, reject) => {
+    // `request.command` is the configurable Tirion executable ("tirion" by default), a user-installed
+    // CLI with no fixed location, so it is resolved through the PATH passed in `request.env`.
     const child = spawn(request.command, request.args, { cwd: request.cwd, env: request.env, stdio: "ignore", windowsHide: true });
     const timer = setTimeout(() => child.kill("SIGTERM"), request.killAfterMs);
     child.once("error", (error) => {

@@ -10,6 +10,7 @@ import {
   shellQuote,
   survey,
   tailLines,
+  taskkillPath,
   type CommandRunner,
   type ExposeEvidence,
   type SurveyorInput,
@@ -168,6 +169,11 @@ describe("command helpers", () => {
     expect(shellQuote("test/it's here.js", "linux")).toBe(String.raw`'test/it'\''s here.js'`);
     expect(shellQuote('test/a "b".js', "win32")).toBe('"test/a ""b"".js"');
     expect(perCellCommand("npx tap {files} --bail", ["a.js", "b c.js"], "linux")).toBe("npx tap a.js 'b c.js' --bail");
+  });
+
+  it("resolves taskkill from the Windows system directory, not PATH", () => {
+    expect(taskkillPath({ SystemRoot: String.raw`D:\Win` })).toBe(String.raw`D:\Win\System32\taskkill.exe`);
+    expect(taskkillPath({})).toBe(String.raw`C:\Windows\System32\taskkill.exe`);
   });
 
   it("keeps the last lines of output", () => {

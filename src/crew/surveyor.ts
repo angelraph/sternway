@@ -1,7 +1,7 @@
 // Surveyor: runs the fix's test on the unfixed target line to prove exposure (SPEC sections 4 and 5). No model.
 import { spawn, type ChildProcess } from "node:child_process";
 import { stat } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { dirname, join, win32 } from "node:path";
 import { checkoutFiles, ensureWorktree, resolveCommit, restoreWorktree } from "../adapters/git.js";
 import type { SternwayConfig } from "../config.js";
 import { writeFileAtomic } from "../durability/fsutil.js";
@@ -74,12 +74,20 @@ export type CommandRunner = (command: string, options: { cwd: string; timeoutMs:
 /** Output kept in memory per run; the classifier and the evidence only need the end. */
 const MAX_OUTPUT_CHARS = 1_000_000;
 
+/**
+ * Absolute path of taskkill.exe under the Windows system directory, so the kill never resolves a
+ * binary through PATH (Sonar typescript:S4036).
+ */
+export function taskkillPath(env: NodeJS.ProcessEnv = process.env): string {
+  return win32.join(env.SystemRoot ?? String.raw`C:\Windows`, "System32", "taskkill.exe");
+}
+
 /** Kills the shell and everything it started; the direct kill is a fallback where taskkill is unavailable. */
 function killTree(child: ChildProcess): void {
   const pid = child.pid;
   try {
     if (pid !== undefined && process.platform === "win32") {
-      spawn("taskkill", ["/pid", String(pid), "/T", "/F"], { stdio: "ignore", windowsHide: true }).on("error", () => undefined);
+      spawn(taskkillPath(), ["/pid", String(pid), "/T", "/F"], { stdio: "ignore", windowsHide: true }).on("error", () => undefined);
     } else if (pid !== undefined) {
       process.kill(-pid, "SIGKILL");
     }
@@ -93,6 +101,8 @@ function killTree(child: ChildProcess): void {
 export const runShellCommand: CommandRunner = (command, { cwd, timeoutMs }) =>
   new Promise((resolve, reject) => {
     const started = Date.now();
+    // Intentionally run through the shell with PATH lookup: `command` is the user-configured
+    // config.tests.perCell (e.g. "npx vitest run {files}"), which needs the patient repo's toolchain.
     const child = spawn(command, { cwd, shell: true, windowsHide: true, detached: process.platform !== "win32", stdio: ["ignore", "pipe", "pipe"] });
     let output = "";
     let settled = false;
