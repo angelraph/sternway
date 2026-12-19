@@ -158,7 +158,7 @@ Log line (`runs/<night>/night.jsonl`), one per event:
 ```json
 {"ts":"2026-12-21T21:42:07.118Z","night":"2026-12-21","pass":7,"cell":"sw-7343-5.x","agent":"Wright","step":"resolve","event":"step.done","data":{"exit":0,"sessionId":"ses_…","costUsd":0.14}}
 ```
-System events: `night.start`, `pass.start`, `pass.heartbeat` (empty queue), `process.resumed` (with `fromStep`, `cell`), `night.end`. A human-readable mirror goes to `runs/<night>/night-shift.log` (`HH:MM  agent  message`).
+System events: `night.start`, `process.started`, `process.resumed` (with `fromStep`, `cell`), `pass.started`, `pass.heartbeat` (empty queue), `pass.finished`, `night.end`. `<night>` is the Asia/Kolkata date on which the night began (timestamps before 12:00 IST belong to the previous evening's night). A human-readable mirror goes to `runs/<night>/night-shift.log` (`<ISO timestamp with +05:30>  agent  message`).
 
 ## 7. Config `.sternway.yml` (lives in the patient repo, read via the API)
 

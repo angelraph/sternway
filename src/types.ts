@@ -89,7 +89,14 @@ export type AgentName =
   | "Herald"
   | "Purser";
 
-export type SystemEvent = "night.start" | "pass.start" | "pass.heartbeat" | "process.resumed" | "night.end";
+export type SystemEvent =
+  | "night.start"
+  | "process.started"
+  | "process.resumed"
+  | "pass.started"
+  | "pass.heartbeat"
+  | "pass.finished"
+  | "night.end";
 
 /** One line of runs/<night>/night.jsonl. */
 export interface NightLogLine {

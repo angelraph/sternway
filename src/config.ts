@@ -1,4 +1,7 @@
-// .sternway.yml schema (SPEC section 7). The zod schema lands with the config prompt (P2).
+// .sternway.yml schema (SPEC section 7).
+import { readFile } from "node:fs/promises";
+import { parse as parseYaml } from "yaml";
+import { z } from "zod";
 import type { LineName } from "./types.js";
 
 export interface SternwayConfig {
@@ -13,4 +16,111 @@ export interface SternwayConfig {
   package: { ecosystem: "npm"; name: string };
   sonar: { organization: string; projectKey: string };
   schedule: { passEveryMin: number; nightHours: number };
+}
+
+/** A line name becomes part of a cell id and a branch name (SPEC section 8), so it must fit [\w.]+. */
+export const LINE_NAME_PATTERN = /^[\w.]+$/;
+
+const lineName = z
+  .string()
+  .regex(LINE_NAME_PATTERN, "line name must contain only letters, digits, '_' and '.' (e.g. \"5.x\")");
+const nonEmpty = z.string().trim().min(1);
+const positiveInt = z.number().int().positive();
+
+function isValidRegex(pattern: string): boolean {
+  try {
+    new RegExp(pattern);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export const configSchema = z.strictObject({
+  source: lineName,
+  lines: z.array(lineName).min(1, "at least one supported line is required"),
+  select: z
+    .strictObject({
+      labels: z.array(nonEmpty).default(["backport"]),
+      titlePrefixes: z.array(nonEmpty).default(["fix:", "fix("]),
+    })
+    .prefault({}),
+  since: z.iso.date(),
+  tests: z.strictObject({
+    perCell: nonEmpty,
+    suite: nonEmpty,
+    timeoutSec: positiveInt.default(600),
+  }),
+  budget: z
+    .strictObject({
+      maxDiffRatio: z.number().positive().default(3),
+      allowedExtraPaths: z.array(nonEmpty).default(["test/**"]),
+    })
+    .prefault({}),
+  sensitivePaths: z.array(nonEmpty).default([]),
+  trace: z
+    .strictObject({
+      maxTags: positiveInt.default(40),
+      maxProbes: positiveInt.default(14),
+      tagPattern: z.string().refine(isValidRegex, "must be a valid regular expression").default(String.raw`^v\d+\.\d+\.\d+$`),
+    })
+    .prefault({}),
+  package: z.strictObject({ ecosystem: z.literal("npm"), name: nonEmpty }),
+  sonar: z.strictObject({ organization: nonEmpty, projectKey: nonEmpty }),
+  schedule: z
+    .strictObject({
+      passEveryMin: positiveInt.default(20),
+      nightHours: positiveInt.default(7),
+    })
+    .prefault({}),
+});
+
+export class ConfigError extends Error {
+  override readonly name = "ConfigError";
+  readonly problems: string[];
+
+  constructor(problems: string[], source?: string) {
+    const where = source === undefined ? "" : ` in ${source}`;
+    super(`invalid Sternway config${where}:\n${problems.map((problem) => `  - ${problem}`).join("\n")}`);
+    this.problems = problems;
+  }
+}
+
+function formatPath(path: readonly PropertyKey[]): string {
+  if (path.length === 0) return "(root)";
+  return path
+    .map((segment, index) => {
+      if (typeof segment === "number") return `[${segment}]`;
+      return index === 0 ? String(segment) : `.${String(segment)}`;
+    })
+    .join("");
+}
+
+function issueToProblems(issue: z.core.$ZodIssue): string[] {
+  if (issue.code === "unrecognized_keys") {
+    return issue.keys.map((key) => `${formatPath([...issue.path, key])}: unknown field`);
+  }
+  return [`${formatPath(issue.path)}: ${issue.message}`];
+}
+
+/** Validates an already-parsed YAML/JSON value. Throws one ConfigError listing every bad field. */
+export function parseConfig(value: unknown, source?: string): SternwayConfig {
+  const result = configSchema.safeParse(value);
+  if (!result.success) throw new ConfigError(result.error.issues.flatMap(issueToProblems), source);
+  return result.data;
+}
+
+/** Parses .sternway.yml text. */
+export function loadConfig(text: string, source?: string): SternwayConfig {
+  let value: unknown;
+  try {
+    value = parseYaml(text);
+  } catch (error) {
+    throw new ConfigError([`(yaml): ${(error as Error).message}`], source);
+  }
+  return parseConfig(value ?? {}, source);
+}
+
+export async function loadConfigFile(path: string): Promise<SternwayConfig> {
+  return loadConfig(await readFile(path, "utf8"), path);
 }
