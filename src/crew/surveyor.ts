@@ -42,8 +42,8 @@ export const FAILURE_RULES: readonly Rule[] = [
   { id: "missing_fixture", exposure: "unknown", pattern: /ENOENT|no such file or directory/ },
   { id: "no_tests", exposure: "unknown", pattern: /No test files found|No tests found|no tests? (?:files? )?(?:were )?found/i },
   { id: "assertion", exposure: "affected", pattern: /AssertionError|ERR_ASSERTION/ },
-  { id: "jest_expect", exposure: "affected", pattern: /expect\(received\)|^\s*Expected:.*\r?\n\s*Received:/m },
-  { id: "tap_not_ok", exposure: "affected", pattern: /^\s*not ok \d+/m },
+  { id: "jest_expect", exposure: "affected", pattern: /expect\(received\)|^[^\S\r\n]*Expected:.*\r?\n\s*Received:/m },
+  { id: "tap_not_ok", exposure: "affected", pattern: /^[^\S\r\n]*not ok \d/m },
 ];
 
 function lineAt(text: string, index: number): string {

@@ -249,23 +249,41 @@ export async function countCommits(dir: string, from: string, to: string): Promi
 
 export type BisectState = { kind: "testing"; sha: string } | { kind: "found"; sha: string } | { kind: "ambiguous"; detail: string };
 
-const FIRST_BAD = /^([0-9a-f]{40}) is the first bad commit/m;
-const ONLY_SKIPPED = /only 'skip'ped commits left|cannot bisect more/i;
+/**
+ * Where the bisection stands, read from the refs git keeps under refs/bisect/ rather than from its
+ * human-readable output, whose wording and stream differ between git versions. The candidates are the
+ * commits reachable from refs/bisect/bad but from no refs/bisect/good-*; while one of them other than
+ * bad is neither bad nor skipped, git has checked it out for testing. Undefined before bad is marked.
+ */
+async function readBisectState(dir: string): Promise<BisectState | undefined> {
+  const refs = nonEmptyLines(await git(dir).raw(["for-each-ref", "--format=%(refname) %(objectname)", "refs/bisect/"]));
+  let bad: string | undefined;
+  const goods: string[] = [];
+  const skipped = new Set<string>();
+  for (const line of refs) {
+    const [name = "", sha = ""] = line.split(" ");
+    if (name === "refs/bisect/bad") bad = sha;
+    else if (name.startsWith("refs/bisect/good-")) goods.push(sha);
+    else if (name.startsWith("refs/bisect/skip-")) skipped.add(sha);
+  }
+  if (bad === undefined) return undefined;
+  const candidates = nonEmptyLines(await git(dir).raw(["rev-list", bad, ...goods.map((sha) => `^${sha}`)]));
+  if (candidates.some((sha) => sha !== bad && !skipped.has(sha))) return { kind: "testing", sha: await resolveCommit(dir, "HEAD") };
+  if (candidates.length <= 1) return { kind: "found", sha: bad };
+  return { kind: "ambiguous", detail: `only skipped commits left to test; the first bad commit is one of ${candidates.join(", ")}` };
+}
 
 /** Runs one bisect command and reports where the bisection stands afterwards. */
 async function bisectStep(dir: string, args: string[]): Promise<BisectState> {
-  let output: string;
   try {
-    output = await git(dir).raw(["bisect", ...args]);
+    await git(dir).raw(["bisect", ...args]);
   } catch (error) {
-    const message = (error as Error).message;
-    if (ONLY_SKIPPED.test(message)) return { kind: "ambiguous", detail: message.trim() };
+    // Some git versions exit non-zero once only skipped commits are left; the refs still tell.
+    const state = await readBisectState(dir);
+    if (state?.kind === "ambiguous" || state?.kind === "found") return state;
     throw error;
   }
-  const found = FIRST_BAD.exec(output);
-  if (found?.[1] !== undefined) return { kind: "found", sha: found[1] };
-  if (ONLY_SKIPPED.test(output)) return { kind: "ambiguous", detail: output.trim() };
-  return { kind: "testing", sha: await resolveCommit(dir, "HEAD") };
+  return (await readBisectState(dir)) ?? { kind: "testing", sha: await resolveCommit(dir, "HEAD") };
 }
 
 export function bisectStart(dir: string, bad: string, good: string): Promise<BisectState> {

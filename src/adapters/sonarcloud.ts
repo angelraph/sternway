@@ -68,6 +68,13 @@ function targetParams(target: SonarTarget): Record<string, string> {
   return "pullRequest" in target ? { pullRequest: target.pullRequest } : { branch: target.branch };
 }
 
+/** `url` without its trailing slashes; a loop rather than /\/+$/, which backtracks (Sonar typescript:S5852). */
+function withoutTrailingSlashes(url: string): string {
+  let end = url.length;
+  while (end > 0 && url[end - 1] === "/") end--;
+  return url.slice(0, end);
+}
+
 export class SonarClient {
   private readonly baseUrl: string;
   private readonly token: string | undefined;
@@ -76,7 +83,7 @@ export class SonarClient {
   private readonly now: () => number;
 
   constructor(options: SonarClientOptions = {}) {
-    this.baseUrl = (options.baseUrl ?? "https://sonarcloud.io").replace(/\/+$/, "");
+    this.baseUrl = withoutTrailingSlashes(options.baseUrl ?? "https://sonarcloud.io");
     this.token = options.token ?? process.env.SONAR_TOKEN;
     this.fetchFn = options.fetch ?? globalThis.fetch;
     this.sleep = options.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
