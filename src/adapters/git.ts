@@ -43,7 +43,8 @@ async function exists(path: string): Promise<boolean> {
   }
 }
 
-async function resolveCommit(dir: string, ref: string): Promise<string> {
+/** Full SHA of the commit `ref` names; throws when it names none. */
+export async function resolveCommit(dir: string, ref: string): Promise<string> {
   return (await git(dir).raw(["rev-parse", "--verify", `${ref}^{commit}`])).trim();
 }
 
@@ -202,4 +203,13 @@ export async function push(worktree: string, branch: string, remote = "origin"):
 export async function checkoutFiles(worktree: string, sha: string, paths: string[]): Promise<void> {
   if (paths.length === 0) return;
   await git(worktree).raw(["checkout", sha, "--", ...paths]);
+}
+
+/**
+ * Puts the worktree back at `sha` with nothing left over: index and tracked files reset, untracked
+ * files and folders removed (ignored files such as node_modules are kept).
+ */
+export async function restoreWorktree(worktree: string, sha: string): Promise<void> {
+  await git(worktree).raw(["reset", "-q", "--hard", sha]);
+  await git(worktree).raw(["clean", "-q", "-f", "-d"]);
 }

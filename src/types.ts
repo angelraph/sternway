@@ -106,6 +106,6 @@ export interface NightLogLine {
   cell?: CellId;
   agent?: AgentName;
   step?: string;
-  event: SystemEvent | `step.${string}`;
+  event: SystemEvent | `step.${string}` | "harbormaster.scan";
   data?: Record<string, unknown>;
 }

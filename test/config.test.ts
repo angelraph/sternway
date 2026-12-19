@@ -35,7 +35,12 @@ describe("loadConfigFile", () => {
       lines: ["5.x", "4.x"],
       select: { labels: ["backport", "backport 5.x", "backport 4.x"], titlePrefixes: ["fix:", "fix("] },
       since: "2026-12-01",
-      tests: { perCell: "npx tap {files}", suite: "npm run unit", timeoutSec: 600 },
+      tests: {
+        perCell: "npx tap {files}",
+        suite: "npm run unit",
+        timeoutSec: 600,
+        testGlobs: ["test/**", "tests/**", "**/*.test.*", "**/*.spec.*"],
+      },
       budget: { maxDiffRatio: 3, allowedExtraPaths: ["test/**"] },
       sensitivePaths: ["lib/security/**"],
       trace: { maxTags: 40, maxProbes: 14, tagPattern: String.raw`^v\d+\.\d+\.\d+$` },
@@ -67,6 +72,7 @@ describe("loadConfig", () => {
     const config = loadConfig(stringify(minimal));
     expect(config.select).toEqual({ labels: ["backport"], titlePrefixes: ["fix:", "fix("] });
     expect(config.tests.timeoutSec).toBe(600);
+    expect(config.tests.testGlobs).toEqual(["test/**", "tests/**", "**/*.test.*", "**/*.spec.*"]);
     expect(config.budget).toEqual({ maxDiffRatio: 3, allowedExtraPaths: ["test/**"] });
     expect(config.sensitivePaths).toEqual([]);
     expect(config.trace).toEqual({ maxTags: 40, maxProbes: 14, tagPattern: String.raw`^v\d+\.\d+\.\d+$` });

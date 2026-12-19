@@ -9,7 +9,7 @@ export interface SternwayConfig {
   lines: LineName[];
   select: { labels: string[]; titlePrefixes: string[] };
   since: string;
-  tests: { perCell: string; suite: string; timeoutSec: number };
+  tests: { perCell: string; suite: string; timeoutSec: number; testGlobs: string[] };
   budget: { maxDiffRatio: number; allowedExtraPaths: string[] };
   sensitivePaths: string[];
   trace: { maxTags: number; maxProbes: number; tagPattern: string };
@@ -25,6 +25,8 @@ const lineName = z
   .string()
   .regex(LINE_NAME_PATTERN, "line name must contain only letters, digits, '_' and '.' (e.g. \"5.x\")");
 const nonEmpty = z.string().trim().min(1);
+
+export const DEFAULT_TEST_GLOBS = ["test/**", "tests/**", "**/*.test.*", "**/*.spec.*"] as const;
 const positiveInt = z.number().int().positive();
 
 function isValidRegex(pattern: string): boolean {
@@ -50,6 +52,8 @@ export const configSchema = z.strictObject({
     perCell: nonEmpty,
     suite: nonEmpty,
     timeoutSec: positiveInt.default(600),
+    /** Which changed files of a fix count as its tests (repo-relative globs). */
+    testGlobs: z.array(nonEmpty).min(1).default([...DEFAULT_TEST_GLOBS]),
   }),
   budget: z
     .strictObject({

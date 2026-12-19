@@ -1,7 +1,5 @@
-import { execFile } from "node:child_process";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { promisify } from "node:util";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   abortCherryPick,
@@ -13,22 +11,12 @@ import {
   parseConflictHunks,
   push,
   remoteSha,
+  resolveCommit,
+  restoreWorktree,
 } from "../../src/adapters/git.js";
 import { BranchGuardError } from "../../src/policy/branch-guard.js";
 import { makeTempDir, removeTempDir } from "../helpers/child.js";
-
-const run = promisify(execFile);
-
-async function git(dir: string, ...args: string[]): Promise<string> {
-  return (await run("git", args, { cwd: dir })).stdout.trim();
-}
-
-async function commitFile(dir: string, file: string, text: string, message: string): Promise<string> {
-  await writeFile(join(dir, file), text);
-  await git(dir, "add", file);
-  await git(dir, "commit", "-q", "-m", message);
-  return git(dir, "rev-parse", "HEAD");
-}
+import { commitFile, git, initRepo } from "../helpers/git-repo.js";
 
 let root: string;
 let repo: string;
@@ -41,18 +29,8 @@ beforeAll(async () => {
   repo = join(root, "repo");
   state = join(root, "state");
   const origin = join(root, "origin.git");
-  await mkdir(repo);
   await git(root, "init", "-q", "--bare", origin);
-  await git(repo, "init", "-q", "-b", "main");
-  for (const [key, value] of [
-    ["user.email", "test@example.com"],
-    ["user.name", "Test"],
-    ["core.autocrlf", "false"],
-    ["merge.conflictStyle", "merge"],
-    ["commit.gpgsign", "false"],
-  ]) {
-    await git(repo, "config", key ?? "", value ?? "");
-  }
+  await initRepo(repo);
   await git(repo, "remote", "add", "origin", origin);
   await commitFile(repo, "a.txt", "one\ntwo\nthree\n", "base");
   await git(repo, "branch", "5.x");
@@ -145,6 +123,16 @@ describe("git adapter", { timeout: 30_000 }, () => {
     expect(await readFile(join(wt.path, "b.txt"), "utf8")).toBe("new file\n");
     expect(await readFile(join(wt.path, "a.txt"), "utf8")).toBe("one\nline-change\nthree\n");
     expect(await git(wt.path, "diff", "--cached", "--name-only")).toBe("b.txt");
+  });
+
+  it("restores a worktree to a commit, dropping staged, changed and untracked files", async () => {
+    const wt = await ensureWorktree(repo, "sw-9-5.x", "5.x", "5.x", state);
+    await checkoutFiles(wt.path, cleanFix, ["b.txt"]);
+    await writeFile(join(wt.path, "a.txt"), "dirty\n");
+    await writeFile(join(wt.path, "stray.txt"), "stray\n");
+    await restoreWorktree(wt.path, wt.baseSha);
+    expect(await git(wt.path, "status", "--porcelain")).toBe("");
+    expect(await resolveCommit(wt.path, "HEAD")).toBe(wt.baseSha);
   });
 });
 

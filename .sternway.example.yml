@@ -8,6 +8,7 @@ tests:
   perCell: "npx tap {files}"           # run only the fix's test files
   suite: "npm run unit"                # once per line per night
   timeoutSec: 600
+  # testGlobs: ["test/**", "tests/**", "**/*.test.*", "**/*.spec.*"]  # files that count as the fix's test
 budget:
   maxDiffRatio: 3                      # backport diff <= 3x original diff
   allowedExtraPaths: ["test/**"]
