@@ -26,7 +26,37 @@ export interface Classification {
 interface Rule {
   id: string;
   exposure: Exclude<Exposure, "not_affected">;
-  pattern: RegExp;
+  /** Index in the output where the rule matches, or -1. */
+  find: (output: string) => number;
+}
+
+function byPattern(pattern: RegExp): (output: string) => number {
+  return (output) => output.search(pattern);
+}
+
+/**
+ * Index of the first line that, trimmed, satisfies `test` given the next non-blank line, trimmed; -1
+ * when none. Line-based rather than a regex, so no pattern with ambiguous repetition is used (Sonar
+ * typescript:S5852).
+ */
+function byLine(test: (line: string, next: () => string) => boolean): (output: string) => number {
+  return (output) => {
+    const raw = output.split("\n");
+    let index = 0;
+    for (let i = 0; i < raw.length; i++) {
+      const line = raw[i] ?? "";
+      const next = (): string => raw.slice(i + 1).find((candidate) => candidate.trim() !== "")?.trim() ?? "";
+      if (test(line.trim(), next)) return index + line.length - line.trimStart().length;
+      index += line.length + 1;
+    }
+    return -1;
+  };
+}
+
+/** "not ok " followed by a digit, as tap prints a failed test. */
+function isTapNotOk(line: string): boolean {
+  const digit = line.charAt("not ok ".length);
+  return line.startsWith("not ok ") && digit >= "0" && digit <= "9" && digit !== "";
 }
 
 /**
@@ -35,15 +65,22 @@ interface Rule {
  * Covers node:test, tap, vitest and jest output; extend by adding rows.
  */
 export const FAILURE_RULES: readonly Rule[] = [
-  { id: "module_not_found", exposure: "unknown", pattern: /ERR_MODULE_NOT_FOUND|Cannot find (?:module|package)|Module not found|Failed to (?:load url|resolve import)/ },
-  { id: "missing_export", exposure: "unknown", pattern: /does not provide an export named|ERR_PACKAGE_PATH_NOT_EXPORTED/ },
-  { id: "syntax_error", exposure: "unknown", pattern: /SyntaxError|Jest encountered an unexpected token|ERR_UNKNOWN_FILE_EXTENSION/ },
-  { id: "compile_error", exposure: "unknown", pattern: /error TS\d+|TSError|Transform failed|Unable to compile TypeScript/ },
-  { id: "missing_fixture", exposure: "unknown", pattern: /ENOENT|no such file or directory/ },
-  { id: "no_tests", exposure: "unknown", pattern: /No test files found|No tests found|no tests? (?:files? )?(?:were )?found/i },
-  { id: "assertion", exposure: "affected", pattern: /AssertionError|ERR_ASSERTION/ },
-  { id: "jest_expect", exposure: "affected", pattern: /expect\(received\)|^[^\S\r\n]*Expected:.*\r?\n\s*Received:/m },
-  { id: "tap_not_ok", exposure: "affected", pattern: /^[^\S\r\n]*not ok \d/m },
+  { id: "module_not_found", exposure: "unknown", find: byPattern(/ERR_MODULE_NOT_FOUND|Cannot find (?:module|package)|Module not found|Failed to (?:load url|resolve import)/) },
+  { id: "missing_export", exposure: "unknown", find: byPattern(/does not provide an export named|ERR_PACKAGE_PATH_NOT_EXPORTED/) },
+  { id: "syntax_error", exposure: "unknown", find: byPattern(/SyntaxError|Jest encountered an unexpected token|ERR_UNKNOWN_FILE_EXTENSION/) },
+  { id: "compile_error", exposure: "unknown", find: byPattern(/error TS\d+|TSError|Transform failed|Unable to compile TypeScript/) },
+  { id: "missing_fixture", exposure: "unknown", find: byPattern(/ENOENT|no such file or directory/) },
+  { id: "no_tests", exposure: "unknown", find: byPattern(/No test files found|No tests found|no tests? (?:files? )?(?:were )?found/i) },
+  { id: "assertion", exposure: "affected", find: byPattern(/AssertionError|ERR_ASSERTION/) },
+  {
+    id: "jest_expect",
+    exposure: "affected",
+    find: (output) => {
+      const direct = output.indexOf("expect(received)");
+      return direct === -1 ? byLine((line, next) => line.startsWith("Expected:") && next().startsWith("Received:"))(output) : direct;
+    },
+  },
+  { id: "tap_not_ok", exposure: "affected", find: byLine((line) => isTapNotOk(line)) },
 ];
 
 function lineAt(text: string, index: number): string {
@@ -57,8 +94,8 @@ export function classifyTestRun(run: TestRun): Classification {
   if (run.timedOut) return { exposure: "unknown", rule: "timeout", match: "test command timed out" };
   if (run.exitCode === 0) return { exposure: "not_affected", rule: "exit_zero", match: "exit code 0" };
   for (const rule of FAILURE_RULES) {
-    const found = rule.pattern.exec(run.output);
-    if (found !== null) return { exposure: rule.exposure, rule: rule.id, match: lineAt(run.output, found.index) };
+    const found = rule.find(run.output);
+    if (found !== -1) return { exposure: rule.exposure, rule: rule.id, match: lineAt(run.output, found) };
   }
   return { exposure: "unknown", rule: "unrecognized_failure", match: `exit code ${String(run.exitCode)} without a recognized assertion failure` };
 }

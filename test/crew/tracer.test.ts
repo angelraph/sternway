@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ensureClone } from "../../src/adapters/git.js";
@@ -6,9 +7,11 @@ import {
   computeRanges,
   expectedProbes,
   lineRef,
+  originLine,
   runBisect,
   summarizeBisectLog,
   verdictOf,
+  withOriginLine,
   type BisectInput,
   type TracerInput,
 } from "../../src/crew/tracer.js";
@@ -87,6 +90,14 @@ describe("tracer helpers", () => {
     expect(summarizeBisectLog(log)).toEqual({ probes: 4, skips: 3, consecutiveSkips: 2 });
     expect(summarizeBisectLog("")).toEqual({ probes: 0, skips: 0, consecutiveSkips: 0 });
   });
+
+  it("appends exactly one origin line to a bisect log, replacing an earlier one", () => {
+    const log = "# bad: [b] x\r\ngit bisect start 'b' 'g'\r\ngit bisect bad 1111\r\n";
+    const once = withOriginLine(log, "1111");
+    expect(once).toBe("# bad: [b] x\ngit bisect start 'b' 'g'\ngit bisect bad 1111\n# sternway: first bad commit: [1111]\n");
+    expect(withOriginLine(once, "2222")).toBe(once.replace(originLine("1111"), originLine("2222")));
+    expect(summarizeBisectLog(once)).toEqual(summarizeBisectLog(log));
+  });
 });
 
 describe("runBisect", { timeout: 60_000 }, () => {
@@ -101,9 +112,13 @@ describe("runBisect", { timeout: 60_000 }, () => {
     const runner = fixedRunner(red);
     const input = bisectInput("replay", runner, 10, 8);
     expect(await runBisect(input)).toEqual({ kind: "found", sha: repo.commits[9], probes: 1, skips: 0 });
+    const concluded = await readFile(input.logPath, "utf8");
+    expect(concluded.trimEnd().split("\n").at(-1)).toBe(originLine(repo.commits[9] ?? ""));
+    // git bisect replay accepts the concluded log: the second run replays it and probes nothing.
     const again = fixedRunner(red);
     expect(await runBisect({ ...input, runner: again })).toEqual({ kind: "found", sha: repo.commits[9], probes: 1, skips: 0 });
     expect(again.calls).toBe(0);
+    expect(await readFile(input.logPath, "utf8")).toBe(concluded);
   });
 });
 

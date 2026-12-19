@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { CommitPull } from "../../src/adapters/github.js";
 import type { CommandRunner } from "../../src/crew/surveyor.js";
+import { originLine } from "../../src/crew/tracer.js";
 import { parseJsonLines } from "../../src/durability/fsutil.js";
 import { RunLog } from "../../src/durability/runlog.js";
 import type { NightLogLine } from "../../src/types.js";
@@ -86,7 +87,10 @@ describe("runTraceFix", { timeout: 180_000 }, () => {
     expect(trace.probes).toBeGreaterThan(0);
     expect(trace.probes).toBeLessThanOrEqual(6);
 
-    expect(await readFile(trace.bisectLogPath, "utf8")).toContain(`first bad commit: [${repo.commits[BUG_COMMIT]}]`);
+    // The saved log names the origin itself, whatever git version wrote the rest of it.
+    const savedLog = await readFile(trace.bisectLogPath, "utf8");
+    expect(savedLog.trimEnd().split("\n").at(-1)).toBe(originLine(repo.commits[BUG_COMMIT] ?? ""));
+    expect(savedLog.split("\n").filter((line) => line.startsWith("git bisect ")).length).toBeGreaterThan(trace.probes);
     expect(await probeNumbers("main")).toEqual(Array.from({ length: trace.probes }, (_, i) => i + 1));
     expect((await events("main")).filter((line) => line.event === "step.done").map((line) => line.step)).toEqual(["bounds", "bisect", "attribute", "ranges"]);
     await expect(stat(join(sourceClonePath(input.stateRoot), ".git", "BISECT_LOG"))).rejects.toThrow();

@@ -151,6 +151,24 @@ export function summarizeBisectLog(text: string): BisectLogSummary {
   return summary;
 }
 
+/**
+ * Marks the origin in a saved bisect log. Git writes its own "# first bad commit" line only on some
+ * versions and paths, so the log Sternway ships as evidence states the origin itself. A comment line:
+ * `git bisect replay` runs only the lines that start with `git bisect`.
+ */
+export const ORIGIN_LINE_PREFIX = "# sternway: first bad commit: ";
+
+/** The origin line of a concluded bisection. Pure. */
+export function originLine(sha: string): string {
+  return `${ORIGIN_LINE_PREFIX}[${sha}]`;
+}
+
+/** `git bisect log` text with exactly one origin line at the end, replacing any earlier one. Pure. */
+export function withOriginLine(log: string, sha: string): string {
+  const lines = log.split(/\r?\n/).filter((line) => line !== "" && !line.startsWith(ORIGIN_LINE_PREFIX));
+  return [...lines, originLine(sha), ""].join("\n");
+}
+
 /** Probes a bisection over `commits` candidates needs, about log2. */
 export function expectedProbes(commits: number): number {
   return commits <= 2 ? 1 : Math.ceil(Math.log2(commits));
@@ -210,7 +228,8 @@ function stopReason(summary: BisectLogSummary, maxProbes: number): TraceUnknown 
 
 /**
  * Drives `git bisect` one probe at a time between good and bad. After every probe the bisect log is
- * written atomically and a tracer.probe event is logged. Ends with `git bisect reset`.
+ * written atomically and a tracer.probe event is logged. Once the origin is found, the log is written
+ * again with the origin line appended (see ORIGIN_LINE_PREFIX). Ends with `git bisect reset`.
  */
 export async function runBisect(input: BisectInput): Promise<BisectOutcome> {
   const { clonePath, logPath, fix } = input;
@@ -220,7 +239,10 @@ export async function runBisect(input: BisectInput): Promise<BisectOutcome> {
     const expected = expectedProbes(await countCommits(clonePath, input.good, input.bad));
     for (;;) {
       const counts = { probes: summary.probes, skips: summary.skips };
-      if (state.kind === "found") return { kind: "found", sha: state.sha, ...counts };
+      if (state.kind === "found") {
+        await writeFileAtomic(logPath, withOriginLine(await bisectLog(clonePath), state.sha));
+        return { kind: "found", sha: state.sha, ...counts };
+      }
       if (state.kind === "ambiguous") return { ...unknown("ONLY_SKIPPED_LEFT", state.detail), ...counts };
       const stop = stopReason(summary, input.config.trace.maxProbes);
       if (stop !== undefined) return { ...stop, ...counts };
