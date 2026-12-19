@@ -47,6 +47,7 @@ describe("loadConfigFile", () => {
       package: { ecosystem: "npm", name: "fastify" },
       sonar: { organization: "<org>", projectKey: "<patient-project-key>" },
       schedule: { passEveryMin: 20, nightHours: 7 },
+      pilot: { classifierModel: "anthropic:claude-haiku-4-5", classifierTimeoutSec: 60 },
     });
   });
 
@@ -77,6 +78,7 @@ describe("loadConfig", () => {
     expect(config.sensitivePaths).toEqual([]);
     expect(config.trace).toEqual({ maxTags: 40, maxProbes: 14, tagPattern: String.raw`^v\d+\.\d+\.\d+$` });
     expect(config.schedule).toEqual({ passEveryMin: 20, nightHours: 7 });
+    expect(config.pilot).toEqual({ classifierModel: "anthropic:claude-haiku-4-5", classifierTimeoutSec: 60 });
   });
 
   it("reports a missing required field by path", () => {

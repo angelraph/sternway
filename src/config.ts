@@ -16,6 +16,8 @@ export interface SternwayConfig {
   package: { ecosystem: "npm"; name: string };
   sonar: { organization: string; projectKey: string };
   schedule: { passEveryMin: number; nightHours: number };
+  /** The Pilot's conflict classifier (rule 4). Its provider key is read only from the environment. */
+  pilot: { classifierModel: string; classifierTimeoutSec: number };
 }
 
 /** A line name becomes part of a cell id and a branch name (SPEC section 8), so it must fit [\w.]+. */
@@ -27,6 +29,8 @@ const lineName = z
 const nonEmpty = z.string().trim().min(1);
 
 export const DEFAULT_TEST_GLOBS = ["test/**", "tests/**", "**/*.test.*", "**/*.spec.*"] as const;
+/** A small, cheap model is enough to pick "mechanical" or "semantic"; `vendor:model` as Omega reads it. */
+export const DEFAULT_CLASSIFIER_MODEL = "anthropic:claude-haiku-4-5";
 const positiveInt = z.number().int().positive();
 
 function isValidRegex(pattern: string): boolean {
@@ -75,6 +79,12 @@ export const configSchema = z.strictObject({
     .strictObject({
       passEveryMin: positiveInt.default(20),
       nightHours: positiveInt.default(7),
+    })
+    .prefault({}),
+  pilot: z
+    .strictObject({
+      classifierModel: nonEmpty.default(DEFAULT_CLASSIFIER_MODEL),
+      classifierTimeoutSec: positiveInt.default(60),
     })
     .prefault({}),
 });

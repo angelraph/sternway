@@ -69,7 +69,8 @@ export interface Cell {
   baseSha: string;
   status: CellStatus;
   exposure?: Exposure;
-  pick?: { result: "clean" | "conflict"; conflictClass?: ConflictClass; files?: string[] };
+  /** sha: the picked commit (clean). reason: why the conflict got its class (conflict). */
+  pick?: { result: "clean" | "conflict"; sha?: string; conflictClass?: ConflictClass; reason?: string; files?: string[] };
   wright?: { sessionId?: string; attempts: number; costUsd?: number; exitCode?: number };
   verify?: { redBefore: boolean; greenAfter: boolean; suitePassed: boolean; headSha: string; sonar?: SonarGate };
   pr?: { number: number; url: string; draft: true };
@@ -106,6 +107,6 @@ export interface NightLogLine {
   cell?: CellId;
   agent?: AgentName;
   step?: string;
-  event: SystemEvent | `step.${string}` | "harbormaster.scan" | "tracer.probe";
+  event: SystemEvent | `step.${string}` | "harbormaster.scan" | "tracer.probe" | "pilot.pick" | "pilot.refuse";
   data?: Record<string, unknown>;
 }

@@ -144,7 +144,7 @@ type RefusalCode =
 interface Cell {
   id: CellId; fix: Fix; line: LineName; baseSha: string;
   status: CellStatus; exposure?: Exposure;
-  pick?: { result: "clean" | "conflict"; conflictClass?: "mechanical" | "semantic" | "refuse"; files?: string[] };
+  pick?: { result: "clean" | "conflict"; sha?: string; conflictClass?: "mechanical" | "semantic" | "refuse"; reason?: string; files?: string[] };
   wright?: { sessionId?: string; attempts: number; costUsd?: number; exitCode?: number };
   verify?: { redBefore: boolean; greenAfter: boolean; suitePassed: boolean; headSha: string;
              sonar?: { status: "OK" | "ERROR"; conditions: unknown[]; analysedSha: string } };
@@ -186,6 +186,9 @@ sonar:
   organization: "<org>"
   projectKey: "<patient-project-key>"
 schedule: { passEveryMin: 20, nightHours: 7 }
+pilot:
+  classifierModel: "anthropic:claude-haiku-4-5"   # Pilot rule 4 only; provider key from the environment
+  classifierTimeoutSec: 60
 ```
 
 ## 8. Trust policy (enforced in code, tested)

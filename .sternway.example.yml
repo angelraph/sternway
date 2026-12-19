@@ -22,3 +22,6 @@ sonar:
   organization: "<org>"
   projectKey: "<patient-project-key>"
 schedule: { passEveryMin: 20, nightHours: 7 }
+pilot:
+  classifierModel: "anthropic:claude-haiku-4-5"   # small model for rule 4 only; key from ANTHROPIC_API_KEY
+  classifierTimeoutSec: 60

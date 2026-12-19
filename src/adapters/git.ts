@@ -1,6 +1,6 @@
 // Local git operations (simple-git): worktrees, cherry-pick, bisect, push to sternway/* only.
-import { readFile, stat } from "node:fs/promises";
-import { join, resolve } from "node:path";
+import { appendFile, mkdir, readFile, stat } from "node:fs/promises";
+import { dirname, join, resolve } from "node:path";
 import { simpleGit, type SimpleGit } from "simple-git";
 import { assertSternwayBranch, branchForCell } from "../policy/branch-guard.js";
 import type { CellId, LineName } from "../types.js";
@@ -150,14 +150,20 @@ export async function abortCherryPick(worktree: string): Promise<void> {
   }
 }
 
+export interface CherryPickOptions {
+  /** "diff3" writes the common ancestor into each conflict, so hunks carry `base`. Default: git's own setting. */
+  conflictStyle?: "diff3";
+}
+
 /**
  * `git cherry-pick -x <sha>` (with `-m 1` for a merge commit). On a conflict the pick stays
  * stopped so the files can be resolved; the result says so (clean: false) and the caller must
  * either commit the resolution or call abortCherryPick. Any other failure is aborted and rethrown.
  */
-export async function cherryPick(worktree: string, sha: string): Promise<CherryPickResult> {
+export async function cherryPick(worktree: string, sha: string, options: CherryPickOptions = {}): Promise<CherryPickResult> {
   const parents = (await git(worktree).raw(["rev-list", "--parents", "-n", "1", sha])).trim().split(/\s+/);
-  const args = ["cherry-pick", "-x", ...(parents.length > 2 ? ["-m", "1"] : []), sha];
+  const style = options.conflictStyle === undefined ? [] : ["-c", `merge.conflictStyle=${options.conflictStyle}`];
+  const args = [...style, "cherry-pick", "-x", ...(parents.length > 2 ? ["-m", "1"] : []), sha];
   try {
     await git(worktree).raw(args);
   } catch (error) {
@@ -171,6 +177,45 @@ export async function cherryPick(worktree: string, sha: string): Promise<CherryP
     return { clean: false, conflictedFiles: files, hunks };
   }
   return { clean: true, conflictedFiles: [], hunks: {}, headSha: await resolveCommit(worktree, "HEAD") };
+}
+
+/**
+ * The newest commit in `since..HEAD` whose message has the `-x` line for `sourceSha`
+ * ("(cherry picked from commit <sha>)"), or undefined when the branch has no such pick.
+ */
+export async function findCherryPick(worktree: string, sourceSha: string, since: string): Promise<string | undefined> {
+  const line = `(cherry picked from commit ${sourceSha})`;
+  const out = await git(worktree).raw(["log", "--format=%H", "--fixed-strings", `--grep=${line}`, `${since}..HEAD`]);
+  return nonEmptyLines(out)[0];
+}
+
+/** Which of `paths` are files in the tree of `rev`. */
+export async function filesAt(dir: string, rev: string, paths: readonly string[]): Promise<Set<string>> {
+  if (paths.length === 0) return new Set();
+  return new Set(nonEmptyLines(await git(dir).raw(["ls-tree", "-r", "--name-only", rev, "--", ...paths])));
+}
+
+/** The text of `path` at `rev`, or undefined when that tree has no such file. */
+export async function readFileAt(dir: string, rev: string, path: string): Promise<string | undefined> {
+  if (!(await filesAt(dir, rev, [path])).has(path)) return undefined;
+  return git(dir).raw(["show", `${rev}:${path}`]);
+}
+
+/**
+ * Adds `pattern` to the repository's local exclude file (info/exclude, shared by its worktrees) once,
+ * so files Sternway keeps in a worktree neither show in `git status` nor are removed by `git clean`.
+ */
+export async function excludeLocally(worktree: string, pattern: string): Promise<void> {
+  const path = resolve(worktree, (await git(worktree).raw(["rev-parse", "--git-path", "info/exclude"])).trim());
+  let text = "";
+  try {
+    text = await readFile(path, "utf8");
+  } catch {
+    await mkdir(dirname(path), { recursive: true });
+  }
+  if (text.split(/\r?\n/).includes(pattern)) return;
+  const separator = text === "" || text.endsWith("\n") ? "" : "\n";
+  await appendFile(path, `${separator}${pattern}\n`);
 }
 
 /** SHA of `refs/heads/<branch>` on the remote, or undefined when the branch does not exist. */
