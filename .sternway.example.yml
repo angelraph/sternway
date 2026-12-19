@@ -1,0 +1,23 @@
+source: main
+lines: ["5.x", "4.x"]                 # supported lines, newest first
+select:
+  labels: ["backport", "backport 5.x", "backport 4.x"]
+  titlePrefixes: ["fix:", "fix("]
+since: "2026-12-01"                    # first-night lower bound
+tests:
+  perCell: "npx tap {files}"           # run only the fix's test files
+  suite: "npm run unit"                # once per line per night
+  timeoutSec: 600
+budget:
+  maxDiffRatio: 3                      # backport diff <= 3x original diff
+  allowedExtraPaths: ["test/**"]
+sensitivePaths: ["lib/security/**"]
+trace:
+  maxTags: 40                          # how far back to look for a "good" release
+  maxProbes: 14
+  tagPattern: "^v\\d+\\.\\d+\\.\\d+$"
+package: { ecosystem: npm, name: fastify }
+sonar:
+  organization: "<org>"
+  projectKey: "<patient-project-key>"
+schedule: { passEveryMin: 20, nightHours: 7 }

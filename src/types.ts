@@ -1,0 +1,104 @@
+// Shared data model (SPEC section 6).
+
+export type LineName = string;
+export type CellId = `sw-${number}-${string}`;
+
+export interface Fix {
+  pr: number;
+  mergeSha: string;
+  title: string;
+  body: string;
+  labels: string[];
+  files: string[];
+  testFiles: string[];
+  additions: number;
+  deletions: number;
+  mergedAt: string;
+}
+
+export interface TraceOrigin {
+  sha: string;
+  pr?: number;
+  title?: string;
+  introducedIn?: string;
+}
+
+export interface TraceRange {
+  line: LineName;
+  introduced: string;
+  fixed: string;
+  confirmed: boolean;
+}
+
+export interface Trace {
+  pr: number;
+  good?: string;
+  bad?: string;
+  probes: number;
+  skips: number;
+  origin: TraceOrigin | "unknown";
+  reason?: string;
+  ranges: TraceRange[];
+}
+
+export type Exposure = "affected" | "not_affected" | "unknown";
+export type CellStatus = "queued" | "running" | "backported" | "not_affected" | "refused" | "needs_human";
+export type ConflictClass = "mechanical" | "semantic" | "refuse";
+
+export type RefusalCode =
+  | "NOT_AFFECTED"
+  | "EXPOSURE_UNKNOWN"
+  | "FEATURE_ABSENT"
+  | "SECURITY_SENSITIVE"
+  | "GATE_FAILED_TWICE"
+  | "DIFF_OVER_BUDGET"
+  | "TIRION_TIMEOUT"
+  | "SUITE_BROKEN"
+  | "NO_TEST_IN_FIX";
+
+export interface SonarGate {
+  status: "OK" | "ERROR";
+  conditions: unknown[];
+  analysedSha: string;
+}
+
+export interface Cell {
+  id: CellId;
+  fix: Fix;
+  line: LineName;
+  baseSha: string;
+  status: CellStatus;
+  exposure?: Exposure;
+  pick?: { result: "clean" | "conflict"; conflictClass?: ConflictClass; files?: string[] };
+  wright?: { sessionId?: string; attempts: number; costUsd?: number; exitCode?: number };
+  verify?: { redBefore: boolean; greenAfter: boolean; suitePassed: boolean; headSha: string; sonar?: SonarGate };
+  pr?: { number: number; url: string; draft: true };
+  refusal?: { code: RefusalCode; detail: string };
+  evidenceDir: string;
+  updatedAt: string;
+}
+
+export type AgentName =
+  | "Harbormaster"
+  | "Tracer"
+  | "Surveyor"
+  | "Pilot"
+  | "Wright"
+  | "Assayer"
+  | "Registrar"
+  | "Herald"
+  | "Purser";
+
+export type SystemEvent = "night.start" | "pass.start" | "pass.heartbeat" | "process.resumed" | "night.end";
+
+/** One line of runs/<night>/night.jsonl. */
+export interface NightLogLine {
+  ts: string;
+  night: string;
+  pass: number;
+  cell?: CellId;
+  agent?: AgentName;
+  step?: string;
+  event: SystemEvent | `step.${string}`;
+  data?: Record<string, unknown>;
+}

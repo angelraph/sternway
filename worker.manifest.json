@@ -1,0 +1,5 @@
+{
+  "$comment": "Placeholder. Generated with createOmegaCodeWorkerAdapterManifest (SPEC section 4, Wright; cookbook 53) when the Wright prompt is implemented.",
+  "name": "sternway-wright",
+  "command": "tirion"
+}

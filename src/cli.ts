@@ -1,0 +1,131 @@
+#!/usr/bin/env node
+// sternway night | once --pr N [--line L] | bench | report | admit
+import { realpathSync } from "node:fs";
+import { pathToFileURL } from "node:url";
+import { parseArgs } from "node:util";
+import type { LineName } from "./types.js";
+
+export type Command =
+  | { kind: "night" }
+  | { kind: "once"; pr: number; line?: LineName }
+  | { kind: "bench" }
+  | { kind: "report" }
+  | { kind: "admit" }
+  | { kind: "help" };
+
+export type CommandKind = Command["kind"];
+
+export const USAGE = `Usage: sternway <command>
+
+Commands:
+  night                     run the overnight scheduler loop
+  once --pr N [--line L]    run one fix (optionally one line) end to end
+  bench                     run BackportBench
+  report                    write the morning report for the last night
+  admit                     admit Tirion as a delegated code worker
+`;
+
+export class UsageError extends Error {
+  override readonly name = "UsageError";
+}
+
+const NO_ARG_COMMANDS = new Set<CommandKind>(["night", "bench", "report", "admit"]);
+const HELP_FLAGS = new Set(["help", "--help", "-h"]);
+
+function strictParse(command: string, args: string[], options: Record<string, { type: "string" }>) {
+  try {
+    return parseArgs({ args, options, strict: true, allowPositionals: false });
+  } catch (error) {
+    throw new UsageError(`${command}: ${(error as Error).message}`);
+  }
+}
+
+function parsePr(raw: string | undefined): number {
+  if (raw === undefined) {
+    throw new UsageError("once: --pr is required");
+  }
+  if (!/^[1-9]\d*$/.test(raw)) {
+    throw new UsageError(`once: --pr must be a positive integer, got "${raw}"`);
+  }
+  return Number(raw);
+}
+
+function parseOnce(args: string[]): Command {
+  const { values } = strictParse("once", args, { pr: { type: "string" }, line: { type: "string" } });
+  const pr = parsePr(values.pr);
+  if (values.line === undefined) {
+    return { kind: "once", pr };
+  }
+  if (values.line.trim() === "") {
+    throw new UsageError("once: --line must not be empty");
+  }
+  return { kind: "once", pr, line: values.line };
+}
+
+/** Parses CLI arguments (without the node and script paths) into a command. */
+export function parseCommand(argv: readonly string[]): Command {
+  const [name, ...rest] = argv;
+  if (name === undefined || HELP_FLAGS.has(name)) {
+    return { kind: "help" };
+  }
+  if (name === "once") {
+    return parseOnce(rest);
+  }
+  if (NO_ARG_COMMANDS.has(name as CommandKind)) {
+    strictParse(name, rest, {});
+    return { kind: name as "night" | "bench" | "report" | "admit" };
+  }
+  throw new UsageError(`unknown command "${name}"`);
+}
+
+export type CommandHandler = (command: Command) => Promise<number>;
+
+export interface CliIo {
+  out: (text: string) => void;
+  err: (text: string) => void;
+}
+
+const defaultIo: CliIo = {
+  out: (text) => process.stdout.write(text),
+  err: (text) => process.stderr.write(text),
+};
+
+/** Runs the CLI and returns the process exit code. Commands are wired up by later prompts. */
+export async function main(
+  argv: readonly string[],
+  handlers: Partial<Record<CommandKind, CommandHandler>> = {},
+  io: CliIo = defaultIo,
+): Promise<number> {
+  let command: Command;
+  try {
+    command = parseCommand(argv);
+  } catch (error) {
+    if (error instanceof UsageError) {
+      io.err(`sternway: ${error.message}\n\n${USAGE}`);
+      return 2;
+    }
+    throw error;
+  }
+  if (command.kind === "help") {
+    io.out(USAGE);
+    return 0;
+  }
+  const handler = handlers[command.kind];
+  if (handler === undefined) {
+    io.err(`sternway: "${command.kind}" is not implemented yet\n`);
+    return 1;
+  }
+  return handler(command);
+}
+
+/** True when this module is the process entry point (not when imported by tests). */
+export function isEntryPoint(moduleUrl: string, scriptPath: string | undefined): boolean {
+  if (scriptPath === undefined) {
+    return false;
+  }
+  return moduleUrl === pathToFileURL(realpathSync(scriptPath)).href;
+}
+
+if (isEntryPoint(import.meta.url, process.argv[1])) {
+  process.exitCode = await main(process.argv.slice(2));
+}
