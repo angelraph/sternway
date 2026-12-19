@@ -54,6 +54,9 @@ export interface GitHubClient {
     create(params: Repo & { head: string; base: string; title: string; body: string; draft: true }): Promise<{ data: PullSummary }>;
     update(params: Repo & { pull_number: number; title: string; body: string }): Promise<{ data: PullSummary }>;
   };
+  repos: {
+    listPullRequestsAssociatedWithCommit(params: Repo & Partial<Page> & { commit_sha: string }): Promise<{ data: PullSummary[] }>;
+  };
   issues: {
     listComments(params: Repo & Page & { issue_number: number }): Promise<{ data: IssueComment[] }>;
     createComment(params: Repo & { issue_number: number; body: string }): Promise<{ data: IssueComment }>;
@@ -85,6 +88,14 @@ export interface PrRef {
 
 export interface DraftPrResult extends PrRef {
   action: "created" | "updated";
+}
+
+/** A PR that contains a commit (GET /repos/{o}/{r}/commits/{sha}/pulls). */
+export interface CommitPull {
+  number: number;
+  title: string;
+  mergedAt: string | null;
+  mergeSha: string | null;
 }
 
 export interface CommentRef {
@@ -169,6 +180,15 @@ export class GitHubAdapter {
       });
     }
     return result;
+  }
+
+  /** PRs associated with a commit, the merged ones first (read-only). */
+  async listPullsForCommit(repo: RepoRef, sha: string): Promise<CommitPull[]> {
+    const pulls = await paginate((page) => this.client.repos.listPullRequestsAssociatedWithCommit({ ...repo, ...page, commit_sha: sha }));
+    const merged = (pull: PullSummary): number => (pull.merged_at === null ? 1 : 0);
+    return [...pulls]
+      .sort((a, b) => merged(a) - merged(b))
+      .map((pull) => ({ number: pull.number, title: pull.title, mergedAt: pull.merged_at, mergeSha: pull.merge_commit_sha }));
   }
 
   /** The PR (any state) whose head is `<owner>:<headBranch>`, if one exists. */

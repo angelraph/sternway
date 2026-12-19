@@ -199,6 +199,97 @@ export async function push(worktree: string, branch: string, remote = "origin"):
   return "pushed";
 }
 
+/** Clones `source` into `dest` once; later calls fetch branches and tags into the existing clone. */
+export async function ensureClone(source: string, dest: string): Promise<string> {
+  const path = resolve(dest);
+  if (await exists(join(path, ".git"))) {
+    await git(path).raw(["fetch", "-q", "--tags", "--force", "origin"]);
+  } else {
+    await simpleGit().raw(["clone", "-q", source, path]);
+  }
+  return path;
+}
+
+/** Detaches HEAD at `ref`, discarding local changes first. */
+export async function checkoutDetached(dir: string, ref: string): Promise<string> {
+  const sha = await resolveCommit(dir, ref);
+  await restoreWorktree(dir, "HEAD");
+  await git(dir).raw(["checkout", "-q", "--detach", sha]);
+  return sha;
+}
+
+function nonEmptyLines(text: string): string[] {
+  return text
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line !== "");
+}
+
+export interface TagQuery {
+  /** Only tags reachable from this ref. */
+  mergedInto?: string;
+  /** Only tags that contain this commit. */
+  contains?: string;
+  /** Version order of the tag names (git's `v:refname`). */
+  order: "oldest-first" | "newest-first";
+}
+
+/** Tag names matching `pattern`, filtered and sorted by git. */
+export async function listTags(dir: string, pattern: RegExp, query: TagQuery): Promise<string[]> {
+  const args = ["tag", "--list", `--sort=${query.order === "newest-first" ? "-" : ""}v:refname`];
+  if (query.mergedInto !== undefined) args.push("--merged", query.mergedInto);
+  if (query.contains !== undefined) args.push("--contains", query.contains);
+  return nonEmptyLines(await git(dir).raw(args)).filter((tag) => pattern.test(tag));
+}
+
+/** Number of commits reachable from `to` but not from `from`. */
+export async function countCommits(dir: string, from: string, to: string): Promise<number> {
+  return Number((await git(dir).raw(["rev-list", "--count", to, `^${from}`])).trim());
+}
+
+export type BisectState = { kind: "testing"; sha: string } | { kind: "found"; sha: string } | { kind: "ambiguous"; detail: string };
+
+const FIRST_BAD = /^([0-9a-f]{40}) is the first bad commit/m;
+const ONLY_SKIPPED = /only 'skip'ped commits left|cannot bisect more/i;
+
+/** Runs one bisect command and reports where the bisection stands afterwards. */
+async function bisectStep(dir: string, args: string[]): Promise<BisectState> {
+  let output: string;
+  try {
+    output = await git(dir).raw(["bisect", ...args]);
+  } catch (error) {
+    const message = (error as Error).message;
+    if (ONLY_SKIPPED.test(message)) return { kind: "ambiguous", detail: message.trim() };
+    throw error;
+  }
+  const found = FIRST_BAD.exec(output);
+  if (found?.[1] !== undefined) return { kind: "found", sha: found[1] };
+  if (ONLY_SKIPPED.test(output)) return { kind: "ambiguous", detail: output.trim() };
+  return { kind: "testing", sha: await resolveCommit(dir, "HEAD") };
+}
+
+export function bisectStart(dir: string, bad: string, good: string): Promise<BisectState> {
+  return bisectStep(dir, ["start", bad, good]);
+}
+
+export function bisectMark(dir: string, verdict: "good" | "bad" | "skip", sha: string): Promise<BisectState> {
+  return bisectStep(dir, [verdict, sha]);
+}
+
+/** Replays a log written from `git bisect log`; the bisection continues where it stopped. */
+export function bisectReplay(dir: string, logPath: string): Promise<BisectState> {
+  return bisectStep(dir, ["replay", logPath]);
+}
+
+export async function bisectLog(dir: string): Promise<string> {
+  return git(dir).raw(["bisect", "log"]);
+}
+
+/** Ends any bisection and returns to the branch it started from (a no-op when none runs). */
+export async function bisectReset(dir: string): Promise<void> {
+  await git(dir).raw(["bisect", "reset"]);
+}
+
 /** Brings only `paths` from commit `sha` into the worktree (and index). */
 export async function checkoutFiles(worktree: string, sha: string, paths: string[]): Promise<void> {
   if (paths.length === 0) return;

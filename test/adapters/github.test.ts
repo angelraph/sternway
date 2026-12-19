@@ -78,6 +78,15 @@ class FakeGitHub implements GitHubClient {
     },
   };
 
+  commitPulls = new Map<string, PullSummary[]>();
+
+  repos: GitHubClient["repos"] = {
+    listPullRequestsAssociatedWithCommit: async (params) => {
+      this.calls.push(`commitPulls:${params.commit_sha}`);
+      return slice(this.commitPulls.get(params.commit_sha) ?? [], params.page ?? 1, params.per_page ?? 30);
+    },
+  };
+
   issues: GitHubClient["issues"] = {
     listComments: async (params) => slice(this.comments, params.page, params.per_page),
     createComment: async (params) => {
@@ -133,6 +142,21 @@ describe("GitHubAdapter.listMergedPrs", () => {
     expect(isSelected({ title: "FIX: x", labels: [] }, select)).toBe(true);
     expect(isSelected({ title: "docs", labels: [{ name: "BACKPORT" }] }, select)).toBe(true);
     expect(isSelected({ title: "docs", labels: [{ name: "other" }] }, select)).toBe(false);
+  });
+});
+
+describe("GitHubAdapter.listPullsForCommit", () => {
+  it("lists the PRs of a commit, merged ones first", async () => {
+    fake.commitPulls.set("abc", [
+      pull(3, { title: "open follow-up" }),
+      pull(2, { title: "feat: x", merged_at: "2026-01-02T00:00:00Z", merge_commit_sha: "m2" }),
+    ]);
+    expect(await adapter.listPullsForCommit(repo, "abc")).toEqual([
+      { number: 2, title: "feat: x", mergedAt: "2026-01-02T00:00:00Z", mergeSha: "m2" },
+      { number: 3, title: "open follow-up", mergedAt: null, mergeSha: null },
+    ]);
+    expect(await adapter.listPullsForCommit(repo, "none")).toEqual([]);
+    expect(fake.calls).toEqual(["commitPulls:abc", "commitPulls:none"]);
   });
 });
 
