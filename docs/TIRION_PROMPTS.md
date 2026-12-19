@@ -159,6 +159,29 @@ Plan first, then build. Keep SonarQube checks passing.
 Review the whole repo against docs/SPEC.md section 8 (trust policy) and add any missing tests. Fix all open SonarQube issues on new code. Write the README from docs/README_DRAFT.md, filling in real commands and the BackportBench numbers from bench/RESULTS.md. Do not change the quality gate.
 ```
 
+## P13: Night Console (data layer and frame)
+
+```
+Read docs/DESIGN.md completely: it is the design specification, including its hard bans.
+Create console/ as a Vite + React + TypeScript app inside this repo (no UI kit, no Tailwind). Self-host Geist Sans and Geist Mono. Implement the colour, type and spacing tokens from DESIGN.md section 2 as CSS variables, dark and light themes.
+Add scripts/console-data.ts and `npm run console:build`, which read runs/** and bench/results/** and write console/public/data/{nights,night-<date>,fixes,lines,bench}.json. Use zod to validate the input; fail loudly on malformed logs.
+Build the frame: the 232px sidebar (nights, lines, bench), hash routing for /, /night/:date, /fix/:pr, /lines, /bench, a ⌘K command menu that jumps to any fix, line or night, and keyboard navigation (j/k, enter, [ ]).
+Add .github/workflows/pages.yml to build and deploy console/ to GitHub Pages on pushes to main that touch runs/, bench/ or console/.
+Tests: vitest for the data transforms with fixture logs that include a crash, a refusal and an unknown exposure; Testing Library for routing and the command menu.
+Plan first, then build. Keep SonarQube checks passing. ≥80% coverage on new code.
+```
+
+## P14: Night Console (screens and motion)
+
+```
+Implement the five screens from docs/DESIGN.md section 3: Morning, Night timeline (agent lanes, crash marker, hatched gap, heartbeat ticks, replay scrubber with live log panel), Fix (origin card, bisect strip, per-line evidence, OSV panel with copy), Lines (release-health table with sparklines), Bench (sortable tables, failures included).
+Implement the motion table in docs/DESIGN.md section 4 with the `motion` library: animate only transform and opacity; every sequence is disabled under prefers-reduced-motion and shows the final state at once.
+Accessibility: AA contrast, visible --signal focus rings, every state shown as glyph + label, not colour alone.
+Then audit your own output against DESIGN.md section 2 "Hard bans" and remove anything that breaks them. Run Lighthouse in CI (treosh/lighthouse-ci-action) with all categories ≥ 0.95.
+Tests for every component's states, including reduced motion.
+Plan first, then build. Keep SonarQube checks passing.
+```
+
 ---
 
 ### Tips
