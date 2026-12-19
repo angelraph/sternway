@@ -1,11 +1,205 @@
 // Local git operations (simple-git): worktrees, cherry-pick, bisect, push to sternway/* only.
+import { readFile, stat } from "node:fs/promises";
+import { join, resolve } from "node:path";
+import { simpleGit, type SimpleGit } from "simple-git";
+import { assertSternwayBranch, branchForCell } from "../policy/branch-guard.js";
+import type { CellId, LineName } from "../types.js";
+
 export interface WorktreeRef {
   path: string;
   line: string;
   baseSha: string;
 }
 
+/** One conflict region of a file: the text between the markers on each side. */
+export interface ConflictHunk {
+  ours: string;
+  theirs: string;
+  /** Present only when the file was written with diff3/zdiff3 markers. */
+  base?: string;
+}
+
 export interface CherryPickResult {
   clean: boolean;
   conflictedFiles: string[];
+  /** Per conflicted file, its conflict hunks (empty for a delete/modify conflict). */
+  hunks: Record<string, ConflictHunk[]>;
+  /** HEAD after a clean pick. */
+  headSha?: string;
+}
+
+export type PushResult = "pushed" | "skipped";
+
+function git(dir: string): SimpleGit {
+  return simpleGit({ baseDir: dir });
+}
+
+async function exists(path: string): Promise<boolean> {
+  try {
+    await stat(path);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function resolveCommit(dir: string, ref: string): Promise<string> {
+  return (await git(dir).raw(["rev-parse", "--verify", `${ref}^{commit}`])).trim();
+}
+
+// simple-git only rejects when git also writes to stderr, so `--quiet` probes would never fail:
+// existence is read from output instead.
+async function localBranchExists(dir: string, branch: string): Promise<boolean> {
+  return (await git(dir).raw(["branch", "--list", branch])).trim() !== "";
+}
+
+/**
+ * Adds (or reuses) the worktree of a cell at `<stateRoot>/worktrees/<cellId>` on the local branch
+ * `sternway/<cellId>`. A new branch starts at `baseRef`; an existing one keeps its commits.
+ */
+export async function ensureWorktree(
+  repo: string,
+  cellId: CellId,
+  line: LineName,
+  baseRef: string,
+  stateRoot = "state",
+): Promise<WorktreeRef> {
+  const branch = branchForCell(cellId);
+  const path = resolve(stateRoot, "worktrees", cellId);
+  const baseSha = await resolveCommit(repo, baseRef);
+
+  if (await exists(path)) {
+    const current = (await git(path).raw(["rev-parse", "--abbrev-ref", "HEAD"])).trim();
+    if (current !== branch) {
+      throw new Error(`worktree ${path} is on "${current}", expected "${branch}"`);
+    }
+    return { path, line, baseSha };
+  }
+
+  await git(repo).raw(["worktree", "prune"]);
+  if (await localBranchExists(repo, branch)) {
+    await git(repo).raw(["worktree", "add", path, branch]);
+  } else {
+    await git(repo).raw(["worktree", "add", "-b", branch, path, baseSha]);
+  }
+  return { path, line, baseSha };
+}
+
+/** Splits a file written with conflict markers into its hunks. */
+export function parseConflictHunks(text: string): ConflictHunk[] {
+  const hunks: ConflictHunk[] = [];
+  let section: "none" | "ours" | "base" | "theirs" = "none";
+  let ours: string[] = [];
+  let base: string[] | undefined;
+  let theirs: string[] = [];
+
+  for (const line of text.split(/\r?\n/)) {
+    if (line.startsWith("<<<<<<<")) {
+      section = "ours";
+      ours = [];
+      base = undefined;
+      theirs = [];
+    } else if (section === "ours" && line.startsWith("|||||||")) {
+      section = "base";
+      base = [];
+    } else if ((section === "ours" || section === "base") && line.startsWith("=======")) {
+      section = "theirs";
+    } else if (section === "theirs" && line.startsWith(">>>>>>>")) {
+      const hunk: ConflictHunk = { ours: ours.join("\n"), theirs: theirs.join("\n") };
+      if (base !== undefined) hunk.base = base.join("\n");
+      hunks.push(hunk);
+      section = "none";
+    } else if (section === "ours") {
+      ours.push(line);
+    } else if (section === "base") {
+      base?.push(line);
+    } else if (section === "theirs") {
+      theirs.push(line);
+    }
+  }
+  return hunks;
+}
+
+async function conflictedFiles(worktree: string): Promise<string[]> {
+  const out = await git(worktree).raw(["diff", "--name-only", "--diff-filter=U"]);
+  return out
+    .split(/\r?\n/)
+    .map((name) => name.trim())
+    .filter((name) => name !== "");
+}
+
+async function readHunks(worktree: string, file: string): Promise<ConflictHunk[]> {
+  try {
+    return parseConflictHunks(await readFile(join(worktree, file), "utf8"));
+  } catch {
+    return []; // deleted on one side: no markers to read
+  }
+}
+
+/** True while a cherry-pick is stopped in the worktree (CHERRY_PICK_HEAD exists). */
+export async function cherryPickInProgress(worktree: string): Promise<boolean> {
+  const marker = (await git(worktree).raw(["rev-parse", "--git-path", "CHERRY_PICK_HEAD"])).trim();
+  return exists(resolve(worktree, marker));
+}
+
+/** Abandons a stopped cherry-pick and restores the worktree to HEAD. */
+export async function abortCherryPick(worktree: string): Promise<void> {
+  if (await cherryPickInProgress(worktree)) {
+    await git(worktree).raw(["cherry-pick", "--abort"]);
+  }
+}
+
+/**
+ * `git cherry-pick -x <sha>` (with `-m 1` for a merge commit). On a conflict the pick stays
+ * stopped so the files can be resolved; the result says so (clean: false) and the caller must
+ * either commit the resolution or call abortCherryPick. Any other failure is aborted and rethrown.
+ */
+export async function cherryPick(worktree: string, sha: string): Promise<CherryPickResult> {
+  const parents = (await git(worktree).raw(["rev-list", "--parents", "-n", "1", sha])).trim().split(/\s+/);
+  const args = ["cherry-pick", "-x", ...(parents.length > 2 ? ["-m", "1"] : []), sha];
+  try {
+    await git(worktree).raw(args);
+  } catch (error) {
+    const files = await conflictedFiles(worktree);
+    if (files.length === 0) {
+      await abortCherryPick(worktree);
+      throw error;
+    }
+    const hunks: Record<string, ConflictHunk[]> = {};
+    for (const file of files) hunks[file] = await readHunks(worktree, file);
+    return { clean: false, conflictedFiles: files, hunks };
+  }
+  return { clean: true, conflictedFiles: [], hunks: {}, headSha: await resolveCommit(worktree, "HEAD") };
+}
+
+/** SHA of `refs/heads/<branch>` on the remote, or undefined when the branch does not exist. */
+export async function remoteSha(repo: string, remote: string, branch: string): Promise<string | undefined> {
+  const out = await git(repo).raw(["ls-remote", "--heads", remote, `refs/heads/${branch}`]);
+  const sha = out.trim().split(/\s+/)[0];
+  return sha === undefined || sha === "" ? undefined : sha;
+}
+
+export async function branchExists(repo: string, remote: string, branch: string): Promise<boolean> {
+  return (await remoteSha(repo, remote, branch)) !== undefined;
+}
+
+/**
+ * Pushes the worktree HEAD to `refs/heads/<branch>` on the remote. The branch guard runs first,
+ * so a non-Sternway branch throws before git is called. Skips when the remote already has HEAD;
+ * otherwise uses --force-with-lease against the SHA just observed.
+ */
+export async function push(worktree: string, branch: string, remote = "origin"): Promise<PushResult> {
+  assertSternwayBranch(branch);
+  const local = await resolveCommit(worktree, "HEAD");
+  const current = await remoteSha(worktree, remote, branch);
+  if (current === local) return "skipped";
+  const ref = `refs/heads/${branch}`;
+  await git(worktree).raw(["push", `--force-with-lease=${ref}:${current ?? ""}`, remote, `HEAD:${ref}`]);
+  return "pushed";
+}
+
+/** Brings only `paths` from commit `sha` into the worktree (and index). */
+export async function checkoutFiles(worktree: string, sha: string, paths: string[]): Promise<void> {
+  if (paths.length === 0) return;
+  await git(worktree).raw(["checkout", sha, "--", ...paths]);
 }
