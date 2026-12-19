@@ -1,5 +1,6 @@
 // A stand-in for the tirion CLI (like cookbook 52's reviewer-cli). Run as:
-//   node fake-tirion.mjs --fake <mode> [--fake-edit <path>] [--fake-lines <n>] <tirion args...>
+//   node fake-tirion.mjs --fake <mode> --fake-git <absolute git path> [--fake-edit <path>] [--fake-lines <n>] <tirion args...>
+// git is run by the absolute path the test passes, never looked up on PATH (Sonar S4036).
 // It reads the tirion flags Sternway passes (--cd, --prompt @file, --result-file, --resume, --timeout),
 // logs each call to <cd>/.sternway/fake-calls.jsonl and behaves by mode:
 //   ok         log the session id, append lines to a file, commit with the task's trailer, write the result, exit 0
@@ -11,7 +12,7 @@
 //   no-commit  exit 0 without committing
 import { execFileSync } from "node:child_process";
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { isAbsolute, join } from "node:path";
 
 const argv = process.argv.slice(2);
 const value = (flag) => {
@@ -27,9 +28,10 @@ const timeoutSec = Number(value("--timeout") ?? "900");
 const taskFile = (value("--prompt") ?? "@").slice(1);
 const editPath = value("--fake-edit") ?? "src/sem.js";
 const lines = Number(value("--fake-lines") ?? "1");
+const gitPath = value("--fake-git");
 const dir = join(cd, ".sternway");
 
-appendFileSync(join(dir, "fake-calls.jsonl"), `${JSON.stringify({ mode, argv, resume: resume ?? null, env: Object.keys(process.env).sort() })}\n`);
+appendFileSync(join(dir, "fake-calls.jsonl"), `${JSON.stringify({ mode, argv, resume: resume ?? null, env: Object.keys(process.env).sort((a, b) => a.localeCompare(b)) })}\n`);
 
 const sessionId = resume ?? `sess_fake${process.pid}`;
 process.stderr.write(`session ${sessionId} (fake tirion)\n`);
@@ -53,8 +55,9 @@ function resolveAndCommit() {
     .find((line) => line.startsWith("Sternway-Cell:"));
   const added = Array.from({ length: lines }, (_, i) => `// backported line ${i + 1}\n`).join("");
   appendFileSync(join(cd, editPath), added);
-  execFileSync("git", ["add", "--", editPath], { cwd: cd });
-  execFileSync("git", ["commit", "-q", "-m", `fix: backport\n\n${trailer}`], { cwd: cd });
+  if (gitPath === undefined || !isAbsolute(gitPath)) throw new Error("fake tirion needs --fake-git <absolute path of git>");
+  execFileSync(gitPath, ["add", "--", editPath], { cwd: cd });
+  execFileSync(gitPath, ["commit", "-q", "-m", `fix: backport\n\n${trailer}`], { cwd: cd });
 }
 
 function ok() {
