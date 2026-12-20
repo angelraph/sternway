@@ -124,7 +124,7 @@ describe("runNight schedule", () => {
   it("runs a pass at start + k × interval and logs night.end once nightHours have passed", async () => {
     useNightTimers();
     const { deps, exit } = setup();
-    await expect(drive(runNight(OPTIONS, deps))).resolves.toBe(0);
+    await expect(drive(runNight(OPTIONS, deps))).resolves.toBeUndefined();
 
     const lines = await events();
     expect(lines[0]).toMatchObject({ event: "night.start", night: NIGHT, data: { passEveryMin: 20, nightHours: 1 } });
@@ -177,7 +177,7 @@ describe("runNight schedule", () => {
   it("logs pass.error for a failed pass and carries on with the next one", async () => {
     useNightTimers();
     const { deps } = setup({ failScans: [1] });
-    await expect(drive(runNight(OPTIONS, deps))).resolves.toBe(0);
+    await expect(drive(runNight(OPTIONS, deps))).resolves.toBeUndefined();
     const lines = await events();
     expect(only(lines, "pass.error")).toEqual([expect.objectContaining({ pass: 1, data: { message: "scan 1 failed" } })]);
     expect(only(lines, "pass.finished").map((line) => line.pass)).toEqual([2, 3]);
@@ -374,7 +374,7 @@ describe("lock", () => {
 });
 
 describe("signals", () => {
-  it("on SIGTERM in the middle of a pass lets the step finish its checkpoint, logs process.stopping and returns 0", async () => {
+  it("on SIGTERM in the middle of a pass lets the step finish its checkpoint, logs process.stopping and resolves", async () => {
     useNightTimers();
     await writeQueue(stateRoot, [fixCell(3, "5.x"), fixCell(3, "4.x")]);
     const signals = new EventEmitter();
@@ -387,7 +387,7 @@ describe("signals", () => {
       },
       { signals },
     );
-    await expect(drive(runNight(OPTIONS, deps))).resolves.toBe(0);
+    await expect(drive(runNight(OPTIONS, deps))).resolves.toBeUndefined();
 
     expect(cellCalls(fake)).toEqual(["cell:sw-3-5.x@1"]);
     expect((await new CheckpointStore(stateRoot).load("sw-3-5.x"))?.cell.status).toBe("backported");
@@ -413,7 +413,7 @@ describe("signals", () => {
       },
       { signals },
     );
-    await expect(drive(runNight(OPTIONS, deps))).resolves.toBe(0);
+    await expect(drive(runNight(OPTIONS, deps))).resolves.toBeUndefined();
     const lines = await events();
     expect(only(lines, "pass.started")).toHaveLength(1);
     expect(minutesOf(lines, "process.stopping")).toEqual([5]);

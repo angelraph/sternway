@@ -200,7 +200,8 @@ export function createNightHandler(deps: NightCommandDeps = {}): CommandHandler 
         maxCellsPerPass: schedule.maxCellsPerPass,
         lines,
       };
-      return await runNight(options, nightDeps);
+      await runNight(options, nightDeps);
+      return 0;
     } catch (error) {
       io.err(`sternway ${command.kind}: ${(error as Error).message}\n`);
       return 1;

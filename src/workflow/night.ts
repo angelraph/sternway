@@ -399,7 +399,7 @@ interface Session {
   clock: NightClock;
 }
 
-async function withSession(deps: NightDeps, body: (session: Session) => Promise<number>): Promise<number> {
+async function withSession<T>(deps: NightDeps, body: (session: Session) => Promise<T>): Promise<T> {
   const lock = await acquireNightLock(deps.stateRoot, deps.pid ?? process.pid, deps.isAlive);
   const stopper = new Stopper(deps.signals ?? process, deps.exit ?? ((code) => process.exit(code)));
   stopper.install();
@@ -496,11 +496,12 @@ async function waitForSlot(state: NightState, session: Session, runLog: RunLog):
 }
 
 /**
- * `sternway night`: passes on the start + k × interval grid until nightHours have passed, then night.end and 0.
- * Resumes an unfinished night from state/night.json. SIGTERM/SIGINT: the current step finishes, then process.stopping and 0.
+ * `sternway night`: passes on the start + k × interval grid until nightHours have passed, then night.end.
+ * Resumes an unfinished night from state/night.json. SIGTERM/SIGINT: the current step finishes, then process.stopping.
+ * Resolves when the night ends or stops (the process then exits 0); a lock it cannot take rejects.
  */
-export async function runNight(options: NightOptions, deps: NightDeps): Promise<number> {
-  return withSession(deps, async (session) => {
+export async function runNight(options: NightOptions, deps: NightDeps): Promise<void> {
+  await withSession(deps, async (session) => {
     const { state, runLog, resumed } = await openNight(options, deps, session.clock);
     await runLog.processStarted(state.pass, { pid: deps.pid ?? process.pid, command: "night" });
     if (resumed) await runLog.log({ event: "process.resumed", pass: state.pass, data: { night: state.night, pass: state.pass } });
@@ -531,11 +532,10 @@ export async function runNight(options: NightOptions, deps: NightDeps): Promise<
     }
     if (session.stopper.stopping()) {
       await logStopping(runLog, state.pass, session);
-      return 0;
+      return;
     }
     await runLog.log({ event: "night.end", pass: state.pass, data: { passes: state.pass } });
     await saveNightState(deps.stateRoot, { ...state, finishedAt: session.clock.now().toISOString() });
-    return 0;
   });
 }
 
