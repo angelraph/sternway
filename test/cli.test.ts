@@ -14,8 +14,36 @@ import { crewConfig, fixCell, writeQueue } from "./fixtures/night-crew.js";
 import { makeTempDir, removeTempDir } from "./helpers/child.js";
 
 describe("parseCommand", () => {
-  it.each(["night", "bench", "report", "admit"] as const)("parses %s", (name) => {
+  it.each(["night", "report", "admit"] as const)("parses %s", (name) => {
     expect(parseCommand([name])).toEqual({ kind: name });
+  });
+
+  it("parses bench and its subcommands", () => {
+    expect(parseCommand(["bench"])).toEqual({ kind: "bench", action: "run", split: "report" });
+    expect(parseCommand(["bench", "--split", "all", "--only", "b-7343"])).toEqual({ kind: "bench", action: "run", split: "all", only: "b-7343" });
+    expect(parseCommand(["bench", "trace", "--only", "ghsa-1234"])).toEqual({ kind: "bench", action: "trace", only: "ghsa-1234" });
+    expect(parseCommand(["bench", "trace"])).toEqual({ kind: "bench", action: "trace" });
+    expect(parseCommand(["bench", "pick", "--repo", "acme/fastify", "--line", "5.x", "--hand", "3", "--force"])).toEqual({
+      kind: "bench",
+      action: "pick",
+      repo: "acme/fastify",
+      line: "5.x",
+      source: "main",
+      hand: 3,
+      bot: 5,
+      none: 5,
+      dev: 5,
+      force: true,
+    });
+    expect(parseCommand(["bench", "pick-advisories", "--repo", "acme/fastify", "--package", "fastify", "--controls", "2"])).toEqual({
+      kind: "bench",
+      action: "pick-advisories",
+      repo: "acme/fastify",
+      packageName: "fastify",
+      source: "main",
+      controls: 2,
+      force: false,
+    });
   });
 
   it("parses night --hours H --every M, decimals included", () => {
@@ -65,6 +93,16 @@ describe("parseCommand", () => {
     [["once", "--pr"], "once:"],
     [["night", "--pr", "1"], "night:"],
     [["bench", "extra"], "bench:"],
+    [["bench", "--split", "tuning"], "--split must be report, dev or all"],
+    [["bench", "--only", "B_1"], "--only must be a case id"],
+    [["bench", "trace", "--split", "dev"], "bench trace:"],
+    [["bench", "pick", "--line", "5.x"], "--repo is required"],
+    [["bench", "pick", "--repo", "acme", "--line", "5.x"], "--repo must be owner/name"],
+    [["bench", "pick", "--repo", "a/b"], "--line is required"],
+    [["bench", "pick", "--repo", "a/b", "--line", "5.x", "--hand", "-1"], "bench pick:"],
+    [["bench", "pick", "--repo", "a/b", "--line", "5.x", "--dev", "x"], "--dev must be a whole number"],
+    [["bench", "pick-advisories"], "--repo is required"],
+    [["bench", "pick-advisories", "--repo", "a/b", "--package", " "], "--package must not be empty"],
     [["report", "--night", "21-12-2026"], "--night must be a date YYYY-MM-DD"],
     [["report", "--night", "2026-13-45"], "--night must be a date YYYY-MM-DD"],
     [["report", "--pr", "1"], "report:"],
@@ -222,7 +260,7 @@ describe("createNightHandler", { timeout: 30_000 }, () => {
       await expect(failing({ kind: "night" })).resolves.toBe(1);
       expect(io.err).toHaveBeenCalledWith("sternway night: PATIENT_REPO is not set\n");
       const other = captureIo();
-      await expect(createNightHandler({ ...deps, io: other })({ kind: "bench" })).resolves.toBe(1);
+      await expect(createNightHandler({ ...deps, io: other })({ kind: "bench", action: "run", split: "report" })).resolves.toBe(1);
       expect(other.err).toHaveBeenCalledWith("sternway bench: not a night command: bench\n");
     });
   });
@@ -251,7 +289,7 @@ describe("createNightHandler", { timeout: 30_000 }, () => {
       expect(io.err.mock.calls[0]?.[0]).toMatch(/^sternway report: no night to report/);
       await expect(createReportHandler({ ...deps, io })({ kind: "report", night: "2026-12-01" })).resolves.toBe(1);
       expect(io.err.mock.calls[1]?.[0]).toMatch(/^sternway report: no run log for the night 2026-12-01/);
-      await expect(createReportHandler({ ...deps, io })({ kind: "bench" })).resolves.toBe(1);
+      await expect(createReportHandler({ ...deps, io })({ kind: "bench", action: "run", split: "report" })).resolves.toBe(1);
       expect(io.err.mock.calls[2]?.[0]).toBe("sternway report: not a report command: bench\n");
     });
   });

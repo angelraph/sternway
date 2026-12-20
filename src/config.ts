@@ -24,6 +24,8 @@ export interface SternwayConfig {
   wright: { timeoutSec: number; passEnv: string[] };
   /** The Purser posts the morning report as one comment per night on this issue, when it is set. */
   report: { issueNumber?: number | undefined };
+  /** BackportBench: sonar pushes sternway/bench-<id> to the patient fork and reads its gate; off, gate_ok is "not_checked". */
+  bench: { sonar: boolean };
 }
 
 /** A line name becomes part of a cell id and a branch name (SPEC section 8), so it must fit [\w.]+. */
@@ -118,6 +120,7 @@ export const configSchema = z.strictObject({
     })
     .prefault({}),
   report: z.strictObject({ issueNumber: positiveInt.optional() }).prefault({}),
+  bench: z.strictObject({ sonar: z.boolean().default(false) }).prefault({}),
 });
 
 export class ConfigError extends Error {

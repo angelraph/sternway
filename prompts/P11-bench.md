@@ -1,0 +1,34 @@
+Build this now. Implement BackportBench and TraceBench in src/bench (replay.ts and score.ts are stubs today; add files as needed) and the CLI commands below. Read docs/BENCH.md in full (both tracks and the honesty rules) and docs/SPEC.md sections 5, 5a and 8. Reuse what exists; do not duplicate it: the github adapter (add only read calls you need), git adapter, trace-fix workflow, backport-cell workflow, Surveyor test runner and evidence, Assayer, sonarcloud adapter (read-only), checkpoint, journal, run log, config, branch guard.
+
+## Cases
+- bench/cases.json: an array of { id, kind: "hand" | "bot" | "none", split: "dev" | "report", sourcePr, sourceMergeSha, line, humanBackportPr?, humanBackportMergeSha?, preBackportSha? }. Validate it with zod; refuse to run on an invalid file.
+- `sternway bench pick --repo <owner/name> --line <line> [--hand 15] [--bot 5] [--none 5] [--dev 5]` builds that file from the GitHub API, following docs/BENCH.md "Picking cases": backport PRs into the line found by title (`backport` in the title, `#NNNN` source reference in title or body), hand vs bot by author (github-actions[bot] and other [bot] accounts are bot), preBackportSha = first parent of the human backport's merge commit, and "none" = merged fix PRs on the source branch in the same date window with no backport PR referencing them. Deterministic: sort by PR number with a compare function; the dev split is the first --dev cases by a stable hash of the id (so it does not change between runs). Write it atomically; never overwrite a hand-edited file without --force.
+- tracebench/cases.json, built by `sternway bench pick-advisories --repo <owner/name>`: published GitHub security advisories for the repo (repository advisories plus the global advisory database filtered to the npm package) whose fix PR or commit is linked; each case stores the advisory id, the fix commit, vulnerable_version_range and patched_versions per line. Plus up to 5 non-security fixes as the control set.
+
+## BackportBench run: `sternway bench [--split report|dev|all] [--only <id>]`
+For each case:
+1. In the patient clone, create replay line branch `replay/<line>-<id>` at preBackportSha (for "none" cases: the line's tip at the source PR's merge time). Allow `replay/*` in the branch guard for local branches only. Nothing named replay/* is ever pushed except for the Sonar check in step 3.
+2. Run the backport-cell workflow in replay mode: base is the replay branch; the Registrar step is skipped (no PR, no Omega receipts); the result branch sternway/bench-<id> is kept.
+3. Score against the human backport:
+   - exposure_agrees (affected where a human backported; not_affected where none did; a refusal with evidence counts as agreement only when the human did not backport either),
+   - tests_green (the fix's tests on Sternway's branch),
+   - behaviour_match (the human backport's own test files, checked out from humanBackportMergeSha, pass on Sternway's branch),
+   - gate_ok: only when config has bench.sonar enabled, push sternway/bench-<id> to the patient fork and read the branch gate through the Assayer's wait; otherwise "not_checked" (never counted as a pass),
+   - size_ratio (Sternway additions+deletions over the human's), files_jaccard, cost_usd and minutes.
+4. Write the per-case result to bench/results/<date>/<id>.json as soon as it is known. Resumable: a case with a result file is skipped; a case cut off mid-run resumes through the workflow's own checkpoint.
+5. After all cases: bench/results/<date>.json (all cases + headline numbers) and bench/RESULTS.md: a headline line (exposure agreement x/N, behavioural match on hand-made y/M, median size ratio, median cost) and a table with every case, failures included, plus the dev cases in a separate small table marked "dev set, used for tuning, not in the headline". Also write runs/<night>/bench.json when run inside a night, which the Purser already reads.
+
+## TraceBench run: `sternway bench trace [--only <id>]`
+For each advisory case: run trace-fix on the fix commit, and compare Sternway's introduced / fixed per line with the advisory's ranges using semver: range_exact, range_tighter_proven (narrower and the evidence shows the test green on the excluded versions), range_wider_proven (the test is red on versions the advisory leaves out), unknown (bisect skips or no runnable test). Control cases: pass when the origin commit's PR touches at least one of the fix's files. Results go to tracebench/results/<date>.json and a table in bench/RESULTS.md under "TraceBench", with the wording from BENCH.md: wider-proven ranges are "possible advisory corrections", never attacks.
+
+## Honesty
+- The headline numbers only use split "report". The dev set is shown separately.
+- A case that could not run (missing SHA, tests not runnable) is reported as "not run" with the reason, and counted in N. It is never dropped.
+- No network in score.ts; scoring is pure and unit-tested.
+
+## Tests (vitest, no network)
+Build a small local fixture: a temp git repo with a main and a 1.x line, three source fixes and two human backports (one clean, one hand-resolved), plus one fix never backported. Use fake GitHub responses for `pick` and `pick-advisories`. Cover: pick classification (hand/bot/none, source references in title and body, stable dev split, no overwrite without --force); replay run end to end on the fixture with fake Tirion; each metric; refusal-as-agreement; not_checked gate; resumability (a second run skips finished cases; a SIGKILL mid-case resumes); RESULTS.md snapshot including a failure and the dev table; TraceBench comparisons for exact / tighter / wider / unknown with semver ranges like ">=4.0.0 <4.29.1"; the replay/* guard (never pushed except the Sonar step).
+
+Finish by running npm.cmd run lint, npm.cmd run typecheck and npm.cmd test on Windows (git tests outside the sandbox). If your sandbox refuses WSL, say so; I run the Linux suite. Run long commands in the foreground with enough timeout. Create no helper files in the repo outside what you ship. Do not run the bench against the real fastify repo and do not create bench/cases.json with real data now; I do that on the VPS. Do not commit; I review and commit.
+
+Plan first, then build. Keep SonarQube checks passing, including in test fixtures: no binaries resolved through PATH by bare name (S4036), no .sort() without a compare function (S2871), no regexes with ambiguous repetition (S5852; careful with the `#NNNN` and semver parsing), no duplicated blocks, no nested template literals, no functions that always return the same value (S3516), cognitive complexity under 15 per function. Only erasable TypeScript (no parameter properties or enums). Give every git- or child-process-backed test suite an explicit timeout. ≥80% coverage on new code. Do not install anything (semver handling: write a small pure helper or reuse one already in node_modules that is a direct dependency; if none is, write it).

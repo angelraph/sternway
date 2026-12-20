@@ -32,3 +32,5 @@ wright:
   passEnv: ["ANTHROPIC_API_KEY"]       # provider keys passed into Tirion's sandbox; GitHub/Sonar tokens never are
 # report:
 #   issueNumber: 1                     # the pinned "Sternway nightly" issue; one morning comment per night
+# bench:
+#   sonar: false                       # BackportBench: push sternway/bench-<id> and read its gate (else gate_ok: not_checked)

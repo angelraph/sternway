@@ -27,7 +27,7 @@ import type { SternwayConfig } from "../config.js";
 import { writeFileAtomic } from "../durability/fsutil.js";
 import type { Journal } from "../durability/journal.js";
 import type { RunLog } from "../durability/runlog.js";
-import { branchForCell } from "../policy/branch-guard.js";
+import { cellBranch } from "../policy/branch-guard.js";
 import { matchesAnyGlob } from "../policy/glob.js";
 import type { Cell, ConflictClass, Fix, RefusalCode } from "../types.js";
 
@@ -387,8 +387,8 @@ export async function runPilot(input: PilotInput): Promise<PilotOutput> {
   const pass = input.pass ?? 0;
   if (cell.exposure !== "affected") throw new Error(`cell ${cell.id} has exposure "${cell.exposure ?? "unset"}"; the Pilot only picks affected cells`);
 
-  const branch = branchForCell(cell.id);
-  const worktree = await ensureWorktree(input.repo, cell.id, cell.line, cell.baseSha, input.stateRoot);
+  const branch = cellBranch(cell);
+  const worktree = await ensureWorktree(input.repo, cell.id, cell.line, cell.baseSha, input.stateRoot, cell.branch);
   const wt = worktree.path;
   await abortCherryPick(wt); // a pick left stopped by an interrupted run
   await excludeLocally(wt, `/${STERNWAY_DIR}/`);

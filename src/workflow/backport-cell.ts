@@ -101,6 +101,11 @@ export interface BackportCellInput {
   trace?: Trace;
   remote?: string;
   sonarBaseUrl?: string;
+  /**
+   * BackportBench replay: the base is a replay branch, the Assayer neither pushes nor reads Sonar, and the Registrar
+   * step is skipped (no PR, no Omega receipts). The cell's result branch (cell.branch) is kept.
+   */
+  replay?: boolean;
 }
 
 export interface BackportCellDeps {
@@ -125,8 +130,11 @@ export interface BackportCellDeps {
 
 export interface BackportCellOutput {
   cell: Cell;
-  /** registered: the draft PR exists. ended: a refusal or exposure stopped the cell. waiting: try again next pass. */
-  outcome: "registered" | "ended" | "waiting" | "terminal";
+  /**
+   * registered: the draft PR exists. replayed: a replay passed verify (no Registrar). ended: a refusal or exposure
+   * stopped the cell. waiting: try again next pass.
+   */
+  outcome: "registered" | "replayed" | "ended" | "waiting" | "terminal";
   /** The step the cell stopped at. */
   step?: BackportCellStepId;
   reason?: string;
@@ -135,7 +143,7 @@ export interface BackportCellOutput {
 }
 
 interface Stop {
-  outcome: "ended" | "waiting" | "registered";
+  outcome: "ended" | "waiting" | "registered" | "replayed";
   step: BackportCellStepId;
   reason?: string;
 }
@@ -191,7 +199,7 @@ export async function runBackportCell(input: BackportCellInput, deps: BackportCe
     return end(step, "ended", `${refusal.code}: ${refusal.detail}`);
   };
   const worktree = async (): Promise<string> => {
-    worktreePath ??= (await ensureWorktree(input.repo, id, cell.line, cell.baseSha, input.stateRoot)).path;
+    worktreePath ??= (await ensureWorktree(input.repo, id, cell.line, cell.baseSha, input.stateRoot, cell.branch)).path;
     return worktreePath;
   };
 
@@ -272,7 +280,14 @@ export async function runBackportCell(input: BackportCellInput, deps: BackportCe
     },
     verify: async () => {
       const out = await runAssayer(
-        { cell, worktreePath: await worktree(), runDir, config: input.config, ...(input.remote === undefined ? {} : { remote: input.remote }) },
+        {
+          cell,
+          worktreePath: await worktree(),
+          runDir,
+          config: input.config,
+          ...(input.remote === undefined ? {} : { remote: input.remote }),
+          ...(input.replay === true ? { publish: false } : {}),
+        },
         { checkpoints: deps.checkpoints, journal: deps.journal, runLog: deps.runLog, sonar: deps.sonar, pass, now, ...(deps.runner === undefined ? {} : { runner: deps.runner }) },
       );
       cell = out.cell;
@@ -284,6 +299,11 @@ export async function runBackportCell(input: BackportCellInput, deps: BackportCe
       return { next: "retry", headSha: out.headSha };
     },
     register: async () => {
+      if (input.replay === true) {
+        cell = { ...cell, status: "backported" };
+        await save("register");
+        return end("register", "replayed", "replay: the Registrar is skipped (no PR, no Omega receipts)");
+      }
       const out = await runRegistrar(
         {
           cell,

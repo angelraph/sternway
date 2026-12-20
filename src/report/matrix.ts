@@ -333,7 +333,12 @@ export async function readBench(paths: readonly string[]): Promise<ReportFacts["
     } catch {
       continue;
     }
-    if (isBenchScore(value)) return { exposure: `${value.exposureCorrect}/${value.cases}`, match: `${value.backportsAccepted}/${value.cases}` };
+    if (isBenchScore(value)) {
+      // BackportBench writes handMade: the behavioural match is over the hand-made backports, not every case.
+      const handMade = (value as { handMade?: unknown }).handMade;
+      const matchOf = typeof handMade === "number" ? handMade : value.cases;
+      return { exposure: `${value.exposureCorrect}/${value.cases}`, match: `${value.backportsAccepted}/${matchOf}` };
+    }
   }
   return "not run tonight";
 }

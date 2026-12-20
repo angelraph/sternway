@@ -28,6 +28,8 @@ export interface PullSummary {
   merged_at: string | null;
   merge_commit_sha: string | null;
   labels: { name?: string }[];
+  /** The author; bots log in as `<name>[bot]` with type "Bot". */
+  user?: { login: string; type?: string } | null;
 }
 
 export interface PullFile {
@@ -145,6 +147,14 @@ async function paginate<T>(fetchPage: (page: Page) => Promise<{ data: T[] }>, mo
   }
 }
 
+async function pullsForCommit(client: Pick<GitHubClient, "repos">, repo: RepoRef, sha: string): Promise<CommitPull[]> {
+  const pulls = await paginate((page) => client.repos.listPullRequestsAssociatedWithCommit({ ...repo, ...page, commit_sha: sha }));
+  const merged = (pull: PullSummary): number => (pull.merged_at === null ? 1 : 0);
+  return [...pulls]
+    .sort((a, b) => merged(a) - merged(b))
+    .map((pull) => ({ number: pull.number, title: pull.title, mergedAt: pull.merged_at, mergeSha: pull.merge_commit_sha }));
+}
+
 export class GitHubAdapter {
   private readonly client: GitHubClient;
   private readonly journal: Journal;
@@ -184,11 +194,7 @@ export class GitHubAdapter {
 
   /** PRs associated with a commit, the merged ones first (read-only). */
   async listPullsForCommit(repo: RepoRef, sha: string): Promise<CommitPull[]> {
-    const pulls = await paginate((page) => this.client.repos.listPullRequestsAssociatedWithCommit({ ...repo, ...page, commit_sha: sha }));
-    const merged = (pull: PullSummary): number => (pull.merged_at === null ? 1 : 0);
-    return [...pulls]
-      .sort((a, b) => merged(a) - merged(b))
-      .map((pull) => ({ number: pull.number, title: pull.title, mergedAt: pull.merged_at, mergeSha: pull.merge_commit_sha }));
+    return pullsForCommit(this.client, repo, sha);
   }
 
   /** The PR (any state) whose head is `<owner>:<headBranch>`, if one exists. */
@@ -245,5 +251,123 @@ export class GitHubAdapter {
 
   private async isPending(key: string): Promise<boolean> {
     return (await this.journal.pendingIntents()).some((entry) => entry.key === key);
+  }
+}
+
+// ---------------------------------------------------------------- read-only calls for BackportBench / TraceBench
+
+export interface AdvisoryVulnerability {
+  package: { ecosystem: string; name: string | null } | null;
+  vulnerable_version_range: string | null;
+  /** Repository advisories. */
+  patched_versions?: string | null;
+  /** The global advisory database. */
+  first_patched_version?: string | null;
+}
+
+export interface SecurityAdvisory {
+  ghsa_id: string;
+  summary: string;
+  description: string | null;
+  html_url: string;
+  published_at: string | null;
+  vulnerabilities: AdvisoryVulnerability[] | null;
+  /** Global advisories list their reference URLs; repository advisories carry links in the description. */
+  references?: string[] | null;
+}
+
+/** The read-only slice of Octokit the bench pickers use; tests pass a fake. Nothing here writes. */
+export interface GitHubReadClient {
+  pulls: Pick<GitHubClient["pulls"], "list" | "listFiles"> & {
+    get(params: Repo & { pull_number: number }): Promise<{ data: PullSummary }>;
+  };
+  repos: Pick<GitHubClient["repos"], "listPullRequestsAssociatedWithCommit"> & {
+    getCommit(params: Repo & { ref: string }): Promise<{ data: { sha: string; parents: { sha: string }[] } }>;
+  };
+  securityAdvisories: {
+    listRepositoryAdvisories(params: Repo & { state: "published"; per_page: number }): Promise<{ data: SecurityAdvisory[] }>;
+    listGlobalAdvisories(params: { ecosystem: "npm"; affects: string; per_page: number }): Promise<{ data: SecurityAdvisory[] }>;
+  };
+}
+
+export function createGitHubReadClient(token: string): GitHubReadClient {
+  return new Octokit({ auth: token });
+}
+
+/** A merged PR as the bench pickers see it. */
+export interface MergedPull {
+  number: number;
+  title: string;
+  body: string;
+  mergedAt: string;
+  mergeSha: string;
+  author: string;
+  authorType?: string;
+}
+
+function toMergedPull(pull: PullSummary): MergedPull | undefined {
+  if (pull.merged_at === null || pull.merge_commit_sha === null) return undefined;
+  const merged: MergedPull = {
+    number: pull.number,
+    title: pull.title,
+    body: pull.body ?? "",
+    mergedAt: pull.merged_at,
+    mergeSha: pull.merge_commit_sha,
+    author: pull.user?.login ?? "",
+  };
+  if (pull.user?.type !== undefined) merged.authorType = pull.user.type;
+  return merged;
+}
+
+/** One page per advisory source: both endpoints page by cursor, and 100 covers any single package's advisories. */
+const ADVISORY_PAGE = 100;
+
+export class GitHubReader {
+  private readonly client: GitHubReadClient;
+
+  constructor(client: GitHubReadClient) {
+    this.client = client;
+  }
+
+  /** Merged PRs into `base`, newest update first; stops paging once a whole page was updated before `notBefore`. */
+  async listMergedPullsInto(repo: RepoRef, base: string, notBefore?: string): Promise<MergedPull[]> {
+    const floor = notBefore === undefined ? Number.NEGATIVE_INFINITY : Date.parse(notBefore);
+    const pulls = await paginate(
+      (page) => this.client.pulls.list({ ...repo, ...page, state: "closed", base, sort: "updated", direction: "desc" }),
+      (items) => items.some((pull) => Date.parse(pull.updated_at) >= floor),
+    );
+    return pulls.flatMap((pull) => toMergedPull(pull) ?? []);
+  }
+
+  /** The PR when it is merged, else undefined. */
+  async getMergedPull(repo: RepoRef, number: number): Promise<MergedPull | undefined> {
+    const { data } = await this.client.pulls.get({ ...repo, pull_number: number });
+    return toMergedPull(data);
+  }
+
+  async firstParent(repo: RepoRef, sha: string): Promise<string | undefined> {
+    const { data } = await this.client.repos.getCommit({ ...repo, ref: sha });
+    return data.parents[0]?.sha;
+  }
+
+  async listPullFileNames(repo: RepoRef, number: number): Promise<string[]> {
+    const files = await paginate((page) => this.client.pulls.listFiles({ ...repo, ...page, pull_number: number }));
+    return files.map((file) => file.filename);
+  }
+
+  async listPullsForCommit(repo: RepoRef, sha: string): Promise<CommitPull[]> {
+    return pullsForCommit(this.client, repo, sha);
+  }
+
+  /** Published repository advisories plus the global database's npm advisories for `packageName`, one per GHSA id. */
+  async listAdvisories(repo: RepoRef, packageName: string): Promise<SecurityAdvisory[]> {
+    const own = await this.client.securityAdvisories.listRepositoryAdvisories({ ...repo, state: "published", per_page: ADVISORY_PAGE });
+    const global = await this.client.securityAdvisories.listGlobalAdvisories({ ecosystem: "npm", affects: packageName, per_page: ADVISORY_PAGE });
+    const byId = new Map<string, SecurityAdvisory>();
+    for (const advisory of [...own.data, ...global.data]) {
+      const known = byId.get(advisory.ghsa_id);
+      byId.set(advisory.ghsa_id, known === undefined ? advisory : { ...known, references: [...(known.references ?? []), ...(advisory.references ?? [])] });
+    }
+    return [...byId.values()];
   }
 }

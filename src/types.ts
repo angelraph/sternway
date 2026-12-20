@@ -147,6 +147,8 @@ export interface Cell {
   /** The Registrar's Omega delegated-work receipts and the patch release gate. */
   omega?: OmegaReceipts;
   refusal?: { code: RefusalCode; detail: string };
+  /** BackportBench replay cells only: the local result branch sternway/bench-<id>. Night cells work on sternway/<cellId>. */
+  branch?: string;
   evidenceDir: string;
   updatedAt: string;
 }
@@ -181,7 +183,10 @@ export type SystemEvent =
   | "purser.model"
   | "purser.comment"
   | "purser.written"
-  | "purser.error";
+  | "purser.error"
+  /** BackportBench: one case started or finished; the bench run finished (headline in data). */
+  | "bench.case"
+  | "bench.finished";
 
 /** One line of runs/<night>/night.jsonl. */
 export interface NightLogLine {

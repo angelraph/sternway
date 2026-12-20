@@ -9,7 +9,7 @@ import type { CheckpointStore } from "../durability/checkpoint.js";
 import { writeFileAtomic } from "../durability/fsutil.js";
 import type { Journal } from "../durability/journal.js";
 import type { RunLog } from "../durability/runlog.js";
-import { branchForCell } from "../policy/branch-guard.js";
+import { cellBranch } from "../policy/branch-guard.js";
 import type { Cell, Exposure, RefusalCode, SonarGate, SonarIssueRecord, TestFailure, TestVerdict, VerifyRecord } from "../types.js";
 import {
   EXPOSE_FILE,
@@ -45,6 +45,11 @@ export interface AssayerInput {
   /** The draft PR of this branch, when one exists: the gate is then read for the PR. */
   pullRequest?: number;
   remote?: string;
+  /**
+   * false in a BackportBench replay: red->green and the suite only; the branch is not pushed and no Sonar gate is
+   * read (the bench reads it itself, only when bench.sonar is enabled). Default true.
+   */
+  publish?: boolean;
 }
 
 export interface AssayerDeps {
@@ -97,7 +102,28 @@ export interface VerifyEvidence extends ExposeEvidence {
 
 /** The analysis the gate is read for: the PR when one exists, otherwise the cell's branch. */
 export function sonarTargetFor(cell: Cell, pullRequest?: number): SonarTarget {
-  return pullRequest === undefined ? { branch: branchForCell(cell.id) } : { pullRequest: String(pullRequest) };
+  return pullRequest === undefined ? { branch: cellBranch(cell) } : { pullRequest: String(pullRequest) };
+}
+
+/** The gate of a head SHA, or why there is none yet (no analysis, or a gate without a result). */
+export type GateRead = { kind: "gate"; gate: SonarGate } | { kind: "waiting"; reason: string };
+
+/**
+ * The Assayer's wait: until SonarQube has analysed `head`, then the gate and open issues of `target`. A missing or
+ * unfinished analysis is "waiting" with the reason; a refused (non-allowlisted) call still throws.
+ */
+export async function readSonarGate(sonar: SonarReader, config: SternwayConfig["sonar"], head: string, target: SonarTarget): Promise<GateRead> {
+  const { projectKey, analysisTimeoutSec, pollSec } = config;
+  try {
+    await sonar.waitForAnalysis(projectKey, head, analysisTimeoutSec, pollSec);
+    const status = await sonar.projectStatus(projectKey, target);
+    if (status.status !== "OK" && status.status !== "ERROR") return { kind: "waiting", reason: `the quality gate of ${head} has no result (status ${status.status})` };
+    const issues = await sonar.issues(projectKey, target);
+    return { kind: "gate", gate: { status: status.status, conditions: failedConditions(status.conditions), analysedSha: head, target, issues: issues.map(issueRecord) } };
+  } catch (error) {
+    if (error instanceof SonarRefusedError) throw error;
+    return { kind: "waiting", reason: `SonarQube has no result for ${head} yet: ${error instanceof Error ? error.message : String(error)}` };
+  }
 }
 
 export function failedConditions(conditions: readonly unknown[]): unknown[] {
@@ -212,7 +238,7 @@ export async function runAssayer(input: AssayerInput, deps: AssayerDeps): Promis
   const now = deps.now ?? (() => new Date());
   const pass = deps.pass ?? 0;
   const wt = input.worktreePath;
-  const branch = branchForCell(input.cell.id);
+  const branch = cellBranch(input.cell);
   const stored = await deps.checkpoints.load(input.cell.id);
   let cell: Cell = stored?.cell.verify === undefined ? input.cell : { ...input.cell, verify: stored.cell.verify };
   let lastDoneStep = stored?.lastDoneStep ?? "resolve";
@@ -302,6 +328,13 @@ export async function runAssayer(input: AssayerInput, deps: AssayerDeps): Promis
     return fail(feedback, "GATE_FAILED_TWICE", `the fix's tests still fail on ${head} (${exit})`);
   }
 
+  if (input.publish === false) {
+    lastDoneStep = "verify";
+    await save();
+    await log("done", { tests: record.tests, gate: "not_checked", replay: true, evidence: record.evidencePath });
+    return output("passed", { next: "Registrar" });
+  }
+
   // 3. push, through the journal; push() itself skips when the remote already has the head
   let pushed: PushResult | undefined;
   if (record.pushed !== true) {
@@ -320,21 +353,12 @@ export async function runAssayer(input: AssayerInput, deps: AssayerDeps): Promis
   let gate = record.sonar?.analysedSha === head ? record.sonar : undefined;
   if (gate === undefined) {
     const target = sonarTargetFor(cell, input.pullRequest ?? cell.pr?.number);
-    const { projectKey, analysisTimeoutSec, pollSec } = input.config.sonar;
-    const wait = async (reason: string): Promise<AssayerOutput> => {
-      await log("assayer.wait", { reason, target });
-      return output("waiting", { waiting: true, reason, ...(pushed === undefined ? {} : { push: pushed }) });
-    };
-    try {
-      await deps.sonar.waitForAnalysis(projectKey, head, analysisTimeoutSec, pollSec);
-      const status = await deps.sonar.projectStatus(projectKey, target);
-      if (status.status !== "OK" && status.status !== "ERROR") return await wait(`the quality gate of ${head} has no result (status ${status.status})`);
-      const issues = await deps.sonar.issues(projectKey, target);
-      gate = { status: status.status, conditions: failedConditions(status.conditions), analysedSha: head, target, issues: issues.map(issueRecord) };
-    } catch (error) {
-      if (error instanceof SonarRefusedError) throw error;
-      return wait(`SonarQube has no result for ${head} yet: ${error instanceof Error ? error.message : String(error)}`);
+    const read = await readSonarGate(deps.sonar, input.config.sonar, head, target);
+    if (read.kind === "waiting") {
+      await log("assayer.wait", { reason: read.reason, target });
+      return output("waiting", { waiting: true, reason: read.reason, ...(pushed === undefined ? {} : { push: pushed }) });
     }
+    gate = read.gate;
     record = { ...record, sonar: gate };
     await save();
     await log("gate", { status: gate.status, target, failedConditions: gate.conditions.length, issues: gate.issues?.length ?? 0 });

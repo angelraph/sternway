@@ -2,7 +2,7 @@
 import { appendFile, mkdir, readFile, stat } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { simpleGit, type SimpleGit } from "simple-git";
-import { assertSternwayBranch, branchForCell } from "../policy/branch-guard.js";
+import { assertBenchSonarPush, assertLocalBranch, assertSternwayBranch, branchForCell } from "../policy/branch-guard.js";
 import type { CellId, LineName } from "../types.js";
 
 export interface WorktreeRef {
@@ -56,7 +56,8 @@ async function localBranchExists(dir: string, branch: string): Promise<boolean> 
 
 /**
  * Adds (or reuses) the worktree of a cell at `<stateRoot>/worktrees/<cellId>` on the local branch
- * `sternway/<cellId>`. A new branch starts at `baseRef`; an existing one keeps its commits.
+ * `sternway/<cellId>` (or `branchName`, a bench result branch). A new branch starts at `baseRef`; an existing one
+ * keeps its commits.
  */
 export async function ensureWorktree(
   repo: string,
@@ -64,8 +65,10 @@ export async function ensureWorktree(
   line: LineName,
   baseRef: string,
   stateRoot = "state",
+  branchName?: string,
 ): Promise<WorktreeRef> {
-  const branch = branchForCell(cellId);
+  const branch = branchName ?? branchForCell(cellId);
+  assertLocalBranch(branch);
   const path = resolve(stateRoot, "worktrees", cellId);
   const baseSha = await resolveCommit(repo, baseRef);
 
@@ -250,12 +253,56 @@ export async function branchExists(repo: string, remote: string, branch: string)
  */
 export async function push(worktree: string, branch: string, remote = "origin"): Promise<PushResult> {
   assertSternwayBranch(branch);
-  const local = await resolveCommit(worktree, "HEAD");
-  const current = await remoteSha(worktree, remote, branch);
+  return pushCommit(worktree, "HEAD", branch, remote);
+}
+
+/**
+ * The bench's Sonar check only (bench.sonar enabled): pushes `ref` to `refs/heads/<branch>` where the branch is a
+ * bench result branch or a replay branch. Cell branches and everything else are refused before git is called.
+ */
+export async function pushForBenchSonar(dir: string, ref: string, branch: string, remote = "origin"): Promise<PushResult> {
+  assertBenchSonarPush(branch);
+  return pushCommit(dir, ref, branch, remote);
+}
+
+async function pushCommit(dir: string, ref: string, branch: string, remote: string): Promise<PushResult> {
+  const local = await resolveCommit(dir, ref);
+  const current = await remoteSha(dir, remote, branch);
   if (current === local) return "skipped";
-  const ref = `refs/heads/${branch}`;
-  await git(worktree).raw(["push", `--force-with-lease=${ref}:${current ?? ""}`, remote, `HEAD:${ref}`]);
+  const target = `refs/heads/${branch}`;
+  await git(dir).raw(["push", `--force-with-lease=${target}:${current ?? ""}`, remote, `${local}:${target}`]);
   return "pushed";
+}
+
+/** Creates the local branch at `sha`, or checks that an existing one is still there. Guarded (assertLocalBranch). */
+export async function ensureLocalBranch(repo: string, branch: string, sha: string): Promise<void> {
+  assertLocalBranch(branch);
+  const target = await resolveCommit(repo, sha);
+  if (await localBranchExists(repo, branch)) {
+    const at = await resolveCommit(repo, `refs/heads/${branch}`);
+    if (at !== target) throw new Error(`local branch ${branch} is at ${at}, expected ${target}`);
+    return;
+  }
+  await git(repo).raw(["branch", branch, target]);
+}
+
+/** The commit `ref` pointed at, following first parents, at or before `iso` (undefined when none). */
+export async function firstParentAt(repo: string, ref: string, iso: string): Promise<string | undefined> {
+  return nonEmptyLines(await git(repo).raw(["rev-list", "-1", "--first-parent", `--before=${iso}`, ref]))[0];
+}
+
+export interface CommitInfo {
+  sha: string;
+  /** Committer date, ISO 8601. */
+  date: string;
+  subject: string;
+  body: string;
+}
+
+export async function commitInfo(repo: string, ref: string): Promise<CommitInfo> {
+  const out = await git(repo).raw(["show", "-s", "--format=%H%x00%cI%x00%s%x00%b", ref]);
+  const [sha = "", date = "", subject = "", ...body] = out.split("\0");
+  return { sha: sha.trim(), date: date.trim(), subject, body: body.join("\0").trim() };
 }
 
 /** Clones `source` into `dest` once; later calls fetch branches and tags into the existing clone. */

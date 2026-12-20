@@ -300,7 +300,7 @@ export function testRunEvidence(cell: Cell, baseSha: string, testFiles: TestFile
 export async function survey(input: SurveyorInput): Promise<SurveyorOutput> {
   const { cell, config } = input;
   const runner = input.runner ?? runShellCommand;
-  const worktree = await ensureWorktree(input.repo, cell.id, cell.line, cell.baseSha, input.stateRoot);
+  const worktree = await ensureWorktree(input.repo, cell.id, cell.line, cell.baseSha, input.stateRoot, cell.branch);
   const head = await resolveCommit(worktree.path, "HEAD");
   if (head !== worktree.baseSha) {
     throw new Error(`worktree ${worktree.path} is at ${head}, not the base ${worktree.baseSha}; exposure must run on the unfixed line`);

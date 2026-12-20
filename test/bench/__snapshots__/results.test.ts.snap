@@ -1,0 +1,48 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`RESULTS.md > lists every case, failures included, with the dev set apart and the TraceBench wording 1`] = `
+"# Sternway bench results
+
+## BackportBench (2026-12-21)
+
+**Headline (report split, N = 5):** exposure agreement **3/5**, behavioural match on hand-made backports **1/3**, median size ratio **1.00**, median cost **$0.31**.
+
+Every report case is listed and counted, failures and cases that could not run included. A gate that was "not checked" is never counted as a pass.
+
+| Case | Kind | Source PR | Human PR | Status | Sternway | Exposure agrees | Tests green | Behaviour match | Gate | Size ratio | Files Jaccard | Cost | Minutes | Note |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| b-7343 | hand | #7343 | #7378 | ran | backported (affected) | yes | yes | yes | not checked | 1.00 | 1.00 | $0.31 | 6.2 |  |
+| b-7287 | hand | #7287 | #7337 | ran | refused GATE_FAILED_TWICE (affected) | yes | no | n/a | failed | n/a | n/a | $0.52 | 11.0 | the fix's tests \\| still fail |
+| b-7380 | hand | #7380 | #7384 | not run | not run | no | n/a | n/a | not checked | n/a | n/a | $0.00 | 0.0 | missing SHA 0123456 (preBackportSha) in the patient clone |
+| n-7350 | none | #7350 | none | ran | not_affected | yes | n/a | n/a | not checked | n/a | n/a | $0.00 | 1.5 |  |
+| n-7360 | none | #7360 | none | error | error | no | n/a | n/a | not checked | n/a | n/a | $0.00 | 0.0 | worktree is on another branch |
+
+### Dev set
+
+_dev set, used for tuning, not in the headline_
+
+| Case | Kind | Source PR | Human PR | Status | Sternway | Exposure agrees | Tests green | Behaviour match | Gate | Size ratio | Files Jaccard | Cost | Minutes | Note |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| b-7327 | bot | #7327 | #7347 | ran | backported (affected) | yes | yes | n/a | OK | 1.00 | 1.00 | $0.00 | 2.0 |  |
+
+## TraceBench (2026-12-21)
+
+On 3 published advisories, Sternway reproduced the affected range exactly in 0, proved a tighter range in 1, and found 1 where versions are affected but not listed (possible advisory corrections). Unknown: 1. Controls: 1/2 found an origin whose PR touches the fix's files.
+
+Wider-proven ranges are possible advisory corrections, reported responsibly to the maintainers; they are never presented as attacks.
+
+| Advisory | Line | Advisory range | Patched | Sternway introduced | Sternway fixed | Verdict | Note |
+|---|---|---|---|---|---|---|---|
+| GHSA-aaaa | 4.x | >= 4.0.0, < 4.29.1 | 4.29.1 | v4.10.0 | v4.29.1 | tighter (proven) |  |
+| GHSA-aaaa | 5.x | >= 5.0.0, < 5.3.2 | 5.3.2 | v5.0.0 | v5.3.2 | exact |  |
+| ghsa-bbbb | 3.x | < 3.29.4 | n/a | v3.0.0 | n/a | wider (proven): possible advisory correction |  |
+| ghsa-cccc |  |  |  |  |  | not run | no runnable test: the fix changes no test file |
+
+### Controls (non-security fixes)
+
+| Control | Fix PR | Origin | Origin PR touches the fix's files | Note |
+|---|---|---|---|---|
+| c-7350 | #7350 | 1234567890ab (#7001) | yes |  |
+| c-7400 | #7400 | unknown | no | TOO_MANY_SKIPS |
+"
+`;

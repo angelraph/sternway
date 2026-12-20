@@ -4,16 +4,23 @@ import { existsSync, realpathSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { resolveTirionCommand, type TirionCommand } from "./adapters/tirion.js";
+import { createBenchHandler } from "./bench/command.js";
 import { admitWorker, omegaCliAdmissionRunner, resolveOmegaCommand, type AdmissionRunner } from "./crew/admission.js";
 import type { LineName } from "./types.js";
 import { RunLog } from "./durability/runlog.js";
 import { loadNightState, runNight, runOnce, type NightDeps } from "./workflow/night.js";
 import { createNightCrew, loadCrewSetup, type CrewSetup } from "./workflow/night-crew.js";
 
+export type BenchCommand =
+  | { kind: "bench"; action: "run"; split: "report" | "dev" | "all"; only?: string }
+  | { kind: "bench"; action: "trace"; only?: string }
+  | { kind: "bench"; action: "pick"; repo: string; line: LineName; source: LineName; hand: number; bot: number; none: number; dev: number; force: boolean }
+  | { kind: "bench"; action: "pick-advisories"; repo: string; packageName?: string; source: LineName; controls: number; force: boolean };
+
 export type Command =
   | { kind: "night"; hours?: number; every?: number }
   | { kind: "once"; pr: number; line?: LineName }
-  | { kind: "bench" }
+  | BenchCommand
   | { kind: "report"; night?: string }
   | { kind: "admit" }
   | { kind: "help" };
@@ -27,7 +34,15 @@ Commands:
                             run the overnight scheduler loop (flags override
                             schedule.nightHours and schedule.passEveryMin)
   once --pr N [--line L]    run one fix (optionally one line) end to end
-  bench                     run BackportBench
+  bench [--split report|dev|all] [--only ID]
+                            run BackportBench over bench/cases.json (default
+                            split: report)
+  bench trace [--only ID]   run TraceBench over tracebench/cases.json
+  bench pick --repo O/N --line L [--source B] [--hand 15] [--bot 5] [--none 5]
+             [--dev 5] [--force]
+                            build bench/cases.json from the GitHub API
+  bench pick-advisories --repo O/N [--package P] [--source B] [--controls 5]
+             [--force]      build tracebench/cases.json from the advisories
   report [--night YYYY-MM-DD]
                             rebuild the morning report for a night (default:
                             the last one); never posts a second comment
@@ -38,7 +53,11 @@ export class UsageError extends Error {
   override readonly name = "UsageError";
 }
 
-const NO_ARG_COMMANDS = new Set<CommandKind>(["bench", "admit"]);
+const NO_ARG_COMMANDS = new Set<CommandKind>(["admit"]);
+const REPO_ARG_PATTERN = /^[\w.-]+\/[\w.-]+$/;
+const CASE_ID_ARG_PATTERN = /^[a-z0-9][a-z0-9.-]*$/;
+const LINE_ARG_PATTERN = /^[\w.]+$/;
+const SPLITS = new Set(["report", "dev", "all"]);
 const NIGHT_ID_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const HELP_FLAGS = new Set(["help", "--help", "-h"]);
 
@@ -87,6 +106,99 @@ function parseOnce(args: string[]): Command {
   return { kind: "once", pr, line: values.line };
 }
 
+function benchParse(command: string, args: string[], options: Record<string, { type: "string" | "boolean" }>) {
+  try {
+    return parseArgs({ args, options, strict: true, allowPositionals: false }).values as Record<string, string | boolean | undefined>;
+  } catch (error) {
+    throw new UsageError(`${command}: ${(error as Error).message}`);
+  }
+}
+
+function stringFlag(values: Record<string, string | boolean | undefined>, name: string): string | undefined {
+  const value = values[name];
+  return typeof value === "string" ? value : undefined;
+}
+
+function checked(command: string, flag: string, raw: string | undefined, pattern: RegExp, what: string): string | undefined {
+  if (raw !== undefined && !pattern.test(raw)) throw new UsageError(`${command}: ${flag} must be ${what}, got "${raw}"`);
+  return raw;
+}
+
+function requiredFlag(command: string, flag: string, raw: string | undefined): string {
+  if (raw === undefined) throw new UsageError(`${command}: ${flag} is required`);
+  return raw;
+}
+
+function parseCount(command: string, flag: string, raw: string | undefined, fallback: number): number {
+  if (raw === undefined) return fallback;
+  if (!/^\d+$/.test(raw)) throw new UsageError(`${command}: ${flag} must be a whole number, got "${raw}"`);
+  return Number(raw);
+}
+
+function parseBenchRun(args: string[]): Command {
+  const values = benchParse("bench", args, { split: { type: "string" }, only: { type: "string" } });
+  const split = stringFlag(values, "split") ?? "report";
+  if (!SPLITS.has(split)) throw new UsageError(`bench: --split must be report, dev or all, got "${split}"`);
+  const only = checked("bench", "--only", stringFlag(values, "only"), CASE_ID_ARG_PATTERN, "a case id");
+  return { kind: "bench", action: "run", split: split as "report" | "dev" | "all", ...(only === undefined ? {} : { only }) };
+}
+
+function parseBenchTrace(args: string[]): Command {
+  const values = benchParse("bench trace", args, { only: { type: "string" } });
+  const only = checked("bench trace", "--only", stringFlag(values, "only"), CASE_ID_ARG_PATTERN, "a case id");
+  return { kind: "bench", action: "trace", ...(only === undefined ? {} : { only }) };
+}
+
+function parseBenchPick(args: string[]): Command {
+  const name = "bench pick";
+  const counts = { hand: { type: "string" }, bot: { type: "string" }, none: { type: "string" }, dev: { type: "string" } } as const;
+  const values = benchParse(name, args, { repo: { type: "string" }, line: { type: "string" }, source: { type: "string" }, force: { type: "boolean" }, ...counts });
+  const repo = requiredFlag(name, "--repo", checked(name, "--repo", stringFlag(values, "repo"), REPO_ARG_PATTERN, "owner/name"));
+  const line = requiredFlag(name, "--line", checked(name, "--line", stringFlag(values, "line"), LINE_ARG_PATTERN, "a line name"));
+  const source = checked(name, "--source", stringFlag(values, "source"), LINE_ARG_PATTERN, "a branch name") ?? "main";
+  return {
+    kind: "bench",
+    action: "pick",
+    repo,
+    line,
+    source,
+    hand: parseCount(name, "--hand", stringFlag(values, "hand"), 15),
+    bot: parseCount(name, "--bot", stringFlag(values, "bot"), 5),
+    none: parseCount(name, "--none", stringFlag(values, "none"), 5),
+    dev: parseCount(name, "--dev", stringFlag(values, "dev"), 5),
+    force: values.force === true,
+  };
+}
+
+function parseBenchPickAdvisories(args: string[]): Command {
+  const name = "bench pick-advisories";
+  const values = benchParse(name, args, { repo: { type: "string" }, package: { type: "string" }, source: { type: "string" }, controls: { type: "string" }, force: { type: "boolean" } });
+  const repo = requiredFlag(name, "--repo", checked(name, "--repo", stringFlag(values, "repo"), REPO_ARG_PATTERN, "owner/name"));
+  const packageName = stringFlag(values, "package");
+  if (packageName?.trim() === "") throw new UsageError(`${name}: --package must not be empty`);
+  return {
+    kind: "bench",
+    action: "pick-advisories",
+    repo,
+    ...(packageName === undefined ? {} : { packageName }),
+    source: checked(name, "--source", stringFlag(values, "source"), LINE_ARG_PATTERN, "a branch name") ?? "main",
+    controls: parseCount(name, "--controls", stringFlag(values, "controls"), 5),
+    force: values.force === true,
+  };
+}
+
+const BENCH_SUBCOMMANDS = new Map<string, (args: string[]) => Command>([
+  ["trace", parseBenchTrace],
+  ["pick", parseBenchPick],
+  ["pick-advisories", parseBenchPickAdvisories],
+]);
+
+function parseBench(args: string[]): Command {
+  const [first, ...rest] = args;
+  const sub = first === undefined ? undefined : BENCH_SUBCOMMANDS.get(first);
+  return sub === undefined ? parseBenchRun(args) : sub(rest);
+}
+
 function parseReport(args: string[]): Command {
   const { values } = strictParse("report", args, { night: { type: "string" } });
   if (values.night === undefined) return { kind: "report" };
@@ -111,9 +223,12 @@ export function parseCommand(argv: readonly string[]): Command {
   if (name === "report") {
     return parseReport(rest);
   }
+  if (name === "bench") {
+    return parseBench(rest);
+  }
   if (NO_ARG_COMMANDS.has(name as CommandKind)) {
     strictParse(name, rest, {});
-    return { kind: name as "bench" | "admit" };
+    return { kind: "admit" };
   }
   throw new UsageError(`unknown command "${name}"`);
 }
@@ -263,5 +378,11 @@ export function isEntryPoint(moduleUrl: string, scriptPath: string | undefined):
 
 if (isEntryPoint(import.meta.url, process.argv[1])) {
   const nightHandler = createNightHandler();
-  process.exitCode = await main(process.argv.slice(2), { admit: createAdmitHandler(), night: nightHandler, once: nightHandler, report: createReportHandler() });
+  process.exitCode = await main(process.argv.slice(2), {
+    admit: createAdmitHandler(),
+    night: nightHandler,
+    once: nightHandler,
+    report: createReportHandler(),
+    bench: createBenchHandler({ io: defaultIo }),
+  });
 }
