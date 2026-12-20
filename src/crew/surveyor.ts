@@ -228,6 +228,7 @@ export interface ExposeEvidence {
 }
 
 export const OUTPUT_TAIL_LINES = 80;
+export const EXPOSE_FILE = "expose.json";
 
 async function exists(path: string): Promise<boolean> {
   try {
@@ -238,7 +239,7 @@ async function exists(path: string): Promise<boolean> {
   }
 }
 
-async function testFileOrigins(worktree: string, files: readonly string[]): Promise<TestFileOrigin[]> {
+export async function testFileOrigins(worktree: string, files: readonly string[]): Promise<TestFileOrigin[]> {
   return Promise.all(
     files.map(async (path) => ({ path, onLine: await exists(join(worktree, path)), dirOnLine: await exists(join(worktree, dirname(path))) })),
   );
@@ -247,6 +248,48 @@ async function testFileOrigins(worktree: string, files: readonly string[]): Prom
 export function tailLines(text: string, count = OUTPUT_TAIL_LINES): string[] {
   const lines = text.replace(/\r?\n$/, "").split(/\r?\n/);
   return lines.slice(-count);
+}
+
+/** Where a cell's evidence file `name` goes: runs/<night>/evidence/<cellId>/<name>. */
+export function evidencePathFor(runDir: string, cellId: string, name: string): string {
+  return join(runDir, "evidence", cellId, name);
+}
+
+export interface FixTestRun {
+  command: string;
+  result: CommandResult;
+  reason: Classification;
+}
+
+/** Runs the per-cell test command on the fix's test files in `worktree`, as it stands, and classifies it. */
+export async function runFixTests(
+  worktree: string,
+  testFiles: readonly string[],
+  tests: SternwayConfig["tests"],
+  runner: CommandRunner = runShellCommand,
+): Promise<FixTestRun> {
+  const command = perCellCommand(tests.perCell, testFiles);
+  const result = await runner(command, { cwd: worktree, timeoutMs: tests.timeoutSec * 1000 });
+  return { command, result, reason: classifyTestRun(result) };
+}
+
+/** The evidence record of one run of the fix's tests (the shape of expose.json). */
+export function testRunEvidence(cell: Cell, baseSha: string, testFiles: TestFileOrigin[], run: FixTestRun, at: Date): ExposeEvidence {
+  return {
+    cellId: cell.id,
+    line: cell.line,
+    baseSha,
+    fixMergeSha: cell.fix.mergeSha,
+    testFiles,
+    command: run.command,
+    exitCode: run.result.exitCode,
+    timedOut: run.result.timedOut,
+    durationMs: run.result.durationMs,
+    classification: run.reason.exposure,
+    reason: run.reason,
+    outputTail: tailLines(run.result.output),
+    at: at.toISOString(),
+  };
 }
 
 /**
@@ -268,28 +311,11 @@ export async function survey(input: SurveyorInput): Promise<SurveyorOutput> {
     const testFiles = await testFileOrigins(worktree.path, cell.fix.testFiles);
     await checkoutFiles(worktree.path, cell.fix.mergeSha, cell.fix.testFiles);
 
-    const command = perCellCommand(config.tests.perCell, cell.fix.testFiles);
-    const result = await runner(command, { cwd: worktree.path, timeoutMs: config.tests.timeoutSec * 1000 });
-    const reason = classifyTestRun(result);
-
-    const evidence: ExposeEvidence = {
-      cellId: cell.id,
-      line: cell.line,
-      baseSha: worktree.baseSha,
-      fixMergeSha: cell.fix.mergeSha,
-      testFiles,
-      command,
-      exitCode: result.exitCode,
-      timedOut: result.timedOut,
-      durationMs: result.durationMs,
-      classification: reason.exposure,
-      reason,
-      outputTail: tailLines(result.output),
-      at: (input.now ?? (() => new Date()))().toISOString(),
-    };
-    const evidencePath = join(input.runDir, "evidence", cell.id, "expose.json");
+    const run = await runFixTests(worktree.path, cell.fix.testFiles, config.tests, runner);
+    const evidence = testRunEvidence(cell, worktree.baseSha, testFiles, run, (input.now ?? (() => new Date()))());
+    const evidencePath = evidencePathFor(input.runDir, cell.id, EXPOSE_FILE);
     await writeFileAtomic(evidencePath, `${JSON.stringify(evidence, null, 2)}\n`);
-    return { exposure: reason.exposure, reason, evidencePath };
+    return { exposure: run.reason.exposure, reason: run.reason, evidencePath };
   } finally {
     await restoreWorktree(worktree.path, worktree.baseSha);
   }

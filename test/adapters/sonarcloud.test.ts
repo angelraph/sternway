@@ -116,6 +116,13 @@ describe("SonarClient reads", () => {
     expect(calls[0]?.url.searchParams.get("componentKeys")).toBe("p");
   });
 
+  it("keeps an issue's severity and line when SonarQube sends them", async () => {
+    const { fetch } = fakeFetch(() => ({ body: { issues: [{ key: "a", rule: "r", message: "m", component: "p:x.js", severity: "MAJOR", line: 7, status: "OPEN" }], paging: { total: 1 } } }));
+    expect(await new SonarClient({ fetch, token: "t" }).issues("p", { branch: "main" })).toEqual([
+      { key: "a", rule: "r", message: "m", component: "p:x.js", severity: "MAJOR", line: 7 },
+    ]);
+  });
+
   it("stops on an empty issues page", async () => {
     const { fetch } = fakeFetch(() => ({ body: { issues: [], paging: { total: 9 } } }));
     expect(await new SonarClient({ fetch, token: "t" }).issues("p", { branch: "main" })).toEqual([]);

@@ -45,7 +45,7 @@ describe("loadConfigFile", () => {
       sensitivePaths: ["lib/security/**"],
       trace: { maxTags: 40, maxProbes: 14, tagPattern: String.raw`^v\d+\.\d+\.\d+$` },
       package: { ecosystem: "npm", name: "fastify" },
-      sonar: { organization: "<org>", projectKey: "<patient-project-key>" },
+      sonar: { organization: "<org>", projectKey: "<patient-project-key>", analysisTimeoutSec: 600, pollSec: 15 },
       schedule: { passEveryMin: 20, nightHours: 7 },
       pilot: { classifierModel: "anthropic:claude-haiku-4-5", classifierTimeoutSec: 60 },
       wright: { timeoutSec: 900, passEnv: ["ANTHROPIC_API_KEY"] },

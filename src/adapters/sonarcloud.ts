@@ -6,6 +6,9 @@ export interface SonarIssue {
   rule: string;
   message: string;
   component: string;
+  /** Present when SonarQube reports them. */
+  severity?: string;
+  line?: number;
 }
 
 export interface SonarProjectStatus {
@@ -68,6 +71,14 @@ function targetParams(target: SonarTarget): Record<string, string> {
   return "pullRequest" in target ? { pullRequest: target.pullRequest } : { branch: target.branch };
 }
 
+/** The fields Sternway keeps of an issue; severity and line only when the API sent them. */
+function pickIssue({ key, rule, message, component, severity, line }: SonarIssue): SonarIssue {
+  const issue: SonarIssue = { key, rule, message, component };
+  if (severity !== undefined) issue.severity = severity;
+  if (line !== undefined) issue.line = line;
+  return issue;
+}
+
 /** `url` without its trailing slashes; a loop rather than /\/+$/, which backtracks (Sonar typescript:S5852). */
 function withoutTrailingSlashes(url: string): string {
   let end = url.length;
@@ -122,7 +133,7 @@ export class SonarClient {
         p: String(page),
         ps: String(ISSUE_PAGE_SIZE),
       });
-      all.push(...data.issues.map(({ key, rule, message, component }) => ({ key, rule, message, component })));
+      all.push(...data.issues.map(pickIssue));
       if (data.issues.length === 0 || page * ISSUE_PAGE_SIZE >= data.paging.total) return all;
     }
   }

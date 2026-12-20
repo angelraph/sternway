@@ -12,7 +12,7 @@ import type { CheckpointStore } from "../durability/checkpoint.js";
 import type { Journal } from "../durability/journal.js";
 import type { RunLog } from "../durability/runlog.js";
 import { allowedPathsFor, checkBudget, churn, maxChurn, parseNumstat, type AllowedPaths } from "../policy/budget.js";
-import type { Cell, RefusalCode } from "../types.js";
+import type { Cell, RefusalCode, TestFailure } from "../types.js";
 import { isAdmitted, loadAdmission } from "./admission.js";
 import { CONFLICT_FILE, STERNWAY_DIR } from "./pilot.js";
 
@@ -25,10 +25,14 @@ export const MAX_RETRY_75 = 2;
 /** Retries after exit 1 before refusing. */
 export const MAX_RETRY_FAILED = 1;
 
-/** The Sonar result of the failed verify, attached to the single retry. */
+/**
+ * What the failed verify attaches to the retry: the failed Sonar conditions and issues, or, when the
+ * fix's tests stayed red or the suite broke, that run (`tests`, with empty conditions and issues).
+ */
 export interface SonarFailures {
   conditions: unknown[];
   issues: SonarIssue[];
+  tests?: TestFailure;
 }
 
 export interface WrightInput {
@@ -135,7 +139,20 @@ export function buildTaskFile(input: TaskFileInput): string {
     ...input.allowed.globs.map((glob) => `- \`${glob}\` (glob)`),
     "",
   ];
-  if (input.sonar !== undefined) {
+  if (input.sonar?.tests !== undefined) {
+    const failed = input.sonar.tests;
+    const what = failed.verdict === "still_red" ? "the fix's tests still fail on this branch" : "the line's test suite fails on this branch";
+    lines.push(
+      `## Retry: ${what}`,
+      "",
+      "Your previous resolution is committed on this branch. Make the run below pass with another commit carrying the same trailer.",
+      "",
+      `Command: \`${failed.command}\` (${failed.timedOut ? "timed out" : `exit ${String(failed.exitCode)}`}). Last lines of its output:`,
+      "",
+      fenced(failed.outputTail.join("\n")),
+      "",
+    );
+  } else if (input.sonar !== undefined) {
     lines.push(
       "## Retry: the SonarQube quality gate failed",
       "",
@@ -147,7 +164,7 @@ export function buildTaskFile(input: TaskFileInput): string {
       "",
       "### Issues",
       "",
-      ...(input.sonar.issues.length === 0 ? ["(none listed)"] : input.sonar.issues.map((issue) => `- \`${issue.key}\` ${issue.rule} in \`${issue.component}\`: ${issue.message}`)),
+      ...(input.sonar.issues.length === 0 ? ["(none listed)"] : input.sonar.issues.map((issue) => `- \`${issue.key}\` ${issue.rule} in \`${issue.component}${issue.line === undefined ? "" : `:${issue.line}`}\`: ${issue.message}`)),
       "",
     );
   }

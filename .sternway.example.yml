@@ -21,6 +21,8 @@ package: { ecosystem: npm, name: fastify }
 sonar:
   organization: "<org>"
   projectKey: "<patient-project-key>"
+  # analysisTimeoutSec: 600            # how long the Assayer waits for the analysis of a head SHA per pass
+  # pollSec: 15
 schedule: { passEveryMin: 20, nightHours: 7 }
 pilot:
   classifierModel: "anthropic:claude-haiku-4-5"   # small model for rule 4 only; key from ANTHROPIC_API_KEY

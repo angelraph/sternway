@@ -1,15 +1,353 @@
-// Assayer: proves red->green, runs the suite, pushes the branch, reads the Sonar gate.
-import type { Cell, SonarGate } from "../types.js";
+// Assayer: proves red->green, runs the suite, pushes the branch, reads the Sonar gate (SPEC sections 4, 5 step 5
+// `verify` and 9). No model. Every sub-step writes its result to the cell checkpoint before the next one, keyed by
+// the branch head: a resumed verify of the same head never re-runs a stored step, pushes twice or waits again.
+import { readFile } from "node:fs/promises";
+import { checkoutBranch, checkoutDetached, checkoutFiles, currentBranch, push, resolveCommit, restoreWorktree, type PushResult } from "../adapters/git.js";
+import { SonarRefusedError, type SonarClient, type SonarIssue, type SonarTarget } from "../adapters/sonarcloud.js";
+import type { SternwayConfig } from "../config.js";
+import type { CheckpointStore } from "../durability/checkpoint.js";
+import { writeFileAtomic } from "../durability/fsutil.js";
+import type { Journal } from "../durability/journal.js";
+import type { RunLog } from "../durability/runlog.js";
+import { branchForCell } from "../policy/branch-guard.js";
+import type { Cell, Exposure, RefusalCode, SonarGate, SonarIssueRecord, TestFailure, TestVerdict, VerifyRecord } from "../types.js";
+import {
+  EXPOSE_FILE,
+  evidencePathFor,
+  runFixTests,
+  runShellCommand,
+  tailLines,
+  testFileOrigins,
+  testRunEvidence,
+  type Classification,
+  type CommandRunner,
+  type ExposeEvidence,
+  type FixTestRun,
+} from "./surveyor.js";
+import type { SonarFailures } from "./wright.js";
 
-export type TestVerdict = "red_to_green" | "still_red" | "broke_suite";
+export type { TestVerdict } from "../types.js";
 
-export interface AssayerOutput {
-  tests: TestVerdict;
-  headSha: string;
-  sonar?: SonarGate;
-}
+export const VERIFY_FILE = "verify.json";
+/** Wright attempts after which a failed verify refuses instead of sending the cell back. */
+export const MAX_WRIGHT_ATTEMPTS = 2;
+
+/** The read-only part of the Sonar client the Assayer uses. */
+export type SonarReader = Pick<SonarClient, "waitForAnalysis" | "projectStatus" | "issues">;
 
 export interface AssayerInput {
+  /** A cell whose branch sternway/<cellId> has the clean pick or the Wright's resolved commit. */
   cell: Cell;
   worktreePath: string;
+  /** runs/<night>: verify.json goes to <runDir>/evidence/<cellId>/, the Surveyor's expose.json is read there. */
+  runDir: string;
+  config: { tests: SternwayConfig["tests"]; sonar: SternwayConfig["sonar"] };
+  /** The draft PR of this branch, when one exists: the gate is then read for the PR. */
+  pullRequest?: number;
+  remote?: string;
+}
+
+export interface AssayerDeps {
+  checkpoints: CheckpointStore;
+  journal: Journal;
+  runLog: RunLog;
+  sonar: SonarReader;
+  runner?: CommandRunner;
+  pass?: number;
+  now?: () => Date;
+}
+
+export interface AssayerOutput {
+  /** passed: the Registrar is next. retry: back to the Wright. waiting: try again next pass. */
+  result: "passed" | "retry" | "refused" | "waiting";
+  cell: Cell;
+  headSha: string;
+  tests?: TestVerdict;
+  sonar?: SonarGate;
+  next?: "Registrar" | "Wright";
+  /** What this call did with the branch; absent when the push was already recorded. */
+  push?: PushResult;
+  retry?: true;
+  /** Exactly what the Wright's task file takes on the retry. */
+  sonarFeedback?: SonarFailures;
+  waiting?: true;
+  reason?: string;
+  refusal?: { code: RefusalCode; detail: string };
+}
+
+/** verify.json: the green run on the head in the shape of expose.json, plus the red run and the suite. */
+export interface VerifyEvidence extends ExposeEvidence {
+  headSha: string;
+  tests: TestVerdict;
+  red: {
+    /** "expose": the Surveyor's evidence for this base SHA was reused; "run": the Assayer ran it. */
+    source: "expose" | "run";
+    evidencePath?: string;
+    command: string;
+    exitCode: number | null;
+    timedOut: boolean;
+    classification: Exposure;
+    reason: Classification;
+    outputTail: string[];
+  };
+  suite?: { command: string; exitCode: number | null; timedOut: boolean; durationMs: number; passed: boolean; outputTail: string[] };
+}
+
+// ---------------------------------------------------------------- helpers (pure)
+
+/** The analysis the gate is read for: the PR when one exists, otherwise the cell's branch. */
+export function sonarTargetFor(cell: Cell, pullRequest?: number): SonarTarget {
+  return pullRequest === undefined ? { branch: branchForCell(cell.id) } : { pullRequest: String(pullRequest) };
+}
+
+export function failedConditions(conditions: readonly unknown[]): unknown[] {
+  return conditions.filter((condition) => typeof condition === "object" && condition !== null && (condition as { status?: unknown }).status === "ERROR");
+}
+
+/** The repository path of a Sonar component key (`<projectKey>:<path>`). */
+function componentPath(component: string): string {
+  const colon = component.indexOf(":");
+  return colon === -1 ? component : component.slice(colon + 1);
+}
+
+export function issueRecord(issue: SonarIssue): SonarIssueRecord {
+  const record: SonarIssueRecord = { key: issue.key, rule: issue.rule, component: issue.component, file: componentPath(issue.component), message: issue.message };
+  if (issue.severity !== undefined) record.severity = issue.severity;
+  if (issue.line !== undefined) record.line = issue.line;
+  return record;
+}
+
+/** The Wright's retry input for a failed gate: failed conditions, issue keys and messages. */
+export function gateFeedback(gate: SonarGate): SonarFailures {
+  return {
+    conditions: gate.conditions,
+    issues: (gate.issues ?? []).map(({ key, rule, message, component, severity, line }) => {
+      const issue: SonarIssue = { key, rule, message, component };
+      if (severity !== undefined) issue.severity = severity;
+      if (line !== undefined) issue.line = line;
+      return issue;
+    }),
+  };
+}
+
+function testFailure(verdict: TestFailure["verdict"], run: Pick<FixTestRun, "command" | "result">): TestFailure {
+  return { verdict, command: run.command, exitCode: run.result.exitCode, timedOut: run.result.timedOut, outputTail: tailLines(run.result.output) };
+}
+
+function passed(run: Pick<FixTestRun, "result">): boolean {
+  return run.result.exitCode === 0 && !run.result.timedOut;
+}
+
+async function readExpose(path: string): Promise<ExposeEvidence | undefined> {
+  try {
+    return JSON.parse(await readFile(path, "utf8")) as ExposeEvidence;
+  } catch {
+    return undefined;
+  }
+}
+
+async function writeJson(path: string, value: unknown): Promise<void> {
+  await writeFileAtomic(path, `${JSON.stringify(value, null, 2)}\n`);
+}
+
+// ---------------------------------------------------------------- the step
+
+interface Context {
+  input: AssayerInput;
+  wt: string;
+  branch: string;
+  head: string;
+  base: string;
+  runner: CommandRunner;
+  now: () => Date;
+}
+
+/**
+ * The red run: the Surveyor's stored exposure for this base SHA when present; otherwise the fix's test files
+ * from the merge on the line's base SHA, with the worktree put back on the branch head afterwards.
+ */
+async function redRun(ctx: Context): Promise<VerifyEvidence["red"]> {
+  const { cell } = ctx.input;
+  const exposePath = evidencePathFor(ctx.input.runDir, cell.id, EXPOSE_FILE);
+  const stored = await readExpose(exposePath);
+  if (stored?.baseSha === ctx.base && stored.fixMergeSha === cell.fix.mergeSha) {
+    const { command, exitCode, timedOut, classification, reason, outputTail } = stored;
+    return { source: "expose", evidencePath: exposePath, command, exitCode, timedOut, classification, reason, outputTail };
+  }
+  try {
+    await checkoutDetached(ctx.wt, ctx.base);
+    await checkoutFiles(ctx.wt, cell.fix.mergeSha, cell.fix.testFiles);
+    const run = await runFixTests(ctx.wt, cell.fix.testFiles, ctx.input.config.tests, ctx.runner);
+    const { exitCode, timedOut } = run.result;
+    return { source: "run", command: run.command, exitCode, timedOut, classification: run.reason.exposure, reason: run.reason, outputTail: tailLines(run.result.output) };
+  } finally {
+    await restoreWorktree(ctx.wt, ctx.base);
+    await checkoutBranch(ctx.wt, ctx.branch);
+  }
+}
+
+/** The green run: the fix's test files as the branch head has them. */
+async function greenRun(ctx: Context): Promise<{ run: FixTestRun; evidence: ExposeEvidence }> {
+  const { cell } = ctx.input;
+  try {
+    const origins = await testFileOrigins(ctx.wt, cell.fix.testFiles);
+    const run = await runFixTests(ctx.wt, cell.fix.testFiles, ctx.input.config.tests, ctx.runner);
+    return { run, evidence: testRunEvidence(cell, ctx.base, origins, run, ctx.now()) };
+  } finally {
+    await restoreWorktree(ctx.wt, ctx.head);
+  }
+}
+
+async function suiteRun(ctx: Context): Promise<Pick<FixTestRun, "command" | "result">> {
+  const command = ctx.input.config.tests.suite;
+  try {
+    return { command, result: await ctx.runner(command, { cwd: ctx.wt, timeoutMs: ctx.input.config.tests.timeoutSec * 1000 }) };
+  } finally {
+    await restoreWorktree(ctx.wt, ctx.head);
+  }
+}
+
+/** Runs the `verify` step for one cell. */
+export async function runAssayer(input: AssayerInput, deps: AssayerDeps): Promise<AssayerOutput> {
+  const now = deps.now ?? (() => new Date());
+  const pass = deps.pass ?? 0;
+  const wt = input.worktreePath;
+  const branch = branchForCell(input.cell.id);
+  const stored = await deps.checkpoints.load(input.cell.id);
+  let cell: Cell = stored?.cell.verify === undefined ? input.cell : { ...input.cell, verify: stored.cell.verify };
+  let lastDoneStep = stored?.lastDoneStep ?? "resolve";
+
+  // Leftovers of an interrupted run (a red run stops detached at the base) are discarded first.
+  await restoreWorktree(wt, "HEAD");
+  if ((await currentBranch(wt)) !== branch) await checkoutBranch(wt, branch);
+  const head = await resolveCommit(wt, "HEAD");
+  const expected = cell.wright?.commitSha ?? cell.pick?.sha;
+  if (expected !== undefined && expected !== head) throw new Error(`${branch} is at ${head}, not at the commit to verify ${expected}`);
+
+  const ctx: Context = { input, wt, branch, head, base: await resolveCommit(wt, cell.baseSha), runner: deps.runner ?? runShellCommand, now };
+  let record: VerifyRecord = cell.verify?.headSha === head ? cell.verify : { headSha: head, redBefore: false, greenAfter: false, suitePassed: false };
+
+  const save = async (): Promise<void> => {
+    cell = { ...cell, verify: record, updatedAt: now().toISOString() };
+    await deps.checkpoints.save({ cell, lastDoneStep, savedAt: cell.updatedAt });
+  };
+  const log = (event: string, data: Record<string, unknown>) =>
+    deps.runLog.log({ event: event === "assayer.wait" ? event : `step.${event}`, pass, cell: cell.id, agent: "Assayer", step: "verify", data: { headSha: head, ...data } });
+  const output = (result: AssayerOutput["result"], extra: Partial<AssayerOutput> = {}): AssayerOutput => {
+    const out: AssayerOutput = { result, cell, headSha: head, ...extra };
+    if (record.tests !== undefined) out.tests = record.tests;
+    if (record.sonar !== undefined) out.sonar = record.sonar;
+    return out;
+  };
+  const refuse = async (code: RefusalCode, detail: string, data: Record<string, unknown> = {}): Promise<AssayerOutput> => {
+    const refusal = { code, detail };
+    cell = { ...cell, status: "refused", refusal };
+    await save();
+    await log("refused", { code, detail, ...data });
+    return output("refused", { refusal });
+  };
+  /** A failed verify: one more Wright attempt when allowed, otherwise the refusal. */
+  const fail = async (feedback: SonarFailures, code: RefusalCode, detail: string): Promise<AssayerOutput> => {
+    const attempts = cell.wright?.attempts ?? 0;
+    if (cell.pick?.result === "conflict" && attempts < MAX_WRIGHT_ATTEMPTS) {
+      await log("retry", { attempts, tests: record.tests, gate: record.sonar?.status });
+      return output("retry", { retry: true, sonarFeedback: feedback, next: "Wright" });
+    }
+    const why = cell.pick?.result === "conflict" ? `after ${attempts} Wright attempts` : "on a clean pick, which the Wright cannot rework";
+    return refuse(code, `${detail} ${why}`, { attempts });
+  };
+
+  // 1. red -> green
+  if (record.tests === undefined) {
+    const red = await redRun(ctx);
+    const redBefore = red.classification === "affected";
+    if (!redBefore) {
+      return refuse("EXPOSURE_UNKNOWN", `the fix's test did not fail on ${cell.line} at ${ctx.base} (${red.reason.rule}: ${red.reason.match}); red->green cannot be proven`);
+    }
+    const green = await greenRun(ctx);
+    const greenAfter = passed(green.run);
+    const tests: TestVerdict = greenAfter ? "red_to_green" : "still_red";
+    const evidencePath = evidencePathFor(input.runDir, cell.id, VERIFY_FILE);
+    const evidence: VerifyEvidence = { ...green.evidence, headSha: head, tests, red };
+    await writeJson(evidencePath, evidence);
+    record = { ...record, redBefore, greenAfter, tests, evidencePath };
+    if (!greenAfter) record.failure = testFailure("still_red", green.run);
+    await save();
+    await log("tests", { tests, red: red.source, greenExit: green.run.result.exitCode, evidence: evidencePath });
+  }
+
+  // 2. the line's suite
+  if (record.tests === "red_to_green" && record.suite === undefined) {
+    const suite = await suiteRun(ctx);
+    const ok = passed(suite);
+    const evidencePath = record.evidencePath ?? evidencePathFor(input.runDir, cell.id, VERIFY_FILE);
+    const evidence = JSON.parse(await readFile(evidencePath, "utf8")) as VerifyEvidence;
+    const { exitCode, timedOut, durationMs } = suite.result;
+    evidence.suite = { command: suite.command, exitCode, timedOut, durationMs, passed: ok, outputTail: tailLines(suite.result.output) };
+    if (!ok) evidence.tests = "broke_suite";
+    await writeJson(evidencePath, evidence);
+    record = { ...record, suite: ok ? "passed" : "failed", suitePassed: ok };
+    if (!ok) record = { ...record, tests: "broke_suite", failure: testFailure("broke_suite", suite) };
+    await save();
+    await log("suite", { passed: ok, exit: exitCode, timedOut });
+  }
+
+  if (record.tests !== "red_to_green") {
+    const failure = record.failure;
+    const feedback: SonarFailures = { conditions: [], issues: [], ...(failure === undefined ? {} : { tests: failure }) };
+    const exit = failure?.timedOut === true ? "timed out" : `exit ${String(failure?.exitCode)}`;
+    if (record.tests === "broke_suite") {
+      return fail(feedback, "SUITE_BROKEN", `the suite \`${failure?.command ?? ""}\` failed on ${head} (${exit}); its last lines are in ${record.evidencePath ?? VERIFY_FILE}`);
+    }
+    return fail(feedback, "GATE_FAILED_TWICE", `the fix's tests still fail on ${head} (${exit})`);
+  }
+
+  // 3. push, through the journal; push() itself skips when the remote already has the head
+  let pushed: PushResult | undefined;
+  if (record.pushed !== true) {
+    const key = `assayer.push:${cell.id}:${head}`;
+    if (!(await deps.journal.isDone(key))) {
+      await deps.journal.recordIntent(key, "git-push", { cell: cell.id, branch, sha: head });
+      pushed = await push(wt, branch, input.remote);
+      await deps.journal.recordDone(key, { result: pushed });
+      await log("pushed", { branch, result: pushed });
+    }
+    record = { ...record, pushed: true };
+    await save();
+  }
+
+  // 4. the Sonar gate of the head SHA; a stored result for it means no new wait
+  let gate = record.sonar?.analysedSha === head ? record.sonar : undefined;
+  if (gate === undefined) {
+    const target = sonarTargetFor(cell, input.pullRequest ?? cell.pr?.number);
+    const { projectKey, analysisTimeoutSec, pollSec } = input.config.sonar;
+    const wait = async (reason: string): Promise<AssayerOutput> => {
+      await log("assayer.wait", { reason, target });
+      return output("waiting", { waiting: true, reason, ...(pushed === undefined ? {} : { push: pushed }) });
+    };
+    try {
+      await deps.sonar.waitForAnalysis(projectKey, head, analysisTimeoutSec, pollSec);
+      const status = await deps.sonar.projectStatus(projectKey, target);
+      if (status.status !== "OK" && status.status !== "ERROR") return await wait(`the quality gate of ${head} has no result (status ${status.status})`);
+      const issues = await deps.sonar.issues(projectKey, target);
+      gate = { status: status.status, conditions: failedConditions(status.conditions), analysedSha: head, target, issues: issues.map(issueRecord) };
+    } catch (error) {
+      if (error instanceof SonarRefusedError) throw error;
+      return wait(`SonarQube has no result for ${head} yet: ${error instanceof Error ? error.message : String(error)}`);
+    }
+    record = { ...record, sonar: gate };
+    await save();
+    await log("gate", { status: gate.status, target, failedConditions: gate.conditions.length, issues: gate.issues?.length ?? 0 });
+  }
+
+  // 5. decide
+  const extra = pushed === undefined ? {} : { push: pushed };
+  if (gate.status === "ERROR") {
+    const result = await fail(gateFeedback(gate), "GATE_FAILED_TWICE", `the SonarQube quality gate failed on ${head} (${gate.conditions.length} failed conditions, ${gate.issues?.length ?? 0} open issues)`);
+    return { ...result, ...extra };
+  }
+  lastDoneStep = "verify";
+  await save();
+  await log("done", { tests: record.tests, gate: gate.status, evidence: record.evidencePath });
+  return output("passed", { next: "Registrar", ...extra });
 }

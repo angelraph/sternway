@@ -70,7 +70,7 @@ export async function ensureWorktree(
   const baseSha = await resolveCommit(repo, baseRef);
 
   if (await exists(path)) {
-    const current = (await git(path).raw(["rev-parse", "--abbrev-ref", "HEAD"])).trim();
+    const current = await currentBranch(path);
     if (current !== branch) {
       throw new Error(`worktree ${path} is on "${current}", expected "${branch}"`);
     }
@@ -267,6 +267,17 @@ export async function ensureClone(source: string, dest: string): Promise<string>
     await simpleGit().raw(["clone", "-q", source, path]);
   }
   return path;
+}
+
+/** The branch checked out in `dir`, or "HEAD" when HEAD is detached. */
+export async function currentBranch(dir: string): Promise<string> {
+  return (await git(dir).raw(["rev-parse", "--abbrev-ref", "HEAD"])).trim();
+}
+
+/** Checks out the local branch `branch`, discarding local changes first. */
+export async function checkoutBranch(dir: string, branch: string): Promise<void> {
+  await restoreWorktree(dir, "HEAD");
+  await git(dir).raw(["checkout", "-q", branch]);
 }
 
 /** Detaches HEAD at `ref`, discarding local changes first. */

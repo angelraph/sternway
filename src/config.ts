@@ -14,7 +14,8 @@ export interface SternwayConfig {
   sensitivePaths: string[];
   trace: { maxTags: number; maxProbes: number; tagPattern: string };
   package: { ecosystem: "npm"; name: string };
-  sonar: { organization: string; projectKey: string };
+  /** analysisTimeoutSec bounds the Assayer's wait for the analysis of a head SHA; pollSec is the poll interval. */
+  sonar: { organization: string; projectKey: string; analysisTimeoutSec: number; pollSec: number };
   schedule: { passEveryMin: number; nightHours: number };
   /** The Pilot's conflict classifier (rule 4). Its provider key is read only from the environment. */
   pilot: { classifierModel: string; classifierTimeoutSec: number };
@@ -81,7 +82,12 @@ export const configSchema = z.strictObject({
     })
     .prefault({}),
   package: z.strictObject({ ecosystem: z.literal("npm"), name: nonEmpty }),
-  sonar: z.strictObject({ organization: nonEmpty, projectKey: nonEmpty }),
+  sonar: z.strictObject({
+    organization: nonEmpty,
+    projectKey: nonEmpty,
+    analysisTimeoutSec: positiveInt.default(600),
+    pollSec: positiveInt.default(15),
+  }),
   schedule: z
     .strictObject({
       passEveryMin: positiveInt.default(20),

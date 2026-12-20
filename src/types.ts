@@ -60,10 +60,60 @@ export type RefusalCode =
   /** Tirion kept failing (exit 1 twice, exit 75 past its retries, a usage error, or no resolved commit). */
   | "TIRION_FAILED";
 
+/** One open SonarQube issue as the verify record keeps it. */
+export interface SonarIssueRecord {
+  key: string;
+  rule: string;
+  severity?: string;
+  /** The Sonar component (`<projectKey>:<path>`). */
+  component: string;
+  /** The repository path of the component and the line, when Sonar gives one. */
+  file: string;
+  line?: number;
+  message: string;
+}
+
 export interface SonarGate {
   status: "OK" | "ERROR";
+  /** The failed conditions only. */
   conditions: unknown[];
   analysedSha: string;
+  /** Which analysis the gate was read for. */
+  target?: { pullRequest: string } | { branch: string };
+  /** Unresolved issues on that target. */
+  issues?: SonarIssueRecord[];
+}
+
+export type TestVerdict = "red_to_green" | "still_red" | "broke_suite";
+
+/** A failed test or suite run, as the Wright's retry task shows it. */
+export interface TestFailure {
+  verdict: Exclude<TestVerdict, "red_to_green">;
+  command: string;
+  exitCode: number | null;
+  timedOut: boolean;
+  outputTail: string[];
+}
+
+/**
+ * The Assayer's result for one branch head. Each optional field is written to the checkpoint when its
+ * sub-step finishes, so a resumed verify of the same head skips it.
+ */
+export interface VerifyRecord {
+  headSha: string;
+  redBefore: boolean;
+  greenAfter: boolean;
+  suitePassed: boolean;
+  tests?: TestVerdict;
+  /** Set once the suite has run on this head. */
+  suite?: "passed" | "failed";
+  /** The failing output behind still_red or broke_suite. */
+  failure?: TestFailure;
+  /** runs/<night>/evidence/<cellId>/verify.json */
+  evidencePath?: string;
+  /** The branch is on the remote at headSha. */
+  pushed?: boolean;
+  sonar?: SonarGate;
 }
 
 export interface Cell {
@@ -77,7 +127,7 @@ export interface Cell {
   pick?: { result: "clean" | "conflict"; sha?: string; conflictClass?: ConflictClass; reason?: string; files?: string[] };
   /** commitSha: the resolved commit (carries the `Sternway-Cell: <cellId>` trailer). */
   wright?: { sessionId?: string; attempts: number; costUsd?: number; exitCode?: number; commitSha?: string };
-  verify?: { redBefore: boolean; greenAfter: boolean; suitePassed: boolean; headSha: string; sonar?: SonarGate };
+  verify?: VerifyRecord;
   pr?: { number: number; url: string; draft: true };
   refusal?: { code: RefusalCode; detail: string };
   evidenceDir: string;
@@ -112,6 +162,6 @@ export interface NightLogLine {
   cell?: CellId;
   agent?: AgentName;
   step?: string;
-  event: SystemEvent | `step.${string}` | "harbormaster.scan" | "tracer.probe" | "pilot.pick" | "pilot.refuse";
+  event: SystemEvent | `step.${string}` | "harbormaster.scan" | "tracer.probe" | "pilot.pick" | "pilot.refuse" | "assayer.wait";
   data?: Record<string, unknown>;
 }
