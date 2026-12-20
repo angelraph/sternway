@@ -1,10 +1,39 @@
+import { EventEmitter } from "node:events";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { describe, expect, it, vi } from "vitest";
-import { USAGE, UsageError, isEntryPoint, main, parseCommand } from "../src/cli.js";
+import { USAGE, UsageError, createNightHandler, isEntryPoint, main, parseCommand, type NightCommandDeps } from "../src/cli.js";
+import type { runHarbormaster } from "../src/crew/harbormaster.js";
+import { parseJsonLines } from "../src/durability/fsutil.js";
+import type { NightLogLine } from "../src/types.js";
+import type { runBackportCell } from "../src/workflow/backport-cell.js";
+import { loadNightState, type NightClock } from "../src/workflow/night.js";
+import type { CrewSetup } from "../src/workflow/night-crew.js";
+import { crewConfig, fixCell, writeQueue } from "./fixtures/night-crew.js";
+import { makeTempDir, removeTempDir } from "./helpers/child.js";
 
 describe("parseCommand", () => {
   it.each(["night", "bench", "report", "admit"] as const)("parses %s", (name) => {
     expect(parseCommand([name])).toEqual({ kind: name });
+  });
+
+  it("parses night --hours H --every M, decimals included", () => {
+    expect(parseCommand(["night", "--hours", "1.5", "--every=2"])).toEqual({ kind: "night", hours: 1.5, every: 2 });
+    expect(parseCommand(["night", "--every", "10"])).toEqual({ kind: "night", every: 10 });
+  });
+
+  it.each([
+    [["night", "--hours", "0"], "--hours must be a positive number"],
+    [["night", "--hours", "0.0"], "--hours must be a positive number"],
+    [["night", "--every", "abc"], "--every must be a positive number"],
+    [["night", "--every", "1e3"], "--every must be a positive number"],
+    [["night", "--hours", "-1"], "night:"],
+    [["night", "--hours"], "night:"],
+    [["night", "--line", "5.x"], "night:"],
+  ])("rejects %j", (argv, message) => {
+    expect(() => parseCommand(argv)).toThrow(UsageError);
+    expect(() => parseCommand(argv)).toThrow(message);
   });
 
   it.each([[[]], [["help"]], [["--help"]], [["-h"]]])("treats %j as help", (argv) => {
@@ -103,5 +132,99 @@ describe("isEntryPoint", () => {
   it("is false for another module or no script", () => {
     expect(isEntryPoint("file:///elsewhere/cli.js", here)).toBe(false);
     expect(isEntryPoint(import.meta.url, undefined)).toBe(false);
+  });
+});
+
+// A full configured night is 21 passes of real file I/O: more than vitest's 5 s default on a loaded machine.
+describe("createNightHandler", { timeout: 30_000 }, () => {
+  const config = crewConfig({ schedule: { passEveryMin: 20, nightHours: 7 } });
+
+  /** A clock that jumps over every sleep. */
+  function virtualClock(start: string): NightClock {
+    let now = Date.parse(start);
+    return {
+      now: () => new Date(now),
+      sleep: async (ms) => {
+        now += Math.max(0, ms);
+      },
+    };
+  }
+
+  async function withHandler(test: (dir: string, deps: NightCommandDeps, runners: { harbormaster: ReturnType<typeof vi.fn<typeof runHarbormaster>>; backportCell: ReturnType<typeof vi.fn<typeof runBackportCell>> }) => Promise<void>) {
+    const dir = await makeTempDir("cli-night");
+    try {
+      const stateRoot = join(dir, "state");
+      const harbormaster = vi.fn<typeof runHarbormaster>(async () => ({ newCells: [], refusals: [], scannedAt: "now" }));
+      const backportCell = vi.fn<typeof runBackportCell>(async (input) => ({ cell: { ...input.cell, status: "backported" }, outcome: "registered" }));
+      const setup: CrewSetup = {
+        config,
+        stateRoot,
+        sourceRepo: "unused",
+        cellRepo: "unused",
+        repoRef: { owner: "acme", repo: "patient" },
+        github: {} as CrewSetup["github"],
+        baseShaFor: async () => "b".repeat(40),
+        cellDeps: {} as CrewSetup["cellDeps"],
+        runners: { harbormaster, backportCell, traceFix: async (input) => ({ pr: input.fix.pr, probes: 1, skips: 0, origin: "unknown", ranges: [], bisectLogPath: "x" }) },
+      };
+      const deps: NightCommandDeps = {
+        stateRoot,
+        runsRoot: join(dir, "runs"),
+        setup: async () => setup,
+        night: { clock: virtualClock("2026-12-21T14:00:00.000Z"), signals: new EventEmitter(), admitted: async () => true },
+        io: captureIo(),
+      };
+      await test(dir, deps, { harbormaster, backportCell });
+    } finally {
+      await removeTempDir(dir);
+    }
+  }
+
+  it("runs the night with --hours and --every overriding the config", async () => {
+    await withHandler(async (dir, deps, { harbormaster }) => {
+      await expect(createNightHandler(deps)({ kind: "night", hours: 1, every: 30 })).resolves.toBe(0);
+      expect(harbormaster).toHaveBeenCalledTimes(2);
+      expect(await loadNightState(join(dir, "state"))).toMatchObject({ passEveryMin: 30, nightHours: 1, pass: 2, finishedAt: "2026-12-21T15:00:00.000Z" });
+    });
+  });
+
+  it("takes the schedule from the config without flags", async () => {
+    await withHandler(async (dir, deps) => {
+      await expect(createNightHandler(deps)({ kind: "night" })).resolves.toBe(0);
+      expect(await loadNightState(join(dir, "state"))).toMatchObject({ passEveryMin: 20, nightHours: 7, pass: 21 });
+    });
+  });
+
+  it("runs once for one fix and line and returns its exit code", async () => {
+    await withHandler(async (dir, deps, { backportCell }) => {
+      await writeQueue(join(dir, "state"), [fixCell(3, "5.x"), fixCell(3, "4.x")]);
+      await expect(createNightHandler(deps)({ kind: "once", pr: 3, line: "4.x" })).resolves.toBe(0);
+      expect(backportCell.mock.calls.map(([input]) => input.cell.id)).toEqual(["sw-3-4.x"]);
+      await expect(createNightHandler(deps)({ kind: "once", pr: 3 })).resolves.toBe(0);
+      // This fake saves no checkpoint, so 4.x is still open: the whole fix runs in line order.
+      expect(backportCell.mock.calls.map(([input]) => input.cell.id)).toEqual(["sw-3-4.x", "sw-3-5.x", "sw-3-4.x"]);
+      const lines = parseJsonLines(await readFile(join(dir, "runs", "2026-12-21", "night.jsonl"), "utf8")) as NightLogLine[];
+      expect(lines.filter((line) => line.event === "process.started")).toHaveLength(2);
+    });
+  });
+
+  it("reports a setup failure and a command it does not handle with exit 1", async () => {
+    await withHandler(async (_dir, deps) => {
+      const io = captureIo();
+      const failing = createNightHandler({ ...deps, io, setup: async () => Promise.reject(new Error("PATIENT_REPO is not set")) });
+      await expect(failing({ kind: "night" })).resolves.toBe(1);
+      expect(io.err).toHaveBeenCalledWith("sternway night: PATIENT_REPO is not set\n");
+      const other = captureIo();
+      await expect(createNightHandler({ ...deps, io: other })({ kind: "bench" })).resolves.toBe(1);
+      expect(other.err).toHaveBeenCalledWith("sternway bench: not a night command: bench\n");
+    });
+  });
+
+  it("is wired to main for night and once", async () => {
+    await withHandler(async (_dir, deps) => {
+      const handler = createNightHandler(deps);
+      await expect(main(["night", "--hours", "0.5", "--every", "10"], { night: handler }, captureIo())).resolves.toBe(0);
+      await expect(main(["once", "--pr", "77"], { once: handler }, captureIo())).resolves.toBe(1);
+    });
   });
 });

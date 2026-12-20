@@ -186,7 +186,7 @@ package: { ecosystem: npm, name: fastify }
 sonar:
   organization: "<org>"
   projectKey: "<patient-project-key>"
-schedule: { passEveryMin: 20, nightHours: 7 }
+schedule: { passEveryMin: 20, nightHours: 7, maxCellsPerPass: 6 }
 pilot:
   classifierModel: "anthropic:claude-haiku-4-5"   # Pilot rule 4 only; provider key from the environment
   classifierTimeoutSec: 60

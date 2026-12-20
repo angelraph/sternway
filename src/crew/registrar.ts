@@ -135,7 +135,7 @@ export type OmegaCli = (args: string[]) => Promise<OmegaCliResult>;
 export function omegaCli(omega: OmegaCommand, env: NodeJS.ProcessEnv = process.env): OmegaCli {
   return (args) =>
     new Promise((resolvePromise) => {
-      execFile(
+      const child = execFile(
         omega.command,
         [...omega.args, ...args],
         { env: scrubbedEnv(env), timeout: OMEGA_TIMEOUT_MS, maxBuffer: 64 * 1024 * 1024, windowsHide: true },
@@ -144,6 +144,7 @@ export function omegaCli(omega: OmegaCommand, env: NodeJS.ProcessEnv = process.e
           resolvePromise({ exitCode, stdout, stderr });
         },
       );
+      child.stdin?.end(); // no input ever: a prompt reads end-of-file and fails the step
     });
 }
 

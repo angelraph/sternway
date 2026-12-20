@@ -41,7 +41,8 @@ export interface TracerInput {
   remote?: string;
 }
 
-export type TracerOutput = Trace & { bisectLogPath: string };
+/** paused: the bisection stopped at its batch (or a stop request) and is not finished; run the trace again to go on. */
+export type TracerOutput = Trace & { bisectLogPath: string; paused?: true };
 
 /** More consecutive skips than this end the bisection (SPEC section 5a). */
 export const MAX_CONSECUTIVE_SKIPS = 3;
@@ -192,9 +193,14 @@ export interface BisectInput extends TracerInput {
   pass?: number;
   /** Called after each probe is durable (log written, event logged). */
   onProbe?: (event: ProbeEvent) => void | Promise<void>;
+  /** At most this many probes in this call (one night pass's batch); then the bisection pauses. Unbounded when absent. */
+  probeBatch?: number;
+  /** Checked before each probe: true pauses the bisection (the process is stopping). */
+  shouldStop?: () => boolean;
 }
 
-export type BisectOutcome = ({ kind: "found"; sha: string } | TraceUnknown) & { probes: number; skips: number };
+/** paused: the batch ran out or a stop was asked for; the saved log resumes the bisection later. */
+export type BisectOutcome = ({ kind: "found"; sha: string } | { kind: "paused" } | TraceUnknown) & { probes: number; skips: number };
 
 async function readIfExists(path: string): Promise<string | undefined> {
   try {
@@ -237,6 +243,7 @@ export async function runBisect(input: BisectInput): Promise<BisectOutcome> {
     let state = await startOrReplay(input);
     let summary = summarizeBisectLog(await bisectLog(clonePath));
     const expected = expectedProbes(await countCommits(clonePath, input.good, input.bad));
+    let probedNow = 0;
     for (;;) {
       const counts = { probes: summary.probes, skips: summary.skips };
       if (state.kind === "found") {
@@ -246,7 +253,9 @@ export async function runBisect(input: BisectInput): Promise<BisectOutcome> {
       if (state.kind === "ambiguous") return { ...unknown("ONLY_SKIPPED_LEFT", state.detail), ...counts };
       const stop = stopReason(summary, input.config.trace.maxProbes);
       if (stop !== undefined) return { ...stop, ...counts };
+      if (probedNow >= (input.probeBatch ?? Number.POSITIVE_INFINITY) || input.shouldStop?.() === true) return { kind: "paused", ...counts };
 
+      probedNow++;
       const probe = await probeCheckedOut(input, state.sha);
       state = await bisectMark(clonePath, probe.verdict, probe.sha);
       const log = await bisectLog(clonePath);

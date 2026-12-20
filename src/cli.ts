@@ -6,9 +6,11 @@ import { parseArgs } from "node:util";
 import { resolveTirionCommand, type TirionCommand } from "./adapters/tirion.js";
 import { admitWorker, omegaCliAdmissionRunner, resolveOmegaCommand, type AdmissionRunner } from "./crew/admission.js";
 import type { LineName } from "./types.js";
+import { runNight, runOnce, type NightDeps } from "./workflow/night.js";
+import { createNightCrew, loadCrewSetup, type CrewSetup } from "./workflow/night-crew.js";
 
 export type Command =
-  | { kind: "night" }
+  | { kind: "night"; hours?: number; every?: number }
   | { kind: "once"; pr: number; line?: LineName }
   | { kind: "bench" }
   | { kind: "report" }
@@ -20,7 +22,9 @@ export type CommandKind = Command["kind"];
 export const USAGE = `Usage: sternway <command>
 
 Commands:
-  night                     run the overnight scheduler loop
+  night [--hours H] [--every M]
+                            run the overnight scheduler loop (flags override
+                            schedule.nightHours and schedule.passEveryMin)
   once --pr N [--line L]    run one fix (optionally one line) end to end
   bench                     run BackportBench
   report                    write the morning report for the last night
@@ -31,7 +35,7 @@ export class UsageError extends Error {
   override readonly name = "UsageError";
 }
 
-const NO_ARG_COMMANDS = new Set<CommandKind>(["night", "bench", "report", "admit"]);
+const NO_ARG_COMMANDS = new Set<CommandKind>(["bench", "report", "admit"]);
 const HELP_FLAGS = new Set(["help", "--help", "-h"]);
 
 function strictParse(command: string, args: string[], options: Record<string, { type: "string" }>) {
@@ -50,6 +54,21 @@ function parsePr(raw: string | undefined): number {
     throw new UsageError(`once: --pr must be a positive integer, got "${raw}"`);
   }
   return Number(raw);
+}
+
+/** A positive number of hours or minutes; decimals allowed (a short demo night). */
+function parsePositive(flag: string, raw: string | undefined): number | undefined {
+  if (raw === undefined) return undefined;
+  const value = /^\d+(?:\.\d+)?$/.test(raw) ? Number(raw) : Number.NaN;
+  if (!(value > 0)) throw new UsageError(`night: ${flag} must be a positive number, got "${raw}"`);
+  return value;
+}
+
+function parseNight(args: string[]): Command {
+  const { values } = strictParse("night", args, { hours: { type: "string" }, every: { type: "string" } });
+  const hours = parsePositive("--hours", values.hours);
+  const every = parsePositive("--every", values.every);
+  return { kind: "night", ...(hours === undefined ? {} : { hours }), ...(every === undefined ? {} : { every }) };
 }
 
 function parseOnce(args: string[]): Command {
@@ -73,9 +92,12 @@ export function parseCommand(argv: readonly string[]): Command {
   if (name === "once") {
     return parseOnce(rest);
   }
+  if (name === "night") {
+    return parseNight(rest);
+  }
   if (NO_ARG_COMMANDS.has(name as CommandKind)) {
     strictParse(name, rest, {});
-    return { kind: name as "night" | "bench" | "report" | "admit" };
+    return { kind: name as "bench" | "report" | "admit" };
   }
   throw new UsageError(`unknown command "${name}"`);
 }
@@ -149,6 +171,43 @@ export function createAdmitHandler(deps: AdmitDeps = {}): CommandHandler {
   };
 }
 
+export interface NightCommandDeps {
+  stateRoot?: string;
+  runsRoot?: string;
+  /** Defaults to loadCrewSetup(process.env). */
+  setup?: (stateRoot: string) => Promise<CrewSetup>;
+  /** Extra night/once dependencies (clock, signals, lock check) for tests. */
+  night?: Partial<Omit<NightDeps, "stateRoot" | "runsRoot" | "crew">>;
+  io?: CliIo;
+}
+
+/** `sternway night` and `sternway once`: build the crew from the environment, then run the loop or the one fix. */
+export function createNightHandler(deps: NightCommandDeps = {}): CommandHandler {
+  return async (command) => {
+    const io = deps.io ?? defaultIo;
+    const stateRoot = deps.stateRoot ?? "state";
+    try {
+      const setup = await (deps.setup ?? ((root) => loadCrewSetup(process.env, root)))(stateRoot);
+      const nightDeps: NightDeps = { err: io.err, ...deps.night, stateRoot, runsRoot: deps.runsRoot ?? "runs", crew: createNightCrew(setup) };
+      const { schedule, lines } = setup.config;
+      if (command.kind === "once") {
+        return await runOnce({ pr: command.pr, lines, ...(command.line === undefined ? {} : { line: command.line }) }, nightDeps);
+      }
+      if (command.kind !== "night") throw new Error(`not a night command: ${command.kind}`);
+      const options = {
+        passEveryMin: command.every ?? schedule.passEveryMin,
+        nightHours: command.hours ?? schedule.nightHours,
+        maxCellsPerPass: schedule.maxCellsPerPass,
+        lines,
+      };
+      return await runNight(options, nightDeps);
+    } catch (error) {
+      io.err(`sternway ${command.kind}: ${(error as Error).message}\n`);
+      return 1;
+    }
+  };
+}
+
 /** True when this module is the process entry point (not when imported by tests). */
 export function isEntryPoint(moduleUrl: string, scriptPath: string | undefined): boolean {
   if (scriptPath === undefined) {
@@ -158,5 +217,6 @@ export function isEntryPoint(moduleUrl: string, scriptPath: string | undefined):
 }
 
 if (isEntryPoint(import.meta.url, process.argv[1])) {
-  process.exitCode = await main(process.argv.slice(2), { admit: createAdmitHandler() });
+  const nightHandler = createNightHandler();
+  process.exitCode = await main(process.argv.slice(2), { admit: createAdmitHandler(), night: nightHandler, once: nightHandler });
 }

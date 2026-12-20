@@ -17,6 +17,8 @@ import { isAdmitted, loadAdmission } from "./admission.js";
 import { CONFLICT_FILE, STERNWAY_DIR } from "./pilot.js";
 
 export const TASK_FILE = `${STERNWAY_DIR}/task.md`;
+/** The refusal detail when Tirion is not admitted; `sternway night` and `once` print the same words. */
+export const WORKER_NOT_ADMITTED_DETAIL = "Tirion is not admitted as an Omega code worker; run `sternway admit` until its kit status is passed";
 export const RESULT_FILE = `${STERNWAY_DIR}/tirion-result.json`;
 export const SUBAGENT_STORE_FILE = "subagents.json";
 export const SUPERVISOR_ID = "sternway";
@@ -279,7 +281,7 @@ export async function runWright(input: WrightInput, deps: WrightDeps): Promise<W
   };
 
   if (!isAdmitted(await loadAdmission(input.stateRoot))) {
-    return refuse("WORKER_NOT_ADMITTED", "Tirion is not admitted as an Omega code worker; run `sternway admit` until its kit status is passed");
+    return refuse("WORKER_NOT_ADMITTED", WORKER_NOT_ADMITTED_DETAIL);
   }
   if (cell.pick?.result !== "conflict") return output("clean");
   if (cell.pick.conflictClass === "refuse") throw new Error(`cell ${cell.id} was refused by the Pilot; the Wright never runs on it`);

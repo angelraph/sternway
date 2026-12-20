@@ -268,7 +268,7 @@ const ADMISSION_TIMEOUT_MS = 30 * 60_000;
 export function omegaCliAdmissionRunner(omega: OmegaCommand, env: NodeJS.ProcessEnv = process.env): AdmissionRunner {
   return (request) =>
     new Promise((resolvePromise) => {
-      execFile(
+      const child = execFile(
         omega.command,
         [...omega.args, ...admitArgs(request)],
         { env: scrubbedEnv(env), timeout: ADMISSION_TIMEOUT_MS, maxBuffer: 64 * 1024 * 1024, windowsHide: true },
@@ -280,5 +280,6 @@ export function omegaCliAdmissionRunner(omega: OmegaCommand, env: NodeJS.Process
             .then((kit) => resolvePromise({ exitCode: code, kit, output: `${stdout}${stderr}` }));
         },
       );
+      child.stdin?.end(); // no input ever: a prompt reads end-of-file and fails the run
     });
 }

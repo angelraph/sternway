@@ -131,6 +131,19 @@ describe("runTraceFix", { timeout: 180_000 }, () => {
     expect(await probeNumbers(name)).toEqual(Array.from({ length: trace.probes }, (_, i) => i + 1));
   });
 
+  it("pauses after a probe batch or a stop request and goes on from the bisect log on the next call", async () => {
+    const name = "batch";
+    const input = scenario(name);
+    expect(await runTraceFix({ ...input, probeBatch: 1 })).toMatchObject({ paused: true, probes: 1 });
+    expect(await loadTraceCheckpoint(input.stateRoot, 35)).toMatchObject({ done: false, lastDoneStep: "bounds" });
+    expect(await runTraceFix({ ...input, shouldStop: () => true })).toMatchObject({ paused: true, probes: 1 });
+
+    const trace = await runTraceFix(input);
+    expect(trace.paused).toBeUndefined();
+    expect(trace.origin).toMatchObject({ sha: repo.commits[BUG_COMMIT], introducedIn: "v1.1.0" });
+    expect(await probeNumbers(name)).toEqual(Array.from({ length: trace.probes }, (_, i) => i + 1));
+  });
+
   it("gives up with TEST_NOT_RED_AT_PARENT when the test already passes before the merge", async () => {
     const trace = await runTraceFix(scenario("not-red", { fix: traceFix(repo, 36) }));
     expect(trace).toMatchObject({ origin: "unknown", reason: "TEST_NOT_RED_AT_PARENT", probes: 0, ranges: [] });

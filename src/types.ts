@@ -169,6 +169,12 @@ export type SystemEvent =
   | "pass.started"
   | "pass.heartbeat"
   | "pass.finished"
+  | "pass.late"
+  | "pass.error"
+  | "cell.error"
+  | "process.stopping"
+  | "lock.takeover"
+  | "admission.missing"
   | "night.end";
 
 /** One line of runs/<night>/night.jsonl. */

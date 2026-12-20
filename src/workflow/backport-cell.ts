@@ -119,6 +119,8 @@ export interface BackportCellDeps {
   now?: () => Date;
   killGraceMs?: number;
   sandbox?: (root: string, passEnv: readonly string[], timeoutMs: number) => Sandbox;
+  /** Checked before each step starts: true ends this run as waiting (the process is stopping; finished steps are checkpointed). */
+  shouldStop?: () => boolean;
 }
 
 export interface BackportCellOutput {
@@ -307,6 +309,7 @@ export async function runBackportCell(input: BackportCellInput, deps: BackportCe
         await log(step, "skip", { lastDoneStep: saved?.lastDoneStep ?? null });
         return { next: "continue", skipped: true };
       }
+      if (deps.shouldStop?.() === true) return await end(step, "waiting", "stopping before this step");
       await log(step, "start");
       const result = await steps[step](saved);
       await log(step, "done", { ...result });

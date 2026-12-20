@@ -187,6 +187,14 @@ describe("runBackportCell", { timeout: 120_000 }, () => {
     expect([unknown, sensitive, untested].flatMap(createsFor)).toEqual([]);
   });
 
+  it("starts no step once the process is stopping, and ends the run as waiting", async () => {
+    const cell = queuedCell(fx, 36, "1.x");
+    const out = await runBackportCell(cellInput(fx, cell), deps(cell, { shouldStop: () => true }));
+    expect(out).toMatchObject({ outcome: "waiting", step: "prepare", reason: "stopping before this step" });
+    expect(await workflowEvents(cell, "step.start")).toEqual([]);
+    expect((await checkpoints().load(cell.id))?.lastDoneStep).toBeUndefined();
+  });
+
   it("loops a gate ERROR back to resolve once, with the Sonar failures, then registers the OK head", async () => {
     const cell = queuedCell(fx, 37, "3.x");
     const sonar = scriptedSonar(["ERROR", "OK"]);

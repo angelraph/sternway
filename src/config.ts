@@ -16,7 +16,8 @@ export interface SternwayConfig {
   package: { ecosystem: "npm"; name: string };
   /** analysisTimeoutSec bounds the Assayer's wait for the analysis of a head SHA; pollSec is the poll interval. */
   sonar: { organization: string; projectKey: string; analysisTimeoutSec: number; pollSec: number };
-  schedule: { passEveryMin: number; nightHours: number };
+  /** maxCellsPerPass: how many open cells one pass advances (each by one backport-cell run). */
+  schedule: { passEveryMin: number; nightHours: number; maxCellsPerPass: number };
   /** The Pilot's conflict classifier (rule 4). Its provider key is read only from the environment. */
   pilot: { classifierModel: string; classifierTimeoutSec: number };
   /** The Wright: Tirion's time limit and the provider variables passed into its sandbox (nothing else is). */
@@ -92,6 +93,7 @@ export const configSchema = z.strictObject({
     .strictObject({
       passEveryMin: positiveInt.default(20),
       nightHours: positiveInt.default(7),
+      maxCellsPerPass: positiveInt.default(6),
     })
     .prefault({}),
   pilot: z

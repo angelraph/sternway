@@ -53,6 +53,10 @@ export interface TraceFixInput {
   runner?: CommandRunner;
   now?: () => Date;
   onProbe?: (event: ProbeEvent) => void | Promise<void>;
+  /** At most this many bisect probes in this call (a night pass's batch); the result then says paused. */
+  probeBatch?: number;
+  /** Checked before each probe; true pauses the bisect (the process is stopping). */
+  shouldStop?: () => boolean;
 }
 
 export class TraceCheckpointError extends Error {
@@ -159,9 +163,13 @@ export async function runTraceFix(input: TraceFixInput): Promise<TracerOutput> {
       runLog,
       pass,
       ...(input.onProbe === undefined ? {} : { onProbe: input.onProbe }),
+      ...(input.probeBatch === undefined ? {} : { probeBatch: input.probeBatch }),
+      ...(input.shouldStop === undefined ? {} : { shouldStop: input.shouldStop }),
     });
     checkpoint.trace.probes = bisect.probes;
     checkpoint.trace.skips = bisect.skips;
+    // The bisect log is durable after every probe, so a paused bisect needs no checkpoint of its own.
+    if (bisect.kind === "paused") return { ...output(), paused: true };
     if (bisect.kind === "unknown") return giveUp("bisect", bisect);
     checkpoint.originSha = bisect.sha;
     await save("bisect", { origin: bisect.sha, probes: bisect.probes, skips: bisect.skips });
