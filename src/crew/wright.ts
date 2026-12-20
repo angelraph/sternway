@@ -339,7 +339,12 @@ export async function runWright(input: WrightInput, deps: WrightDeps): Promise<W
       },
     );
     // First thing after the run: the session id and cost go into the checkpoint.
-    cell = withWright(cell, { attempts: attempt, exitCode: result.exitCode, ...(result.sessionId === undefined ? {} : { sessionId: result.sessionId }) });
+    cell = withWright(cell, {
+      attempts: attempt,
+      exitCode: result.exitCode,
+      subagentSessionId: result.subagentSessionId,
+      ...(result.sessionId === undefined ? {} : { sessionId: result.sessionId }),
+    });
     const costUsd = addCost(cell.wright?.costUsd, result.costUsd);
     if (costUsd !== undefined) cell = withWright(cell, { costUsd });
     await save();

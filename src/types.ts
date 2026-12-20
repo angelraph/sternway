@@ -116,6 +116,18 @@ export interface VerifyRecord {
   sonar?: SonarGate;
 }
 
+/** Omega delegated-work record ids for one cell, each stored as soon as Omega returns it. */
+export interface OmegaReceipts {
+  patchRecordId?: string;
+  sessionRecordId?: string;
+  reviewRecordId?: string;
+  /** Omega's integration receipt for the patch; not a GitHub merge. */
+  mergeRecordId?: string;
+  restRecordId?: string;
+  /** `patch-release-gate --check`: passed only on exit 0. A failure is recorded, never retried in a loop. */
+  gate?: { status: "passed" | "failed"; recordId?: string; reasons: string[] };
+}
+
 export interface Cell {
   id: CellId;
   fix: Fix;
@@ -125,10 +137,15 @@ export interface Cell {
   exposure?: Exposure;
   /** sha: the picked commit (clean). reason: why the conflict got its class (conflict). */
   pick?: { result: "clean" | "conflict"; sha?: string; conflictClass?: ConflictClass; reason?: string; files?: string[] };
-  /** commitSha: the resolved commit (carries the `Sternway-Cell: <cellId>` trailer). */
-  wright?: { sessionId?: string; attempts: number; costUsd?: number; exitCode?: number; commitSha?: string };
+  /**
+   * commitSha: the resolved commit (carries the `Sternway-Cell: <cellId>` trailer). subagentSessionId: the Omega
+   * subagent session of the last Tirion run (state/subagents.json), which the Registrar's receipts cite.
+   */
+  wright?: { sessionId?: string; attempts: number; costUsd?: number; exitCode?: number; commitSha?: string; subagentSessionId?: string };
   verify?: VerifyRecord;
   pr?: { number: number; url: string; draft: true };
+  /** The Registrar's Omega delegated-work receipts and the patch release gate. */
+  omega?: OmegaReceipts;
   refusal?: { code: RefusalCode; detail: string };
   evidenceDir: string;
   updatedAt: string;

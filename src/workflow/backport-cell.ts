@@ -1,6 +1,350 @@
 // Workflow backport-cell: prepare -> expose -> pick -> resolve -> verify -> register (SPEC section 5).
-import type { OmegaWorkflow } from "@future-agi/omega-core/framework";
+//
+// Declared with Omega's defineWorkflow and run by AgentWorkflowRunner: one tool step per superstep, a loop edge
+// verify -> resolve for the single Sonar retry, and Omega's checkpoint after every superstep stored in the cell's
+// own checkpoint (state/cells/<cellId>.checkpoint.json, atomic write). A restart that finds a checkpoint mid-cell
+// resumes the run from it, so finished steps are not run again. Omega's tool journal is off (journal: false): the
+// durable tool journal is Sternway's state/journal.jsonl, which the crew modules write around every side effect,
+// and each step guards itself (lastDoneStep, the Wright's stored session, the Assayer's head-keyed record), so a
+// step that was cut off must run again on resume rather than be refused as a started side effect.
+import { readFile } from "node:fs/promises";
+import {
+  AgentWorkflowRunner,
+  OmegaRuntime,
+  ToolRegistry,
+  type AgentWorkflowCheckpoint,
+  type JsonObject,
+  type Sandbox,
+  type SubagentSupervisor,
+} from "@future-agi/omega-core";
+import { defineWorkflow, tool, toolStep, workflowEdge, type OmegaWorkflow } from "@future-agi/omega-core/framework";
+import { ensureWorktree, resolveCommit } from "../adapters/git.js";
+import type { GitHubAdapter, RepoRef } from "../adapters/github.js";
+import type { TirionCommand } from "../adapters/tirion.js";
+import type { SternwayConfig } from "../config.js";
+import { runAssayer, type SonarReader } from "../crew/assayer.js";
+import { runPilot, type ConflictClassifier } from "../crew/pilot.js";
+import { runRegistrar, type OmegaCli } from "../crew/registrar.js";
+import { EXPOSE_FILE, evidencePathFor, survey, type CommandRunner, type ExposeEvidence } from "../crew/surveyor.js";
+import { runWright } from "../crew/wright.js";
+import type { CellCheckpoint, CheckpointStore } from "../durability/checkpoint.js";
+import type { Journal } from "../durability/journal.js";
+import type { RunLog } from "../durability/runlog.js";
+import type { Refusal } from "../policy/refusals.js";
+import type { AgentName, Cell, CellStatus, Exposure, Trace } from "../types.js";
 
-export type BackportCellStepId = "prepare" | "expose" | "pick" | "resolve" | "verify" | "register";
-
+export const BACKPORT_CELL_STEPS = ["prepare", "expose", "pick", "resolve", "verify", "register"] as const;
+export type BackportCellStepId = (typeof BACKPORT_CELL_STEPS)[number];
 export type BackportCellWorkflow = OmegaWorkflow;
+
+/** What a step tells the graph: go on, stop the cell for this pass, or send verify back to resolve. */
+export type StepNext = "continue" | "end" | "retry";
+export const WORKFLOW_ID = "backport-cell";
+const NEXT_PATH = "output.content.next";
+/** The first resolve -> verify pass plus the one Sonar retry. */
+const RESOLVE_PASSES = 2;
+
+const STEP_AGENT: Record<BackportCellStepId, AgentName | undefined> = {
+  prepare: undefined,
+  expose: "Surveyor",
+  pick: "Pilot",
+  resolve: "Wright",
+  verify: "Assayer",
+  register: "Registrar",
+};
+
+/** The graph: each step leads to the next while it says "continue"; verify loops back to resolve on "retry". */
+export function defineBackportCellWorkflow(execute: (step: BackportCellStepId) => Promise<JsonObject>): BackportCellWorkflow {
+  const steps = BACKPORT_CELL_STEPS.map((id) =>
+    toolStep(
+      id,
+      tool({
+        name: `sternway_${id}`,
+        description: `backport-cell step ${id}`,
+        inputSchema: { type: "object", additionalProperties: true },
+        execute: () => execute(id),
+      }),
+    ),
+  );
+  const edges = BACKPORT_CELL_STEPS.slice(1).map((target, index) =>
+    workflowEdge(BACKPORT_CELL_STEPS[index] ?? "prepare", target, { condition: { path: NEXT_PATH, equals: "continue" } }),
+  );
+  edges.push({ id: "verify-resolve", source: "verify", target: "resolve", loop: { until: { path: NEXT_PATH, equals: "retry", not: true }, maxPasses: RESOLVE_PASSES } });
+  return defineWorkflow({ id: WORKFLOW_ID, name: WORKFLOW_ID, steps, edges, entryNodeIds: ["prepare"], description: "SPEC section 5" });
+}
+
+export function stepIndex(step: BackportCellStepId | undefined): number {
+  return step === undefined ? -1 : BACKPORT_CELL_STEPS.indexOf(step);
+}
+
+const TERMINAL: ReadonlySet<CellStatus> = new Set(["backported", "not_affected", "refused", "needs_human"]);
+
+export function isTerminal(cell: Pick<Cell, "status">): boolean {
+  return TERMINAL.has(cell.status);
+}
+
+/** The step a restart continues at, when the stored Omega checkpoint is mid-run; undefined otherwise. */
+export function resumeStep(checkpoint: AgentWorkflowCheckpoint | undefined): BackportCellStepId | undefined {
+  if (checkpoint?.phase !== "after_superstep") return undefined;
+  const next = checkpoint.nextNodeIds[0];
+  return BACKPORT_CELL_STEPS.find((step) => step === next);
+}
+
+export interface BackportCellInput {
+  cell: Cell;
+  /** The local clone of the patient repo that owns the worktrees. */
+  repo: string;
+  stateRoot: string;
+  config: Pick<SternwayConfig, "tests" | "budget" | "sensitivePaths" | "pilot" | "wright" | "sonar">;
+  repoRef: RepoRef;
+  /** The fix's trace, for the PR body's origin section. */
+  trace?: Trace;
+  remote?: string;
+  sonarBaseUrl?: string;
+}
+
+export interface BackportCellDeps {
+  checkpoints: CheckpointStore;
+  journal: Journal;
+  /** Its folder runs/<night> holds the evidence and night.jsonl. */
+  runLog: RunLog;
+  github: Pick<GitHubAdapter, "createOrUpdateDraftPr">;
+  sonar: SonarReader;
+  supervisor: SubagentSupervisor;
+  tirion: TirionCommand;
+  omega: OmegaCli;
+  runner?: CommandRunner;
+  classifier?: ConflictClassifier;
+  pass?: number;
+  now?: () => Date;
+  killGraceMs?: number;
+  sandbox?: (root: string, passEnv: readonly string[], timeoutMs: number) => Sandbox;
+}
+
+export interface BackportCellOutput {
+  cell: Cell;
+  /** registered: the draft PR exists. ended: a refusal or exposure stopped the cell. waiting: try again next pass. */
+  outcome: "registered" | "ended" | "waiting" | "terminal";
+  /** The step the cell stopped at. */
+  step?: BackportCellStepId;
+  reason?: string;
+  /** Set when this call resumed a run that a crash cut off. */
+  resumedFrom?: BackportCellStepId;
+}
+
+interface Stop {
+  outcome: "ended" | "waiting" | "registered";
+  step: BackportCellStepId;
+  reason?: string;
+}
+
+async function readExpose(path: string): Promise<ExposeEvidence | undefined> {
+  try {
+    return JSON.parse(await readFile(path, "utf8")) as ExposeEvidence;
+  } catch {
+    return undefined;
+  }
+}
+
+function exposureEnd(exposure: Exposure, detail: string): { status: CellStatus; refusal: Refusal } | undefined {
+  if (exposure === "not_affected") return { status: "not_affected", refusal: { code: "NOT_AFFECTED", detail } };
+  if (exposure === "unknown") return { status: "refused", refusal: { code: "EXPOSURE_UNKNOWN", detail } };
+  return undefined;
+}
+
+/** Advances one cell by one workflow run: to its draft PR, to a stop, or to a wait for SonarQube. */
+export async function runBackportCell(input: BackportCellInput, deps: BackportCellDeps): Promise<BackportCellOutput> {
+  const now = deps.now ?? (() => new Date());
+  const pass = deps.pass ?? 0;
+  const id = input.cell.id;
+  const runDir = deps.runLog.dir;
+  const stored = await deps.checkpoints.load(id);
+  let cell: Cell = stored?.cell ?? input.cell;
+  if (isTerminal(cell)) return { cell, outcome: "terminal", ...(cell.refusal === undefined ? {} : { reason: cell.refusal.detail }) };
+
+  let stop: Stop | undefined;
+  let failure: unknown;
+  let worktreePath: string | undefined;
+
+  const load = async (): Promise<CellCheckpoint | undefined> => {
+    const saved = await deps.checkpoints.load(id);
+    if (saved !== undefined) cell = saved.cell;
+    return saved;
+  };
+  const save = async (step: BackportCellStepId, extra: Partial<CellCheckpoint> = {}): Promise<void> => {
+    cell = { ...cell, updatedAt: now().toISOString() };
+    await deps.checkpoints.save({ cell, lastDoneStep: step, savedAt: cell.updatedAt, ...extra });
+  };
+  const log = (step: BackportCellStepId, event: string, data: Record<string, unknown> = {}) => {
+    const agent = STEP_AGENT[step];
+    return deps.runLog.log({ event: `step.${event}`, pass, cell: id, step, data: { workflow: WORKFLOW_ID, ...data }, ...(agent === undefined ? {} : { agent }) });
+  };
+  const end = async (step: BackportCellStepId, outcome: Stop["outcome"], reason?: string): Promise<JsonObject> => {
+    stop = { outcome, step, ...(reason === undefined ? {} : { reason }) };
+    return { next: "end", outcome, ...(reason === undefined ? {} : { reason }) };
+  };
+  const refuse = async (step: BackportCellStepId, status: CellStatus, refusal: Refusal, lastDone: BackportCellStepId): Promise<JsonObject> => {
+    cell = { ...cell, status, refusal };
+    await save(lastDone);
+    return end(step, "ended", `${refusal.code}: ${refusal.detail}`);
+  };
+  const worktree = async (): Promise<string> => {
+    worktreePath ??= (await ensureWorktree(input.repo, id, cell.line, cell.baseSha, input.stateRoot)).path;
+    return worktreePath;
+  };
+
+  const steps: Record<BackportCellStepId, (saved: CellCheckpoint | undefined) => Promise<JsonObject>> = {
+    prepare: async () => {
+      if (cell.fix.testFiles.length === 0) {
+        return refuse("prepare", "needs_human", { code: "NO_TEST_IN_FIX", detail: `PR #${cell.fix.pr} changes no test file; exposure cannot be proven` }, "prepare");
+      }
+      const path = await worktree();
+      await save("prepare");
+      return { next: "continue", worktree: path };
+    },
+    expose: async () => {
+      const evidencePath = evidencePathFor(runDir, id, EXPOSE_FILE);
+      const evidence = await readExpose(evidencePath);
+      const base = await resolveCommit(input.repo, cell.baseSha);
+      let exposure: Exposure;
+      let detail: string;
+      if (evidence?.baseSha === base && evidence.fixMergeSha === cell.fix.mergeSha) {
+        exposure = evidence.classification;
+        detail = `${evidence.reason.rule}: ${evidence.reason.match}`;
+      } else {
+        const out = await survey({ cell, repo: input.repo, stateRoot: input.stateRoot, runDir, config: input.config, ...(deps.runner === undefined ? {} : { runner: deps.runner }), now });
+        exposure = out.exposure;
+        detail = `${out.reason.rule}: ${out.reason.match}`;
+      }
+      cell = { ...cell, exposure };
+      const stopHere = exposureEnd(exposure, `${detail} (evidence ${evidencePath})`);
+      if (stopHere !== undefined) return refuse("expose", stopHere.status, stopHere.refusal, "expose");
+      await save("expose");
+      return { next: "continue", exposure, evidence: evidencePath };
+    },
+    pick: async () => {
+      const out = await runPilot({
+        cell,
+        repo: input.repo,
+        stateRoot: input.stateRoot,
+        config: input.config,
+        runLog: deps.runLog,
+        pass,
+        journal: deps.journal,
+        now,
+        ...(deps.classifier === undefined ? {} : { classifier: deps.classifier }),
+      });
+      cell = out.cell;
+      worktreePath = out.worktreePath;
+      await save("pick");
+      if (out.next === "none") return end("pick", "ended", cell.refusal === undefined ? "refused by the Pilot" : `${cell.refusal.code}: ${cell.refusal.detail}`);
+      return { next: "continue", pick: out.pick };
+    },
+    resolve: async (saved) => {
+      if (cell.pick?.result !== "conflict") {
+        await save("resolve");
+        return { next: "continue", resolve: "skipped", reason: "clean pick" };
+      }
+      const retry = saved?.workflow?.retry;
+      const out = await runWright(
+        { cell, worktreePath: await worktree(), stateRoot: input.stateRoot, config: input.config, ...(retry === undefined ? {} : { sonarFailures: retry }) },
+        {
+          supervisor: deps.supervisor,
+          tirion: deps.tirion,
+          checkpoints: deps.checkpoints,
+          runLog: deps.runLog,
+          journal: deps.journal,
+          pass,
+          now,
+          ...(deps.killGraceMs === undefined ? {} : { killGraceMs: deps.killGraceMs }),
+          ...(deps.sandbox === undefined ? {} : { sandbox: deps.sandbox }),
+        },
+      );
+      cell = out.cell;
+      if (out.result === "refused") return end("resolve", "ended", out.refusal === undefined ? "refused" : `${out.refusal.code}: ${out.refusal.detail}`);
+      if (retry !== undefined) {
+        const after = await load();
+        await save("resolve", { workflow: { ...(after?.workflow?.omega === undefined ? {} : { omega: after.workflow.omega }) } });
+      }
+      return { next: "continue", resolve: out.result, commit: out.commitSha ?? null };
+    },
+    verify: async () => {
+      const out = await runAssayer(
+        { cell, worktreePath: await worktree(), runDir, config: input.config, ...(input.remote === undefined ? {} : { remote: input.remote }) },
+        { checkpoints: deps.checkpoints, journal: deps.journal, runLog: deps.runLog, sonar: deps.sonar, pass, now, ...(deps.runner === undefined ? {} : { runner: deps.runner }) },
+      );
+      cell = out.cell;
+      if (out.result === "passed") return { next: "continue", headSha: out.headSha };
+      if (out.result === "waiting") return end("verify", "waiting", out.reason);
+      if (out.result === "refused") return end("verify", "ended", out.refusal === undefined ? "refused" : `${out.refusal.code}: ${out.refusal.detail}`);
+      const saved = await load();
+      await deps.checkpoints.save({ cell, lastDoneStep: saved?.lastDoneStep ?? "resolve", savedAt: now().toISOString(), workflow: { ...saved?.workflow, ...(out.sonarFeedback === undefined ? {} : { retry: out.sonarFeedback }) } });
+      return { next: "retry", headSha: out.headSha };
+    },
+    register: async () => {
+      const out = await runRegistrar(
+        {
+          cell,
+          worktreePath: await worktree(),
+          runDir,
+          stateRoot: input.stateRoot,
+          repo: input.repoRef,
+          sonar: { projectKey: input.config.sonar.projectKey, ...(input.sonarBaseUrl === undefined ? {} : { baseUrl: input.sonarBaseUrl }) },
+          ...(input.trace === undefined ? {} : { trace: input.trace }),
+        },
+        { github: deps.github, omega: deps.omega, checkpoints: deps.checkpoints, runLog: deps.runLog, pass, now },
+      );
+      cell = out.cell;
+      return end("register", "registered", `draft PR #${out.pr.number}; release gate ${out.gate.status}`);
+    },
+  };
+
+  const execute = async (step: BackportCellStepId): Promise<JsonObject> => {
+    try {
+      const saved = await load();
+      const retryPending = step === "resolve" && saved?.workflow?.retry !== undefined;
+      if (stepIndex(saved?.lastDoneStep) >= stepIndex(step) && !retryPending) {
+        await log(step, "skip", { lastDoneStep: saved?.lastDoneStep ?? null });
+        return { next: "continue", skipped: true };
+      }
+      await log(step, "start");
+      const result = await steps[step](saved);
+      await log(step, "done", { ...result });
+      return result;
+    } catch (error) {
+      failure ??= error;
+      throw error;
+    }
+  };
+
+  const workflow = defineBackportCellWorkflow(execute);
+  const tools = new ToolRegistry();
+  for (const definition of workflow.tools) tools.register(definition);
+  const runner = new AgentWorkflowRunner({
+    runtime: new OmegaRuntime({ tools }),
+    journal: false,
+    onCheckpoint: async (checkpoint) => {
+      const saved = await deps.checkpoints.load(id);
+      const base = saved ?? { cell, savedAt: now().toISOString() };
+      await deps.checkpoints.save({ ...base, workflow: { ...base.workflow, omega: checkpoint } });
+    },
+  });
+
+  const runInput = { input: { cellId: id }, sessionId: `sternway-${id}` };
+  const resumedFrom = resumeStep(stored?.workflow?.omega);
+  let run;
+  if (resumedFrom !== undefined && stored?.workflow?.omega !== undefined) {
+    await deps.runLog.processResumed(pass, { cell: id, fromStep: resumedFrom });
+    run = await runner.resume(workflow.workflow, runInput, { checkpoint: stored.workflow.omega });
+  } else {
+    run = await runner.run(workflow.workflow, runInput);
+  }
+  if (failure !== undefined) throw failure;
+  if (run.status !== "succeeded") throw new Error(`workflow ${WORKFLOW_ID} for ${id} ended ${run.status}: ${run.statusReason ?? JSON.stringify(run.output)}`);
+
+  const result: BackportCellOutput = { cell, outcome: stop?.outcome ?? "ended" };
+  if (stop !== undefined) result.step = stop.step;
+  if (stop?.reason !== undefined) result.reason = stop.reason;
+  if (resumedFrom !== undefined) result.resumedFrom = resumedFrom;
+  return result;
+}

@@ -1,5 +1,6 @@
 // A stand-in for the tirion CLI (like cookbook 52's reviewer-cli). Run as:
-//   node fake-tirion.mjs --fake <mode> --fake-git <absolute git path> [--fake-edit <path>] [--fake-lines <n>] <tirion args...>
+//   node fake-tirion.mjs --fake <mode> --fake-git <absolute git path> [--fake-edit <path>] [--fake-lines <n>]
+//        [--fake-text-b64 <base64 text appended instead of the lines>] [--fake-take <sha>:<path checked out from sha>] <tirion args...>
 // git is run by the absolute path the test passes, never looked up on PATH (Sonar S4036).
 // It reads the tirion flags Sternway passes (--cd, --prompt @file, --result-file, --resume, --timeout),
 // logs each call to <cd>/.sternway/fake-calls.jsonl and behaves by mode:
@@ -29,6 +30,8 @@ const taskFile = (value("--prompt") ?? "@").slice(1);
 const editPath = value("--fake-edit") ?? "src/sem.js";
 const lines = Number(value("--fake-lines") ?? "1");
 const gitPath = value("--fake-git");
+const textB64 = value("--fake-text-b64");
+const take = value("--fake-take");
 const dir = join(cd, ".sternway");
 
 appendFileSync(join(dir, "fake-calls.jsonl"), `${JSON.stringify({ mode, argv, resume: resume ?? null, env: Object.keys(process.env).sort((a, b) => a.localeCompare(b)) })}\n`);
@@ -53,10 +56,16 @@ function resolveAndCommit() {
     .split("\n")
     .map((line) => line.trim())
     .find((line) => line.startsWith("Sternway-Cell:"));
-  const added = Array.from({ length: lines }, (_, i) => `// backported line ${i + 1}\n`).join("");
+  const added = textB64 === undefined ? Array.from({ length: lines }, (_, i) => `// backported line ${i + 1}\n`).join("") : Buffer.from(textB64, "base64").toString("utf8");
   appendFileSync(join(cd, editPath), added);
   if (gitPath === undefined || !isAbsolute(gitPath)) throw new Error("fake tirion needs --fake-git <absolute path of git>");
   execFileSync(gitPath, ["add", "--", editPath], { cwd: cd });
+  if (take !== undefined) {
+    const colon = take.indexOf(":");
+    const path = take.slice(colon + 1);
+    execFileSync(gitPath, ["checkout", take.slice(0, colon), "--", path], { cwd: cd });
+    execFileSync(gitPath, ["add", "--", path], { cwd: cd });
+  }
   execFileSync(gitPath, ["commit", "-q", "-m", `fix: backport\n\n${trailer}`], { cwd: cd });
 }
 

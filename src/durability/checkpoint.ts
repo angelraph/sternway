@@ -1,14 +1,26 @@
 // Per-cell checkpoint at state/cells/<cellId>.checkpoint.json, written atomically (cookbook 39).
 import { readFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
+import type { AgentWorkflowCheckpoint } from "@future-agi/omega-core";
+import type { SonarFailures } from "../crew/wright.js";
 import type { BackportCellStepId } from "../workflow/backport-cell.js";
 import type { Cell, CellId } from "../types.js";
 import { isMissingFile, writeFileAtomic } from "./fsutil.js";
+
+/** The backport-cell workflow's own state, beside the cell. */
+export interface CellWorkflowState {
+  /** Omega's checkpoint after the last finished superstep; a restart resumes from it. */
+  omega?: AgentWorkflowCheckpoint;
+  /** The failed verify's feedback while the retry of `resolve` is pending. */
+  retry?: SonarFailures;
+}
 
 export interface CellCheckpoint {
   cell: Cell;
   lastDoneStep?: BackportCellStepId;
   savedAt: string;
+  /** Absent on a save: the stored one is kept, so crew modules that save only the cell never drop it. */
+  workflow?: CellWorkflowState;
 }
 
 const CELL_ID_PATTERN = /^sw-\d+-[\w.]+$/;
@@ -37,9 +49,21 @@ export class CheckpointStore {
     return join(this.cellsDir, `${cellId}${CHECKPOINT_SUFFIX}`);
   }
 
-  /** Atomic save: temp file in the same folder, fsync, rename. */
+  /**
+   * Atomic save: temp file in the same folder, fsync, rename. A checkpoint without `workflow` keeps the
+   * stored workflow state; pass `workflow: {}` to clear it.
+   */
   async save(checkpoint: CellCheckpoint): Promise<void> {
-    await writeFileAtomic(this.pathFor(checkpoint.cell.id), `${JSON.stringify(checkpoint, null, 2)}\n`);
+    let value = checkpoint;
+    if (checkpoint.workflow === undefined) {
+      const stored = await this.load(checkpoint.cell.id).catch((error: unknown) => {
+        if (error instanceof CheckpointError) return undefined; // a corrupt file is replaced whole
+        throw error;
+      });
+      const workflow = stored?.workflow;
+      if (workflow !== undefined) value = { ...checkpoint, workflow };
+    }
+    await writeFileAtomic(this.pathFor(checkpoint.cell.id), `${JSON.stringify(value, null, 2)}\n`);
   }
 
   /** Returns undefined when the cell has no checkpoint; throws CheckpointError when the file is corrupt. */

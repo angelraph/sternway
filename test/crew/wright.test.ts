@@ -92,7 +92,14 @@ describe("runWright", { timeout: 90_000 }, () => {
 
     const saved = await f.checkpoints.load(f.cell.id);
     expect(saved?.lastDoneStep).toBe("resolve");
-    expect(saved?.cell.wright).toEqual({ sessionId: out.tirionSessionId, attempts: 1, exitCode: 0, costUsd: 0.25, commitSha: out.commitSha });
+    expect(saved?.cell.wright).toEqual({
+      sessionId: out.tirionSessionId,
+      attempts: 1,
+      exitCode: 0,
+      costUsd: 0.25,
+      commitSha: out.commitSha,
+      subagentSessionId: expect.any(String) as unknown,
+    });
 
     const [call, ...more] = await fakeCalls(f);
     expect(more).toEqual([]);

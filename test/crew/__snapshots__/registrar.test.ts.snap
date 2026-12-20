@@ -1,0 +1,36 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`buildPrBody > states the evidence plainly (snapshot) 1`] = `
+"Backport of #7343 (https://github.com/acme/patient/pull/7343) onto \`5.x\`: fix: reject bad header
+
+## Exposure
+
+The fix's test fails on \`5.x\` at the base \`fedcba9876543210fedcba9876543210fedcba98\` (red). Evidence: \`runs/2026-12-19/evidence/sw-7343-5.x/expose.json\`.
+
+## Pick
+
+The cherry-pick conflicted. Conflict class: semantic (the limits differ). Conflicted files: \`lib/headers.js\`.
+
+## Red to green
+
+Red on the base, green on the head \`1111111111111111111111111111111111111111\`; the line's test suite passed. Evidence: \`runs/2026-12-19/evidence/sw-7343-5.x/verify.json\`.
+
+## SonarQube
+
+Quality gate: OK for the analysis of \`1111111111111111111111111111111111111111\`. https://sonarcloud.io/summary/new_code?id=acme_patient&branch=sternway%2Fsw-7343-5.x
+
+## Tirion
+
+Tirion session \`sess_abc\`, cost $0.25 over 1 run. Resolved commit \`1111111111111111111111111111111111111111\`.
+
+## Origin
+
+Introduced by \`2222222222222222222222222222222222222222\` (#17, perf: faster headers), first released in v5.1.0 (found by git bisect with the fix's test).
+
+Affected on \`5.x\`: introduced v5.1.0, fixed unreleased (confirmed: the line's newest tag fails the test).
+
+---
+
+Sternway never merges. A maintainer decides.
+"
+`;
