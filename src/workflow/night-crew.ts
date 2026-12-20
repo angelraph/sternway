@@ -1,5 +1,5 @@
-// The real crew behind the night loop: Harbormaster scan, trace-fix in bisect batches, the Herald hook (a no-op
-// until P9b) and backport-cell runs. Everything is built from the environment once per process.
+// The real crew behind the night loop: Harbormaster scan, trace-fix in bisect batches, the Herald (OSV advisory
+// drafts) and backport-cell runs. Everything is built from the environment once per process.
 import { join } from "node:path";
 import { ensureClone, readFileAt, resolveCommit } from "../adapters/git.js";
 import { GitHubAdapter, createGitHubClient, type RepoRef } from "../adapters/github.js";
@@ -7,6 +7,7 @@ import { SonarClient } from "../adapters/sonarcloud.js";
 import { resolveTirionCommand } from "../adapters/tirion.js";
 import { loadConfig, loadConfigFile, type SternwayConfig } from "../config.js";
 import { resolveOmegaCommand } from "../crew/admission.js";
+import { createHerald } from "../crew/herald.js";
 import { runHarbormaster } from "../crew/harbormaster.js";
 import { createOmegaClassifier } from "../crew/pilot.js";
 import { omegaCli } from "../crew/registrar.js";
@@ -15,7 +16,7 @@ import { CheckpointStore } from "../durability/checkpoint.js";
 import { Journal } from "../durability/journal.js";
 import type { LineName } from "../types.js";
 import { runBackportCell, type BackportCellDeps } from "./backport-cell.js";
-import { skipHerald, type NightCrew } from "./night.js";
+import type { NightCrew } from "./night.js";
 import { loadTraceCheckpoint, runTraceFix } from "./trace-fix.js";
 
 /** Bisect probes one pass spends on one fix: the trace advances a little each pass, cells of other fixes still run. */
@@ -74,7 +75,7 @@ export function createNightCrew(setup: CrewSetup): NightCrew {
       });
       return { done: trace.paused !== true, advanced: true, trace };
     },
-    herald: setup.herald ?? skipHerald,
+    herald: setup.herald ?? createHerald({ config, repo: repoRef, stateRoot }),
     runCell: (cell, trace, ctx) =>
       backportCell(
         { cell, repo: setup.cellRepo, stateRoot, config, repoRef, trace },

@@ -3,7 +3,9 @@
 // restarted register skips what is done. Sternway never merges and never marks a PR ready: the PR stays a draft
 // whatever the release gate says, and the gate's result is recorded, not retried.
 import { execFile } from "node:child_process";
+import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { advisoryPaths, advisoryRelativePath } from "../advisory/paths.js";
 import type { DraftPrResult, GitHubAdapter, RepoRef } from "../adapters/github.js";
 import type { SonarTarget } from "../adapters/sonarcloud.js";
 import type { CheckpointStore } from "../durability/checkpoint.js";
@@ -42,6 +44,8 @@ export interface PrBodyInput {
   exposeEvidencePath: string;
   sonarUrl: string;
   trace?: Trace;
+  /** The Herald's draft for the fix: its five-line summary and the path of its .osv.json. */
+  advisory?: { summary: string; osvPath: string };
 }
 
 export function prTitle(cell: Cell): string {
@@ -84,6 +88,21 @@ function originSection(cell: Cell, trace: Trace | undefined): string[] {
   return lines;
 }
 
+function advisorySection(advisory: PrBodyInput["advisory"]): string[] {
+  if (advisory === undefined) return [];
+  return ["## Advisory draft", "", ...advisory.summary.trimEnd().split("\n"), "", "OSV record: `" + advisory.osvPath + "`.", ""];
+}
+
+/** The Herald's summary for the fix when runs/<night>/advisories/<pr>.md exists. */
+async function readAdvisory(runDir: string, pr: number): Promise<PrBodyInput["advisory"]> {
+  try {
+    const summary = await readFile(advisoryPaths(runDir, pr).md, "utf8");
+    return { summary, osvPath: advisoryRelativePath(runDir, pr) };
+  } catch {
+    return undefined;
+  }
+}
+
 /** The draft PR's body. Pure: the same cell and evidence give the same text. */
 export function buildPrBody(input: PrBodyInput): string {
   const { cell } = input;
@@ -113,6 +132,7 @@ export function buildPrBody(input: PrBodyInput): string {
     ...tirionSection(cell),
     "",
     ...originSection(cell, input.trace),
+    ...advisorySection(input.advisory),
     "---",
     "",
     POLICY_NOTE,
@@ -242,12 +262,14 @@ export async function runRegistrar(input: RegistrarInput, deps: RegistrarDeps): 
   // 1. exactly one draft PR: the adapter looks the head up first, so a crash after create never opens a second one
   let action: DraftPrResult["action"] | undefined;
   if (cell.pr === undefined) {
+    const advisory = await readAdvisory(input.runDir, cell.fix.pr);
     const body = buildPrBody({
       cell,
       repo: input.repo,
       exposeEvidencePath: exposePath,
       sonarUrl: sonarViewUrl(input.sonar.projectKey, cell.verify?.sonar?.target, input.sonar.baseUrl),
       ...(input.trace === undefined ? {} : { trace: input.trace }),
+      ...(advisory === undefined ? {} : { advisory }),
     });
     const pr = await deps.github.createOrUpdateDraftPr(input.repo, { head: branch, base: cell.line, title: prTitle(cell), body }, `registrar:${cell.id}`);
     action = pr.action;

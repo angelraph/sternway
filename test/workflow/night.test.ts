@@ -6,7 +6,9 @@ import { WORKER_NOT_ADMITTED_DETAIL } from "../../src/crew/wright.js";
 import { CheckpointStore } from "../../src/durability/checkpoint.js";
 import { parseJsonLines } from "../../src/durability/fsutil.js";
 import { RunLog, nightOf } from "../../src/durability/runlog.js";
-import type { NightLogLine } from "../../src/types.js";
+import { validateOsvRecord, type OsvRecord } from "../../src/advisory/osv.js";
+import { createHerald } from "../../src/crew/herald.js";
+import type { Cell, NightLogLine } from "../../src/types.js";
 import {
   NIGHT_LOCK_FILE,
   NIGHT_STATE_FILE,
@@ -20,15 +22,16 @@ import {
   runNight,
   runOnce,
   runPass,
+  heraldFingerprint,
   saveNightState,
-  skipHerald,
   systemClock,
+  type NightCrew,
   type NightDeps,
   type NightOptions,
   type NightState,
   type PassInput,
 } from "../../src/workflow/night.js";
-import { fakeCrew, fixCell, writeQueue, type CrewScript, type FakeCrew } from "../fixtures/night-crew.js";
+import { crewConfig, fakeCrew, fixCell, writeQueue, type CrewScript, type FakeCrew } from "../fixtures/night-crew.js";
 import { makeTempDir, removeTempDir, spawnUntil } from "../helpers/child.js";
 
 const START = new Date("2026-12-21T14:00:00.000Z"); // 19:30 IST
@@ -111,7 +114,7 @@ function passInput(fake: FakeCrew, extra: Partial<PassInput> = {}): PassInput {
     stateRoot,
     lines: ["5.x", "4.x"],
     maxCellsPerPass: 6,
-    heralded: new Set<number>(),
+    heralded: new Map<number, string>(),
     ...extra,
   };
 }
@@ -195,7 +198,7 @@ describe("night state", () => {
       nightHours: 1,
       pass: 2,
       slot: 1,
-      heralded: [],
+      heraldPrints: {},
       ...overrides,
     };
   }
@@ -244,9 +247,19 @@ describe("night state", () => {
     await expect(loadNightState(stateRoot)).rejects.toThrow(/not a night state/);
     const older: Partial<NightState> = stored({ pass: 4 });
     delete older.slot;
-    delete older.heralded;
+    delete older.heraldPrints;
     await writeFile(path, JSON.stringify(older));
-    expect(await loadNightState(stateRoot)).toMatchObject({ pass: 4, slot: 3, heralded: [] });
+    expect(await loadNightState(stateRoot)).toMatchObject({ pass: 4, slot: 3, heraldPrints: {} });
+  });
+
+  it("migrates the old heralded list to fingerprints of no backport PRs", async () => {
+    const older: Record<string, unknown> = { ...stored(), heralded: [7, 3, "junk"] };
+    delete older.heraldPrints;
+    await mkdir(stateRoot, { recursive: true });
+    await writeFile(join(stateRoot, NIGHT_STATE_FILE), JSON.stringify(older));
+    const state = await loadNightState(stateRoot);
+    expect(state?.heraldPrints).toEqual({ "3": "", "7": "" });
+    expect(state).not.toHaveProperty("heralded");
   });
 });
 
@@ -294,23 +307,38 @@ describe("runPass", () => {
     expect(first.counts).toMatchObject({ newCells: 1, traced: 1 });
     expect(first.advanced).toBe(2);
 
-    const heralded = new Set<number>();
+    const heralded = new Map<number, string>();
     await runPass(passInput(fake, { heralded }));
     expect(fake.calls.slice(2)).toEqual(["scan@2", "trace:3@2:batch", "herald:3", "cell:sw-3-5.x@1"]);
-    expect(heralded.size).toBe(0); // the hook only skips today
+    expect(heralded.size).toBe(0); // the fake hook skips, so it is asked again next pass
   });
 
   it("records a fix the Herald wrote and does not call it again", async () => {
     await writeQueue(stateRoot, [fixCell(3, "5.x")]);
     const { fake } = setup();
     const herald = vi.fn(async () => "written" as const);
-    const heralded = new Set<number>();
+    const heralded = new Map<number, string>();
     const crew = { ...fake.crew, herald };
     const summary = await runPass(passInput(fake, { crew, heralded }));
     await runPass(passInput(fake, { crew, heralded }));
     expect(herald).toHaveBeenCalledTimes(1);
-    expect([...heralded]).toEqual([3]);
+    expect([...heralded]).toEqual([[3, ""]]);
     expect(summary.counts.heralded).toBe(1);
+  });
+
+  it("calls the Herald again when the fix's backport PRs change, and counts only what it wrote", async () => {
+    await writeQueue(stateRoot, [fixCell(3, "5.x"), fixCell(3, "4.x")]);
+    const { fake } = setup();
+    const herald = vi.fn(async () => "unchanged" as const);
+    const heralded = new Map<number, string>();
+    const crew = { ...fake.crew, herald };
+    expect((await runPass(passInput(fake, { crew, heralded }))).counts.heralded).toBe(0);
+    const url = "https://github.com/acme/patient/pull/100";
+    await new CheckpointStore(stateRoot).save({ cell: fixCell(3, "5.x", { pr: { number: 100, url, draft: true } }), savedAt: START.toISOString() });
+    await runPass(passInput(fake, { crew, heralded }));
+    await runPass(passInput(fake, { crew, heralded }));
+    expect(herald).toHaveBeenCalledTimes(2);
+    expect(heralded.get(3)).toBe(url);
   });
 
   it.each([
@@ -327,8 +355,44 @@ describe("runPass", () => {
     expect(cellCalls(fake)).toEqual([]);
   });
 
-  it("skipHerald skips", async () => {
-    await expect(skipHerald()).resolves.toBe("skipped");
+  it("fingerprints a fix by the sorted, distinct URLs of its backport PRs", () => {
+    const pr = (n: number) => ({ number: n, url: `https://github.com/acme/patient/pull/${n}`, draft: true as const });
+    const cells = [fixCell(3, "5.x", { pr: pr(12) }), fixCell(3, "4.x", { pr: pr(11) }), fixCell(3, "3.x", { pr: pr(12) }), fixCell(3, "2.x")];
+    expect(heraldFingerprint(cells)).toBe("https://github.com/acme/patient/pull/11\nhttps://github.com/acme/patient/pull/12");
+    expect(heraldFingerprint([])).toBe("");
+  });
+});
+
+describe("the real Herald behind the hook", () => {
+  it("writes the draft on the first pass, rewrites it once the cell has its PR, then leaves it alone", async () => {
+    useNightTimers();
+    await writeQueue(stateRoot, [fixCell(3, "5.x")]);
+    const { fake, deps } = setup();
+    const url = "https://github.com/acme/patient/pull/100";
+    const checkpoints = new CheckpointStore(stateRoot);
+    const crew: NightCrew = {
+      ...fake.crew,
+      herald: createHerald({ config: crewConfig(), repo: { owner: "acme", repo: "patient" }, stateRoot, version: "0.0.0-test" }),
+      runCell: async (cell, trace, ctx) => {
+        const out = await fake.crew.runCell(cell, trace, ctx);
+        const withPr: Cell = { ...out.cell, pr: { number: 100, url, draft: true } };
+        await checkpoints.save({ cell: withPr, savedAt: START.toISOString() });
+        return { ...out, cell: withPr };
+      },
+    };
+    await drive(runNight(OPTIONS, { ...deps, crew }));
+
+    const lines = await events();
+    expect(only(lines, "pass.started")).toHaveLength(3);
+    expect(only(lines, "herald.written")).toEqual([
+      expect.objectContaining({ pass: 1, agent: "Herald", data: expect.objectContaining({ pr: 3, ranges: 0 }) }),
+      expect.objectContaining({ pass: 2, agent: "Herald" }),
+    ]);
+    const record = JSON.parse(await readFile(join(runsRoot, NIGHT, "advisories", "3.osv.json"), "utf8")) as OsvRecord;
+    validateOsvRecord(record);
+    expect(record.references).toContainEqual({ type: "FIX", url });
+    expect(await readFile(join(runsRoot, NIGHT, "advisories", "3.md"), "utf8")).toContain("Backports: 5.x " + url + ".");
+    expect((await loadNightState(stateRoot))?.heraldPrints).toEqual({ "3": url });
   });
 });
 

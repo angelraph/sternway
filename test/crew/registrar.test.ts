@@ -14,7 +14,9 @@ import {
   type RegistrarDeps,
   type RegistrarInput,
 } from "../../src/crew/registrar.js";
+import { advisoryPaths } from "../../src/advisory/paths.js";
 import { CheckpointStore, type CellCheckpoint } from "../../src/durability/checkpoint.js";
+import { writeFileAtomic } from "../../src/durability/fsutil.js";
 import { Journal } from "../../src/durability/journal.js";
 import { RunLog } from "../../src/durability/runlog.js";
 import type { Cell, Trace } from "../../src/types.js";
@@ -59,6 +61,15 @@ const TRACE: Trace = {
   ],
 };
 
+const ADVISORY_SUMMARY = [
+  "What: fix: reject bad header (#7343, https://github.com/acme/patient/pull/7343).",
+  "Origin: 2222222222222222222222222222222222222222 (#17), first released in v5.1.0.",
+  "Affected: 5.x >=5.1.0 (fix unreleased); 4.x unconfirmed.",
+  "Backports: none yet.",
+  "Draft advisory. Sternway never publishes; a maintainer reviews and files it.",
+  "",
+].join("\n");
+
 describe("buildPrBody", () => {
   const body = (cell: Cell, trace?: Trace) =>
     buildPrBody({
@@ -70,7 +81,8 @@ describe("buildPrBody", () => {
     });
 
   it("states the evidence plainly (snapshot)", () => {
-    expect(body(verifiedCell(), TRACE)).toMatchSnapshot();
+    const advisory = { summary: ADVISORY_SUMMARY, osvPath: "runs/2026-12-19/advisories/7343.osv.json" };
+    expect(buildPrBody({ cell: verifiedCell(), repo: REPO, exposeEvidencePath: "runs/2026-12-19/evidence/sw-7343-5.x/expose.json", sonarUrl: sonarViewUrl("acme_patient", verifiedCell().verify?.sonar?.target), trace: TRACE, advisory })).toMatchSnapshot();
   });
 
   it("says clean pick, no Tirion, and leaves out the origin without a trace", () => {
@@ -153,6 +165,7 @@ describe("runRegistrar", { timeout: 60_000 }, () => {
     expect(create).toMatchObject({ head: "sternway/sw-7343-5.x", base: "5.x", draft: true });
     expect(String(create?.body)).toContain(POLICY_NOTE);
     expect(String(create?.body)).toContain("<!-- sternway:gh.pr:registrar:sw-7343-5.x -->");
+    expect(String(create?.body)).not.toContain("## Advisory draft");
 
     expect(omegaCalls(omegaLog).map((call) => call.subcommand)).toEqual(["patch-capture", "from-subagent", "review", "merge", "rest", "patch-release-gate"]);
     const [capture, session, review, merge, rest, gate] = omegaCalls(omegaLog);
@@ -218,6 +231,13 @@ describe("runRegistrar", { timeout: 60_000 }, () => {
       ["gh.pr.update", "intent"],
       ["gh.pr.update", "done"],
     ]);
+  });
+
+  it("puts the Herald's summary and the .osv.json path in the body when the fix has an advisory draft", async () => {
+    await writeFileAtomic(advisoryPaths(join(root, "runs", NIGHT), 7343).md, ADVISORY_SUMMARY);
+    await runRegistrar(input(), deps());
+    const body = String(github.createCalls()[0]?.body);
+    expect(body).toContain("## Advisory draft\n\n" + ADVISORY_SUMMARY.trimEnd() + "\n\nOSV record: `runs/" + NIGHT + "/advisories/7343.osv.json`.");
   });
 
   it("records a failed release gate with its reasons, keeps the draft and does not retry", async () => {

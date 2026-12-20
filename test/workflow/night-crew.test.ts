@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { runHarbormaster } from "../../src/crew/harbormaster.js";
@@ -96,10 +97,14 @@ describe("createNightCrew", () => {
     );
   });
 
-  it("uses the Herald hook it is given, and skips without one", async () => {
+  it("uses the Herald hook it is given, and the real Herald without one", async () => {
     const { setup } = crewSetup();
     const cell = fixCell(3, "5.x");
-    await expect(createNightCrew(setup).herald(cell.fix, traceOf(3), [cell], context())).resolves.toBe("skipped");
+    const ctx = context();
+    await expect(createNightCrew(setup).herald(cell.fix, traceOf(3), [cell], ctx)).resolves.toBe("written");
+    const record = JSON.parse(await readFile(join(ctx.runLog.dir, "advisories", "3.osv.json"), "utf8")) as { id: string };
+    expect(record.id).toBe("STERNWAY-patient-3");
+    await expect(createNightCrew(setup).herald(cell.fix, traceOf(3), [cell], ctx)).resolves.toBe("unchanged");
     const herald = vi.fn(async () => "written" as const);
     await expect(createNightCrew({ ...setup, herald }).herald(cell.fix, traceOf(3), [cell], context())).resolves.toBe("written");
   });

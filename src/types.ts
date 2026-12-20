@@ -185,6 +185,6 @@ export interface NightLogLine {
   cell?: CellId;
   agent?: AgentName;
   step?: string;
-  event: SystemEvent | `step.${string}` | "harbormaster.scan" | "tracer.probe" | "pilot.pick" | "pilot.refuse" | "assayer.wait";
+  event: SystemEvent | `step.${string}` | "harbormaster.scan" | "tracer.probe" | "pilot.pick" | "pilot.refuse" | "assayer.wait" | "herald.written" | "herald.skipped";
   data?: Record<string, unknown>;
 }

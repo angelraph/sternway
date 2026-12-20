@@ -29,6 +29,16 @@ Introduced by \`2222222222222222222222222222222222222222\` (#17, perf: faster he
 
 Affected on \`5.x\`: introduced v5.1.0, fixed unreleased (confirmed: the line's newest tag fails the test).
 
+## Advisory draft
+
+What: fix: reject bad header (#7343, https://github.com/acme/patient/pull/7343).
+Origin: 2222222222222222222222222222222222222222 (#17), first released in v5.1.0.
+Affected: 5.x >=5.1.0 (fix unreleased); 4.x unconfirmed.
+Backports: none yet.
+Draft advisory. Sternway never publishes; a maintainer reviews and files it.
+
+OSV record: \`runs/2026-12-19/advisories/7343.osv.json\`.
+
 ---
 
 Sternway never merges. A maintainer decides.

@@ -39,8 +39,8 @@ export interface TraceProgress {
   trace: Trace;
 }
 
-/** What the Herald hook did; P9b fills it in, today it is always "skipped". */
-export type HeraldResult = "skipped" | "written";
+/** What the Herald hook did: wrote the draft, found it already current, or had nothing to herald. */
+export type HeraldResult = "skipped" | "written" | "unchanged";
 
 /** The workflow entry points a pass calls; the real ones are in night-crew.ts, tests pass fakes. */
 export interface NightCrew {
@@ -53,9 +53,13 @@ export interface NightCrew {
   runCell(cell: Cell, trace: Trace, ctx: PassContext): Promise<BackportCellOutput>;
 }
 
-/** The Herald hook until P9b: does nothing. */
-export async function skipHerald(): Promise<HeraldResult> {
-  return "skipped";
+/**
+ * What the Herald's draft of a fix depends on beyond its finished trace: the backport draft PR URLs of its cells. The
+ * night calls the hook again whenever this changes, so the advisory's references stay current.
+ */
+export function heraldFingerprint(cells: readonly Cell[]): string {
+  const urls = new Set(cells.flatMap((cell) => (cell.pr === undefined ? [] : [cell.pr.url])));
+  return [...urls].sort((a, b) => (a < b ? -1 : Number(a > b))).join("\n");
 }
 
 // ---------------------------------------------------------------- night state (state/night.json)
@@ -72,8 +76,8 @@ export interface NightState {
   /** Grid slot of the last pass: it was due at startedAt + slot × passEveryMin (-1 before the first). */
   slot: number;
   lastPass?: { pass: number; result: "finished" | "stopped" | "error"; at: string; advanced?: number; message?: string };
-  /** Fixes whose Herald output was written this night. */
-  heralded: number[];
+  /** Per fix PR: the heraldFingerprint its advisory draft was last written (or found current) for this night. */
+  heraldPrints: Record<string, string>;
   finishedAt?: string;
 }
 
@@ -111,7 +115,17 @@ export async function loadNightState(stateRoot: string): Promise<NightState | un
   if (typeof value.night !== "string" || typeof value.startedAt !== "string" || typeof value.endsAt !== "string" || typeof value.pass !== "number") {
     throw new NightStateError(`corrupt ${path}: not a night state`);
   }
-  return { ...value, slot: value.slot ?? value.pass - 1, heralded: value.heralded ?? [] } as NightState;
+  const { heralded, ...rest } = value as Partial<NightState> & { heralded?: unknown };
+  return { ...rest, slot: value.slot ?? value.pass - 1, heraldPrints: value.heraldPrints ?? migrateHeralded(heralded) } as NightState;
+}
+
+/**
+ * An older state kept a plain `heralded: number[]`. Those fixes map to the fingerprint of no backport PRs, so a fix
+ * whose cells have PRs by now is heralded again and its references catch up.
+ */
+function migrateHeralded(heralded: unknown): Record<string, string> {
+  if (!Array.isArray(heralded)) return {};
+  return Object.fromEntries(heralded.filter((pr) => typeof pr === "number").map((pr) => [String(pr), heraldFingerprint([])]));
 }
 
 export async function saveNightState(stateRoot: string, state: NightState): Promise<void> {
@@ -283,8 +297,8 @@ export interface PassInput {
   /** Config line order (newest first): the second key of the cell order. */
   lines: readonly LineName[];
   maxCellsPerPass: number;
-  /** Fixes already heralded; updated in place. */
-  heralded: Set<number>;
+  /** Per fix PR, the heraldFingerprint of its last Herald run; updated in place. */
+  heralded: Map<number, string>;
 }
 
 /** Every queued cell as its checkpoint has it now (the queue keeps the cell as it was first queued). */
@@ -350,16 +364,16 @@ export async function runPass(input: PassInput): Promise<PassSummary> {
     if (progress.done) traces.set(fix.pr, progress.trace);
   }
 
-  // 3. Herald for finished traces
+  // 3. Herald for finished traces, again whenever the fix's backport PRs change
   for (const fix of fixesOf(cells)) {
     const trace = traces.get(fix.pr);
-    if (trace === undefined || input.heralded.has(fix.pr)) continue;
+    const fixCells = cells.filter((cell) => cell.fix.pr === fix.pr);
+    const print = heraldFingerprint(fixCells);
+    if (trace === undefined || input.heralded.get(fix.pr) === print) continue;
     if (ctx.shouldStop()) return finish(true);
-    const result = await crew.herald(fix, trace, cells.filter((cell) => cell.fix.pr === fix.pr), ctx);
-    if (result === "written") {
-      input.heralded.add(fix.pr);
-      counts.heralded++;
-    }
+    const result = await crew.herald(fix, trace, fixCells, ctx);
+    if (result !== "skipped") input.heralded.set(fix.pr, print);
+    if (result === "written") counts.heralded++;
   }
 
   // 4. open cells of traced fixes, stable order, capped
@@ -445,7 +459,7 @@ function newNight(options: NightOptions, now: Date): NightState {
     nightHours: options.nightHours,
     pass: 0,
     slot: -1,
-    heralded: [],
+    heraldPrints: {},
   };
 }
 
@@ -506,7 +520,7 @@ export async function runNight(options: NightOptions, deps: NightDeps): Promise<
     await runLog.processStarted(state.pass, { pid: deps.pid ?? process.pid, command: "night" });
     if (resumed) await runLog.log({ event: "process.resumed", pass: state.pass, data: { night: state.night, pass: state.pass } });
     await logSessionStart(deps, session, runLog, state.pass);
-    const heralded = new Set(state.heralded);
+    const heralded = new Map(Object.entries(state.heraldPrints).map(([pr, print]) => [Number(pr), print] as const));
 
     for (;;) {
       const slot = await waitForSlot(state, session, runLog);
@@ -523,7 +537,7 @@ export async function runNight(options: NightOptions, deps: NightDeps): Promise<
         await runLog.log({ event: "pass.error", pass: state.pass, data: { message: messageOf(error) } });
         state.lastPass = { pass: state.pass, result: "error", at: at(), message: messageOf(error) };
       }
-      state.heralded = [...heralded].sort((a, b) => a - b);
+      state.heraldPrints = Object.fromEntries([...heralded].sort(([a], [b]) => a - b).map(([pr, print]) => [String(pr), print]));
       await saveNightState(deps.stateRoot, state);
     }
 
