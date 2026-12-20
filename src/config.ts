@@ -22,6 +22,8 @@ export interface SternwayConfig {
   pilot: { classifierModel: string; classifierTimeoutSec: number };
   /** The Wright: Tirion's time limit and the provider variables passed into its sandbox (nothing else is). */
   wright: { timeoutSec: number; passEnv: string[] };
+  /** The Purser posts the morning report as one comment per night on this issue, when it is set. */
+  report: { issueNumber?: number | undefined };
 }
 
 /** A line name becomes part of a cell id and a branch name (SPEC section 8), so it must fit [\w.]+. */
@@ -115,6 +117,7 @@ export const configSchema = z.strictObject({
         .default([...DEFAULT_TIRION_PASS_ENV]),
     })
     .prefault({}),
+  report: z.strictObject({ issueNumber: positiveInt.optional() }).prefault({}),
 });
 
 export class ConfigError extends Error {

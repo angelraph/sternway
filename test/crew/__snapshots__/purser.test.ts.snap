@@ -1,0 +1,115 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`an empty night > says so plainly, with the heartbeat count 1`] = `
+"# ⚓ Sternway: morning report, 2026-12-21
+
+**Good morning. No fixes merged since the last night; 3 passes ran and 3 were heartbeats.**
+
+## Where each bug came from
+No bug origins were traced tonight.
+
+## Which lines actually had the bug
+No fixes merged since the last night. 3 passes ran, 3 of them heartbeats with nothing to do.
+
+## What went wrong tonight
+Nothing went wrong tonight.
+
+## Release-line health
+| Line | SonarQube gate | Fixes behind main | Waiting for review |
+|---|---|---|---|
+| 5.x | not checked | 0 | 0 |
+| 4.x | not checked | 0 | 0 |
+
+## How much to trust this
+BackportBench: **not run tonight**. Tonight's model cost: **$0.00**.
+
+## One decision for you
+No decision is needed this morning.
+
+<sub>Sternway never merges. Every change was written by Tirion and checked by SonarQube against the branch it targets. Full log: runs/2026-12-21/night-shift.log</sub>
+"
+`;
+
+exports[`runPurser on a finished night > renders the same facts with a fake model's sentences 1`] = `
+"# ⚓ Sternway: morning report, 2026-12-21
+
+**Good morning. 3 fixes were checked against 5.x and 4.x; 2 cells were backported as draft PRs.**
+
+## Where each bug came from
+- **#7343** fix: stream payload after http2 close: introduced by [#6911](https://github.com/acme/patient/pull/6911) in **v5.1.0** (11 bisect probes). Affected: 4.x not affected; 5.x >=5.1.0 (fix unreleased). [OSV record](runs/2026-12-21/advisories/7343.osv.json)
+- **#7380** fix: keep-alive \\| header case: origin unknown, more than 3 skips in a row (6 bisect probes). Affected: 4.x unknown; 5.x >=5.1.0 (fix unreleased). [OSV record](runs/2026-12-21/advisories/7380.osv.json)
+
+## Which lines actually had the bug
+| Fix | 5.x | 4.x |
+|---|---|---|
+| [#7287](https://github.com/acme/patient/pull/7287) fix: forward response trailers | ⏳ [evidence](runs/2026-12-21/evidence/sw-7287-5.x) | ⛔ [evidence](runs/2026-12-21/evidence/sw-7287-4.x) |
+| [#7343](https://github.com/acme/patient/pull/7343) fix: stream payload after http2 close | 🔴→🟢 [#101](https://github.com/acme/patient/pull/101) | ✅ [evidence](runs/2026-12-21/evidence/sw-7343-4.x) |
+| [#7380](https://github.com/acme/patient/pull/7380) fix: keep-alive \\| header case | ❓ [evidence](runs/2026-12-21/evidence/sw-7380-5.x) | 🔴→🟢 [#102](https://github.com/acme/patient/pull/102) |
+
+✅ not affected (proof) · 🔴→🟢 backported, draft PR · ⛔ refused · ❓ couldn't prove either way · ⏳ still waiting
+
+## What went wrong tonight
+- 19:40: sw-7380-5.x refused: EXPOSURE_UNKNOWN. the test could not run.
+- 20:10: sw-7287-4.x refused: FEATURE_ABSENT. the line has no lib/response-forwarding.js, which the fix changes.
+- 03:13: process restarted; sw-7343-5.x resumed at step resolve, finished steps were not run again.
+- 04:40: sw-7380-4.x: SonarQube gate failed (1 failed condition, 2 open issues). Sent back to Tirion once.
+- 05:20: pass 15 started 6 min late.
+- 05:25: sw-7287-5.x failed: git fetch failed.
+
+## Release-line health
+| Line | SonarQube gate | Fixes behind main | Waiting for review |
+|---|---|---|---|
+| 5.x | passed | 1 | 1 |
+| 4.x | failed (1 condition) | 1 | 1 |
+
+## How much to trust this
+BackportBench: **not run tonight**. Tonight's model cost: **$0.42**.
+
+## One decision for you
+Review draft PR #101 first.
+
+<sub>Sternway never merges. Every change was written by Tirion and checked by SonarQube against the branch it targets. Full log: runs/2026-12-21/night-shift.log</sub>
+"
+`;
+
+exports[`runPurser on a finished night > renders the template with the fallback sentences and writes morning-report.md 1`] = `
+"# ⚓ Sternway: morning report, 2026-12-21
+
+**Good morning. 3 fixes were checked against 5.x and 4.x: 4 affected, 2 backported as draft PRs, 1 refused, 1 not affected, 1 unknown and 1 still waiting.**
+
+## Where each bug came from
+- **#7343** fix: stream payload after http2 close: introduced by [#6911](https://github.com/acme/patient/pull/6911) in **v5.1.0** (11 bisect probes). Affected: 4.x not affected; 5.x >=5.1.0 (fix unreleased). [OSV record](runs/2026-12-21/advisories/7343.osv.json)
+- **#7380** fix: keep-alive \\| header case: origin unknown, more than 3 skips in a row (6 bisect probes). Affected: 4.x unknown; 5.x >=5.1.0 (fix unreleased). [OSV record](runs/2026-12-21/advisories/7380.osv.json)
+
+## Which lines actually had the bug
+| Fix | 5.x | 4.x |
+|---|---|---|
+| [#7287](https://github.com/acme/patient/pull/7287) fix: forward response trailers | ⏳ [evidence](runs/2026-12-21/evidence/sw-7287-5.x) | ⛔ [evidence](runs/2026-12-21/evidence/sw-7287-4.x) |
+| [#7343](https://github.com/acme/patient/pull/7343) fix: stream payload after http2 close | 🔴→🟢 [#101](https://github.com/acme/patient/pull/101) | ✅ [evidence](runs/2026-12-21/evidence/sw-7343-4.x) |
+| [#7380](https://github.com/acme/patient/pull/7380) fix: keep-alive \\| header case | ❓ [evidence](runs/2026-12-21/evidence/sw-7380-5.x) | 🔴→🟢 [#102](https://github.com/acme/patient/pull/102) |
+
+✅ not affected (proof) · 🔴→🟢 backported, draft PR · ⛔ refused · ❓ couldn't prove either way · ⏳ still waiting
+
+## What went wrong tonight
+- 19:40: sw-7380-5.x refused: EXPOSURE_UNKNOWN. the test could not run.
+- 20:10: sw-7287-4.x refused: FEATURE_ABSENT. the line has no lib/response-forwarding.js, which the fix changes.
+- 03:13: process restarted; sw-7343-5.x resumed at step resolve, finished steps were not run again.
+- 04:40: sw-7380-4.x: SonarQube gate failed (1 failed condition, 2 open issues). Sent back to Tirion once.
+- 05:20: pass 15 started 6 min late.
+- 05:25: sw-7287-5.x failed: git fetch failed.
+
+## Release-line health
+| Line | SonarQube gate | Fixes behind main | Waiting for review |
+|---|---|---|---|
+| 5.x | passed | 1 | 1 |
+| 4.x | failed (1 condition) | 1 | 1 |
+
+## How much to trust this
+BackportBench: **not run tonight**. Tonight's model cost: **$0.42**.
+
+## One decision for you
+Review the 2 draft PRs waiting for you, starting with #101 (the backport of #7343 to 5.x).
+
+<sub>Sternway never merges. Every change was written by Tirion and checked by SonarQube against the branch it targets. Full log: runs/2026-12-21/night-shift.log</sub>
+"
+`;

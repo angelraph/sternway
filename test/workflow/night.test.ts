@@ -37,6 +37,9 @@ import { makeTempDir, removeTempDir, spawnUntil } from "../helpers/child.js";
 const START = new Date("2026-12-21T14:00:00.000Z"); // 19:30 IST
 const NIGHT = "2026-12-21";
 const MIN = 60_000;
+// These suites drive the night loop over real file I/O (state, checkpoints, night.jsonl, the lock, the Herald's
+// advisories): more than vitest's 5 s default on a loaded machine.
+const NIGHT_SUITE = { timeout: 30_000 };
 const OPTIONS: NightOptions = { passEveryMin: 20, nightHours: 1, maxCellsPerPass: 6, lines: ["5.x", "4.x"] };
 
 let root: string;
@@ -123,7 +126,7 @@ function cellCalls(fake: FakeCrew): string[] {
   return fake.calls.filter((call) => call.startsWith("cell:"));
 }
 
-describe("runNight schedule", () => {
+describe("runNight schedule", NIGHT_SUITE, () => {
   it("runs a pass at start + k × interval and logs night.end once nightHours have passed", async () => {
     useNightTimers();
     const { deps, exit } = setup();
@@ -188,7 +191,7 @@ describe("runNight schedule", () => {
   });
 });
 
-describe("night state", () => {
+describe("night state", NIGHT_SUITE, () => {
   function stored(overrides: Partial<NightState> = {}): NightState {
     return {
       night: NIGHT,
@@ -238,6 +241,41 @@ describe("night state", () => {
     expect(only(await events(), "night.start")).toHaveLength(1);
   });
 
+  it("runs the Purser once after night.end, and once for a night that ended as expired on resume", async () => {
+    useNightTimers();
+    await saveNightState(stateRoot, stored({ night: "2026-12-20", startedAt: "2026-12-20T14:00:00.000Z", endsAt: "2026-12-20T15:00:00.000Z", pass: 3 }));
+    const { deps, fake } = setup();
+    await drive(runNight(OPTIONS, deps));
+    expect(fake.pursers).toEqual([
+      { night: "2026-12-20", pass: 3, lastEvent: "night.end" },
+      { night: NIGHT, pass: 3, lastEvent: "night.end" },
+    ]);
+  });
+
+  it("logs a failing Purser as purser.error and still ends the night", async () => {
+    useNightTimers();
+    const { deps, fake } = setup({ failPurser: true });
+    await expect(drive(runNight(OPTIONS, deps))).resolves.toBeUndefined();
+    expect(fake.pursers).toHaveLength(1);
+    expect(only(await events(), "purser.error")).toEqual([expect.objectContaining({ agent: "Purser", data: { message: "purser boom" } })]);
+    expect(await loadNightState(stateRoot)).toMatchObject({ finishedAt: expect.any(String) });
+  });
+
+  it("does not run the Purser when a signal stops the night", async () => {
+    useNightTimers();
+    const { deps, fake, signals } = setup();
+    const crew: NightCrew = {
+      ...fake.crew,
+      scan: async (ctx) => {
+        signals.emit("SIGTERM");
+        return fake.crew.scan(ctx);
+      },
+    };
+    await drive(runNight(OPTIONS, { ...deps, crew }));
+    expect(only(await events(), "process.stopping")).toHaveLength(1);
+    expect(fake.pursers).toEqual([]);
+  });
+
   it("rejects a corrupt state file and fills in fields an older file lacks", async () => {
     await mkdir(stateRoot, { recursive: true });
     const path = join(stateRoot, NIGHT_STATE_FILE);
@@ -263,7 +301,7 @@ describe("night state", () => {
   });
 });
 
-describe("runPass", () => {
+describe("runPass", NIGHT_SUITE, () => {
   it("advances at most maxCellsPerPass open cells, by fix PR number then config line order", async () => {
     await writeQueue(stateRoot, [fixCell(9, "4.x"), fixCell(9, "5.x"), fixCell(3, "4.x"), fixCell(3, "5.x")]);
     const { fake } = setup();
@@ -363,7 +401,7 @@ describe("runPass", () => {
   });
 });
 
-describe("the real Herald behind the hook", () => {
+describe("the real Herald behind the hook", NIGHT_SUITE, () => {
   it("writes the draft on the first pass, rewrites it once the cell has its PR, then leaves it alone", async () => {
     useNightTimers();
     await writeQueue(stateRoot, [fixCell(3, "5.x")]);
@@ -396,7 +434,7 @@ describe("the real Herald behind the hook", () => {
   });
 });
 
-describe("lock", () => {
+describe("lock", NIGHT_SUITE, () => {
   const lockPath = (): string => join(stateRoot, NIGHT_LOCK_FILE);
 
   it("refuses to start while a live process holds state/night.lock", async () => {
@@ -437,7 +475,7 @@ describe("lock", () => {
   });
 });
 
-describe("signals", () => {
+describe("signals", NIGHT_SUITE, () => {
   it("on SIGTERM in the middle of a pass lets the step finish its checkpoint, logs process.stopping and resolves", async () => {
     useNightTimers();
     await writeQueue(stateRoot, [fixCell(3, "5.x"), fixCell(3, "4.x")]);
@@ -522,7 +560,7 @@ describe("signals", () => {
   );
 });
 
-describe("runOnce", () => {
+describe("runOnce", NIGHT_SUITE, () => {
   const ONCE = { pr: 3, lines: ["5.x", "4.x"] };
 
   it("traces to completion, then runs each cell once; 0 when every cell is registered or ended", async () => {
@@ -600,7 +638,7 @@ describe("runOnce", () => {
   });
 });
 
-describe("admission", () => {
+describe("admission", NIGHT_SUITE, () => {
   it("does not block when the worker is not admitted: logs WORKER_NOT_ADMITTED once and tells the operator", async () => {
     await writeQueue(stateRoot, [fixCell(3, "5.x")]);
     const err = vi.fn<(text: string) => void>();

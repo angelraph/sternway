@@ -49,6 +49,7 @@ describe("loadConfigFile", () => {
       schedule: { passEveryMin: 20, nightHours: 7, maxCellsPerPass: 6 },
       pilot: { classifierModel: "anthropic:claude-haiku-4-5", classifierTimeoutSec: 60 },
       wright: { timeoutSec: 900, passEnv: ["ANTHROPIC_API_KEY"] },
+      report: {},
     });
   });
 

@@ -51,8 +51,8 @@ const VERDICT_WORDS: Record<LineVerdict, string> = {
   unknown: "unknown",
 };
 
-/** The line's range as the record states it (bare versions), else its verdict. */
-function lineRange(line: string, facts: SternwayLineFacts, record: OsvRecord): string {
+/** The line's range as the record states it (bare versions), else its verdict. Also the morning report's wording. */
+export function lineRange(line: string, facts: SternwayLineFacts, record: OsvRecord): string {
   const range = record.affected[0]?.ranges?.find((candidate) => candidate.database_specific.line === line);
   if (range === undefined) return line + " " + VERDICT_WORDS[facts.verdict];
   const [introduced, fixed] = range.events;

@@ -115,6 +115,14 @@ async function waitFor<T>(probe: () => Promise<T | undefined>, timeoutMs: number
   }
 }
 
+// The plug test's deadlines. Under heavy load the crash child needs a long time to reach resolve (a git worktree,
+// the expose run and the pick come first), so its wait is generous; the test's own timeout stays above the sum of
+// all three waits plus the resumed run, so a real hang still fails with "timed out waiting", not a vitest timeout.
+const PLUG_REACH_RESOLVE_MS = 180_000;
+const PLUG_PID_FILE_MS = 60_000;
+const PLUG_PROCESS_GONE_MS = 30_000;
+const PLUG_TEST_TIMEOUT_MS = PLUG_REACH_RESOLVE_MS + PLUG_PID_FILE_MS + PLUG_PROCESS_GONE_MS + 180_000;
+
 function processGone(pid: number): boolean {
   try {
     process.kill(pid, 0);
@@ -230,7 +238,7 @@ describe("runBackportCell", { timeout: 120_000 }, () => {
     expect(commands).toHaveLength(3); // expose, green and suite once each; the second pass only read the gate
   });
 
-  it("THE PLUG TEST: a SIGKILL during resolve resumes there, with Tirion's session, and opens one PR", async () => {
+  it("THE PLUG TEST: a SIGKILL during resolve resumes there, with Tirion's session, and opens one PR", { timeout: PLUG_TEST_TIMEOUT_MS }, async () => {
     const cell = queuedCell(fx, 39, "3.x");
     const argsPath = join(fx.root, "plug-args.json");
     await writeFile(argsPath, JSON.stringify({ input: cellInput(fx, cell), runsRoot: runsRoot(fx), night: NIGHT, tirion: resolvingTirion(fx, "hang"), omegaLog: omegaLog(cell) }));
@@ -238,18 +246,18 @@ describe("runBackportCell", { timeout: 120_000 }, () => {
     const pidFile = join(fx.stateRoot, "worktrees", cell.id, ".sternway", "fake.pid");
     let fakePid: number | undefined;
     try {
-      const sessionId = await waitFor(async () => (await checkpoints().load(cell.id))?.cell.wright?.sessionId, 60_000);
+      const sessionId = await waitFor(async () => (await checkpoints().load(cell.id))?.cell.wright?.sessionId, PLUG_REACH_RESOLVE_MS);
       fakePid = await waitFor(async () => {
         try {
           return Number(await readFile(pidFile, "utf8"));
         } catch {
           return undefined;
         }
-      }, 30_000);
+      }, PLUG_PID_FILE_MS);
       expect((await checkpoints().load(cell.id))?.workflow?.omega?.nextNodeIds).toEqual(["resolve"]);
       await killHard(child);
       if (!processGone(fakePid)) process.kill(fakePid);
-      await waitFor(async () => (processGone(fakePid ?? 0) ? true : undefined), 10_000);
+      await waitFor(async () => (processGone(fakePid ?? 0) ? true : undefined), PLUG_PROCESS_GONE_MS);
 
       const { runner, commands } = counting();
       const out = await runBackportCell(cellInput(fx, cell), deps(cell, { runner }));

@@ -201,25 +201,32 @@ function fallback(why: string): PilotVerdict {
   return { conflictClass: "semantic", decidedBy: "fallback", reason: `classifier gave no usable answer (${why}); treated as semantic` };
 }
 
-/** Asks the classifier, bounded by `timeoutMs`. Anything but a valid answer becomes "semantic". */
-export async function askClassifier(classifier: ConflictClassifier, request: ClassifierRequest, timeoutMs: number): Promise<PilotVerdict> {
+/** Runs `work` with an abort signal; rejects with "timed out after N ms" (and aborts it) once `timeoutMs` passes. */
+export async function withTimeout<T>(work: (signal: AbortSignal) => Promise<T>, timeoutMs: number): Promise<T> {
   const controller = new AbortController();
   let timer: NodeJS.Timeout | undefined;
   const timeout = new Promise<never>((_resolve, reject) => {
     timer = setTimeout(() => {
-      // Reject before aborting: abort listeners run synchronously, and a classifier that answers on
+      // Reject before aborting: abort listeners run synchronously, and work that answers on
       // abort must not win the race with a late answer.
       reject(new Error(`timed out after ${timeoutMs} ms`));
       controller.abort();
     }, timeoutMs);
   });
-  let answer: unknown;
   try {
-    answer = await Promise.race([classifier(request, controller.signal), timeout]);
-  } catch (error) {
-    return fallback(error instanceof Error ? error.message : String(error));
+    return await Promise.race([work(controller.signal), timeout]);
   } finally {
     clearTimeout(timer);
+  }
+}
+
+/** Asks the classifier, bounded by `timeoutMs`. Anything but a valid answer becomes "semantic". */
+export async function askClassifier(classifier: ConflictClassifier, request: ClassifierRequest, timeoutMs: number): Promise<PilotVerdict> {
+  let answer: unknown;
+  try {
+    answer = await withTimeout((signal) => classifier(request, signal), timeoutMs);
+  } catch (error) {
+    return fallback(error instanceof Error ? error.message : String(error));
   }
   const verdict = parseClassifierVerdict(answer);
   if (typeof verdict === "string") return fallback(verdict);
@@ -291,15 +298,21 @@ export function providerFromEnvironment(model: string, env: Record<string, strin
   return createProviderFromModel(model, { env, oneKey: false });
 }
 
+/**
+ * One run of a tool-less Omega agent whose reply is parsed as its structured output. The provider is built (and a
+ * missing key detected, before any network call) on each run, so a key set later is picked up.
+ */
+export async function runOmegaJson<T>(options: OmegaClassifierOptions, omegaAgent: OmegaAgent, prompt: string, signal: AbortSignal): Promise<T | null> {
+  const provider = options.provider ?? providerFromEnvironment(options.model, options.env ?? process.env);
+  const app = createOmega({ agents: [omegaAgent], providers: [provider], askAgents: false });
+  const result = await app.runJson<T>(prompt, { includeRaw: true, signal });
+  if (result.parsingError !== null) throw new Error(`malformed answer: ${result.parsingError.message}`);
+  return result.parsed;
+}
+
 /** Rule 4 through Omega: one tool-less agent run whose reply must match CLASSIFIER_OUTPUT. */
 export function createOmegaClassifier(options: OmegaClassifierOptions): ConflictClassifier {
-  return async (request, signal) => {
-    const provider = options.provider ?? providerFromEnvironment(options.model, options.env ?? process.env);
-    const app = createOmega({ agents: [classifierAgent(options.model)], providers: [provider], askAgents: false });
-    const result = await app.runJson<ClassifierVerdict>(classifierPrompt(request), { includeRaw: true, signal });
-    if (result.parsingError !== null) throw new Error(`malformed answer: ${result.parsingError.message}`);
-    return result.parsed;
-  };
+  return (request, signal) => runOmegaJson<ClassifierVerdict>(options, classifierAgent(options.model), classifierPrompt(request), signal);
 }
 
 // ---------------------------------------------------------------- the pick

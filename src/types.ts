@@ -175,7 +175,13 @@ export type SystemEvent =
   | "process.stopping"
   | "lock.takeover"
   | "admission.missing"
-  | "night.end";
+  | "night.end"
+  /** End of night: one per line, the SonarQube gate of the line branch (or "unknown" with the reason). */
+  | "line.health"
+  | "purser.model"
+  | "purser.comment"
+  | "purser.written"
+  | "purser.error";
 
 /** One line of runs/<night>/night.jsonl. */
 export interface NightLogLine {

@@ -8,6 +8,7 @@ import { mkdir, open, readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { omegaDurableTaskScheduleDueState } from "@future-agi/omega-core";
 import { isAdmitted, loadAdmission } from "../crew/admission.js";
+import type { PurserHook } from "../crew/purser.js";
 import { readQueue } from "../crew/harbormaster.js";
 import { WORKER_NOT_ADMITTED_DETAIL } from "../crew/wright.js";
 import { CheckpointStore } from "../durability/checkpoint.js";
@@ -51,6 +52,8 @@ export interface NightCrew {
   herald(fix: Fix, trace: Trace, cells: Cell[], ctx: PassContext): Promise<HeraldResult>;
   /** One backport-cell run. */
   runCell(cell: Cell, trace: Trace, ctx: PassContext): Promise<BackportCellOutput>;
+  /** Line health, then the Purser's morning report: once after night.end (ctx.runLog is that night's log). */
+  purser?: PurserHook;
 }
 
 /**
@@ -441,6 +444,16 @@ async function logStopping(runLog: RunLog, pass: number, session: Session): Prom
   await runLog.log({ event: "process.stopping", pass, data: { signal: session.stopper.received ?? null } });
 }
 
+/** Runs the end-of-night hook once; a failure is logged as purser.error and never fails the night. */
+async function runPurserHook(crew: NightCrew, runLog: RunLog, pass: number): Promise<void> {
+  if (crew.purser === undefined) return;
+  try {
+    await crew.purser({ pass, runLog, shouldStop: () => false });
+  } catch (error) {
+    await runLog.log({ event: "purser.error", pass, agent: "Purser", data: { message: messageOf(error) } });
+  }
+}
+
 // ---------------------------------------------------------------- the night
 
 export interface NightOptions {
@@ -470,8 +483,10 @@ async function openNight(options: NightOptions, deps: NightDeps, clock: NightClo
   const runLogFor = (night: string): RunLog => new RunLog(deps.runsRoot, { night, now: () => clock.now() });
   if (stored !== undefined && stored.finishedAt === undefined) {
     if (now.getTime() < Date.parse(stored.endsAt)) return { state: stored, runLog: runLogFor(stored.night), resumed: true };
-    await runLogFor(stored.night).log({ event: "night.end", pass: stored.pass, data: { passes: stored.pass, reason: "expired" } });
+    const storedLog = runLogFor(stored.night);
+    await storedLog.log({ event: "night.end", pass: stored.pass, data: { passes: stored.pass, reason: "expired" } });
     await saveNightState(deps.stateRoot, { ...stored, finishedAt: now.toISOString() });
+    await runPurserHook(deps.crew, storedLog, stored.pass);
   }
   const state = newNight(options, now);
   await saveNightState(deps.stateRoot, state);
@@ -550,6 +565,7 @@ export async function runNight(options: NightOptions, deps: NightDeps): Promise<
     }
     await runLog.log({ event: "night.end", pass: state.pass, data: { passes: state.pass } });
     await saveNightState(deps.stateRoot, { ...state, finishedAt: session.clock.now().toISOString() });
+    await runPurserHook(deps.crew, runLog, state.pass);
   });
 }
 

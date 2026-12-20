@@ -4,6 +4,8 @@ import { parseConfig, type SternwayConfig } from "../../src/config.js";
 import { readQueue } from "../../src/crew/harbormaster.js";
 import { writeFileAtomic } from "../../src/durability/fsutil.js";
 import { CheckpointStore } from "../../src/durability/checkpoint.js";
+import type { PurserOutput } from "../../src/crew/purser.js";
+import { readNightEvents } from "../../src/report/matrix.js";
 import type { BackportCellOutput } from "../../src/workflow/backport-cell.js";
 import type { NightCrew, PassContext, TraceProgress } from "../../src/workflow/night.js";
 import type { Cell, CellStatus, Fix, Trace } from "../../src/types.js";
@@ -26,12 +28,16 @@ export interface CrewScript {
   traceBatches?: Record<number, number>;
   /** Per runCell call: the plan for this cell id and call number (1-based per cell). Default: waiting at once. */
   cell?: (cell: Cell, call: number, ctx: PassContext) => CellPlan | Promise<CellPlan>;
+  /** The end-of-night Purser throws. */
+  failPurser?: boolean;
 }
 
 export interface FakeCrew {
   crew: NightCrew;
   /** "scan@1", "trace:7343@1:batch", "herald:7343", "cell:sw-7343-5.x@1" in call order. */
   calls: string[];
+  /** Each end-of-night Purser run: the night and the pass it ran at, and the last event of that night's log then. */
+  pursers: { night: string; pass: number; lastEvent: string | undefined }[];
 }
 
 const STATUS: Partial<Record<CellOutcome, CellStatus>> = { registered: "backported", ended: "refused" };
@@ -72,6 +78,7 @@ export function fakeCrew(stateRoot: string, script: CrewScript = {}): FakeCrew {
   const scanCount = { n: 0 };
   const batches = new Map<number, number>();
   const cellCalls = new Map<string, number>();
+  const pursers: FakeCrew["pursers"] = [];
 
   const crew: NightCrew = {
     scan: async () => {
@@ -107,6 +114,12 @@ export function fakeCrew(stateRoot: string, script: CrewScript = {}): FakeCrew {
       if (trace.pr !== cell.fix.pr) throw new Error("wrong trace");
       return { cell: next, outcome: plan.outcome };
     },
+    purser: async (ctx) => {
+      const lines = await readNightEvents(ctx.runLog.dir);
+      pursers.push({ night: ctx.runLog.night, pass: ctx.pass, lastEvent: lines.at(-1)?.event });
+      if (script.failPurser === true) throw new Error("purser boom");
+      return { reportPath: join(ctx.runLog.dir, "morning-report.md"), markdown: "", facts: {} as PurserOutput["facts"], model: "fallback" };
+    },
   };
-  return { crew, calls };
+  return { crew, calls, pursers };
 }

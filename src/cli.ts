@@ -1,19 +1,20 @@
 #!/usr/bin/env node
 // sternway night | once --pr N [--line L] | bench | report | admit
-import { realpathSync } from "node:fs";
+import { existsSync, realpathSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { resolveTirionCommand, type TirionCommand } from "./adapters/tirion.js";
 import { admitWorker, omegaCliAdmissionRunner, resolveOmegaCommand, type AdmissionRunner } from "./crew/admission.js";
 import type { LineName } from "./types.js";
-import { runNight, runOnce, type NightDeps } from "./workflow/night.js";
+import { RunLog } from "./durability/runlog.js";
+import { loadNightState, runNight, runOnce, type NightDeps } from "./workflow/night.js";
 import { createNightCrew, loadCrewSetup, type CrewSetup } from "./workflow/night-crew.js";
 
 export type Command =
   | { kind: "night"; hours?: number; every?: number }
   | { kind: "once"; pr: number; line?: LineName }
   | { kind: "bench" }
-  | { kind: "report" }
+  | { kind: "report"; night?: string }
   | { kind: "admit" }
   | { kind: "help" };
 
@@ -27,7 +28,9 @@ Commands:
                             schedule.nightHours and schedule.passEveryMin)
   once --pr N [--line L]    run one fix (optionally one line) end to end
   bench                     run BackportBench
-  report                    write the morning report for the last night
+  report [--night YYYY-MM-DD]
+                            rebuild the morning report for a night (default:
+                            the last one); never posts a second comment
   admit                     admit Tirion as a delegated code worker
 `;
 
@@ -35,7 +38,8 @@ export class UsageError extends Error {
   override readonly name = "UsageError";
 }
 
-const NO_ARG_COMMANDS = new Set<CommandKind>(["bench", "report", "admit"]);
+const NO_ARG_COMMANDS = new Set<CommandKind>(["bench", "admit"]);
+const NIGHT_ID_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const HELP_FLAGS = new Set(["help", "--help", "-h"]);
 
 function strictParse(command: string, args: string[], options: Record<string, { type: "string" }>) {
@@ -83,6 +87,15 @@ function parseOnce(args: string[]): Command {
   return { kind: "once", pr, line: values.line };
 }
 
+function parseReport(args: string[]): Command {
+  const { values } = strictParse("report", args, { night: { type: "string" } });
+  if (values.night === undefined) return { kind: "report" };
+  if (!NIGHT_ID_PATTERN.test(values.night) || Number.isNaN(Date.parse(values.night))) {
+    throw new UsageError(`report: --night must be a date YYYY-MM-DD, got "${values.night}"`);
+  }
+  return { kind: "report", night: values.night };
+}
+
 /** Parses CLI arguments (without the node and script paths) into a command. */
 export function parseCommand(argv: readonly string[]): Command {
   const [name, ...rest] = argv;
@@ -95,9 +108,12 @@ export function parseCommand(argv: readonly string[]): Command {
   if (name === "night") {
     return parseNight(rest);
   }
+  if (name === "report") {
+    return parseReport(rest);
+  }
   if (NO_ARG_COMMANDS.has(name as CommandKind)) {
     strictParse(name, rest, {});
-    return { kind: name as "bench" | "report" | "admit" };
+    return { kind: name as "bench" | "admit" };
   }
   throw new UsageError(`unknown command "${name}"`);
 }
@@ -209,6 +225,34 @@ export function createNightHandler(deps: NightCommandDeps = {}): CommandHandler 
   };
 }
 
+/**
+ * `sternway report [--night YYYY-MM-DD]`: rebuilds the morning report of a night (default: the one in state/night.json)
+ * through the same end-of-night hook. Line health is read only when that night has none yet, and the comment is keyed
+ * by the night id, so a rerun never posts a second one.
+ */
+export function createReportHandler(deps: NightCommandDeps = {}): CommandHandler {
+  return async (command) => {
+    const io = deps.io ?? defaultIo;
+    const stateRoot = deps.stateRoot ?? "state";
+    try {
+      if (command.kind !== "report") throw new Error(`not a report command: ${command.kind}`);
+      const night = command.night ?? (await loadNightState(stateRoot))?.night;
+      if (night === undefined) throw new Error("no night to report (state/night.json is missing); pass --night YYYY-MM-DD");
+      const runLog = new RunLog(deps.runsRoot ?? "runs", { night });
+      if (!existsSync(runLog.jsonlPath)) throw new Error(`no run log for the night ${night} (${runLog.jsonlPath})`);
+      const setup = await (deps.setup ?? ((root) => loadCrewSetup(process.env, root)))(stateRoot);
+      const purser = createNightCrew(setup).purser;
+      if (purser === undefined) throw new Error("no Purser in this crew");
+      const out = await purser({ pass: 0, runLog, shouldStop: () => false }, { lineHealth: "if-missing" });
+      io.out(`morning report for ${night}: ${out.reportPath}${out.commentUrl === undefined ? "" : " (comment " + out.commentUrl + ")"}\n`);
+      return 0;
+    } catch (error) {
+      io.err(`sternway report: ${(error as Error).message}\n`);
+      return 1;
+    }
+  };
+}
+
 /** True when this module is the process entry point (not when imported by tests). */
 export function isEntryPoint(moduleUrl: string, scriptPath: string | undefined): boolean {
   if (scriptPath === undefined) {
@@ -219,5 +263,5 @@ export function isEntryPoint(moduleUrl: string, scriptPath: string | undefined):
 
 if (isEntryPoint(import.meta.url, process.argv[1])) {
   const nightHandler = createNightHandler();
-  process.exitCode = await main(process.argv.slice(2), { admit: createAdmitHandler(), night: nightHandler, once: nightHandler });
+  process.exitCode = await main(process.argv.slice(2), { admit: createAdmitHandler(), night: nightHandler, once: nightHandler, report: createReportHandler() });
 }

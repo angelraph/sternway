@@ -60,7 +60,8 @@ function crewSetup() {
   return { setup, harbormaster, traceFix, backportCell, refresh };
 }
 
-describe("createNightCrew", () => {
+// Writes checkpoints and the real Herald's advisory to disk.
+describe("createNightCrew", { timeout: 30_000 }, () => {
   it("scans through the Harbormaster after refreshing the clone, and counts the new cells", async () => {
     const { setup, harbormaster, refresh } = crewSetup();
     const ctx = context();

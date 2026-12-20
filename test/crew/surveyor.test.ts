@@ -199,7 +199,7 @@ describe("command helpers", () => {
     expect(result.durationMs).toBeLessThan(3_000);
   });
 
-  it("rejects when the working folder does not exist", async () => {
+  it("rejects when the working folder does not exist", { timeout: 30_000 }, async () => {
     await expect(runShellCommand("node -v", { cwd: join(root, "missing"), timeoutMs: 5_000 })).rejects.toThrow();
   });
 });

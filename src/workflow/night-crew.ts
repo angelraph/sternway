@@ -10,6 +10,7 @@ import { resolveOmegaCommand } from "../crew/admission.js";
 import { createHerald } from "../crew/herald.js";
 import { runHarbormaster } from "../crew/harbormaster.js";
 import { createOmegaClassifier } from "../crew/pilot.js";
+import { createOmegaPurserWriter, createPurser, type LineHealthReader, type PurserHook, type PurserWriter } from "../crew/purser.js";
 import { omegaCli } from "../crew/registrar.js";
 import { createWrightSupervisor } from "../crew/wright.js";
 import { CheckpointStore } from "../durability/checkpoint.js";
@@ -45,6 +46,14 @@ export interface CrewSetup {
   probeBatch?: number;
   herald?: NightCrew["herald"];
   runners?: Partial<CrewRunners>;
+  /** Read-only SonarQube client for the end-of-night line health; without one every gate is "unknown". */
+  sonar?: LineHealthReader;
+  /** Posts the morning comment; without one the Purser only writes the file. */
+  comments?: Pick<GitHubAdapter, "postComment">;
+  /** The Purser's model; without one its deterministic sentences are used. */
+  purserWriter?: PurserWriter;
+  /** Replaces the whole end-of-night hook (tests). */
+  purser?: PurserHook;
 }
 
 export function createNightCrew(setup: CrewSetup): NightCrew {
@@ -76,6 +85,16 @@ export function createNightCrew(setup: CrewSetup): NightCrew {
       return { done: trace.paused !== true, advanced: true, trace };
     },
     herald: setup.herald ?? createHerald({ config, repo: repoRef, stateRoot }),
+    purser:
+      setup.purser ??
+      createPurser({
+        config,
+        repo: repoRef,
+        stateRoot,
+        ...(setup.sonar === undefined ? {} : { sonar: setup.sonar }),
+        ...(setup.comments === undefined ? {} : { github: setup.comments }),
+        ...(setup.purserWriter === undefined ? {} : { writer: setup.purserWriter }),
+      }),
     runCell: (cell, trace, ctx) =>
       backportCell(
         { cell, repo: setup.cellRepo, stateRoot, config, repoRef, trace },
@@ -121,13 +140,19 @@ export async function loadCrewSetup(env: NodeJS.ProcessEnv, stateRoot: string): 
   const cellRepo = await ensureClone(sourceRepo, cellClone);
   const config = await readCrewConfig(env, cellRepo);
   const journal = new Journal(stateRoot);
+  const github = new GitHubAdapter(createGitHubClient(token), journal);
+  const sonar = new SonarClient(env.SONAR_TOKEN === undefined ? {} : { token: env.SONAR_TOKEN });
   return {
     config,
     stateRoot,
     sourceRepo,
     cellRepo,
     repoRef,
-    github: new GitHubAdapter(createGitHubClient(token), journal),
+    github,
+    sonar,
+    comments: github,
+    // OMEGA_LIVE_MODEL (SPEC section 11) names the Purser's small model; the Pilot's classifier model otherwise.
+    purserWriter: createOmegaPurserWriter({ model: env.OMEGA_LIVE_MODEL?.trim() || config.pilot.classifierModel, env }),
     refresh: async () => {
       await ensureClone(sourceRepo, cellClone);
     },
@@ -135,7 +160,7 @@ export async function loadCrewSetup(env: NodeJS.ProcessEnv, stateRoot: string): 
     cellDeps: {
       checkpoints: new CheckpointStore(stateRoot),
       journal,
-      sonar: new SonarClient(env.SONAR_TOKEN === undefined ? {} : { token: env.SONAR_TOKEN }),
+      sonar,
       supervisor: createWrightSupervisor(stateRoot),
       tirion: resolveTirionCommand(env),
       omega: omegaCli(resolveOmegaCommand(env), env),

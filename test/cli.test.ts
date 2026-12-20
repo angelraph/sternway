@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { describe, expect, it, vi } from "vitest";
-import { USAGE, UsageError, createNightHandler, isEntryPoint, main, parseCommand, type NightCommandDeps } from "../src/cli.js";
+import { USAGE, UsageError, createNightHandler, createReportHandler, isEntryPoint, main, parseCommand, type NightCommandDeps } from "../src/cli.js";
 import type { runHarbormaster } from "../src/crew/harbormaster.js";
 import { parseJsonLines } from "../src/durability/fsutil.js";
 import type { NightLogLine } from "../src/types.js";
@@ -40,6 +40,10 @@ describe("parseCommand", () => {
     expect(parseCommand(argv)).toEqual({ kind: "help" });
   });
 
+  it("parses report --night YYYY-MM-DD", () => {
+    expect(parseCommand(["report", "--night", "2026-12-21"])).toEqual({ kind: "report", night: "2026-12-21" });
+  });
+
   it("parses once --pr N", () => {
     expect(parseCommand(["once", "--pr", "7343"])).toEqual({ kind: "once", pr: 7343 });
   });
@@ -61,6 +65,9 @@ describe("parseCommand", () => {
     [["once", "--pr"], "once:"],
     [["night", "--pr", "1"], "night:"],
     [["bench", "extra"], "bench:"],
+    [["report", "--night", "21-12-2026"], "--night must be a date YYYY-MM-DD"],
+    [["report", "--night", "2026-13-45"], "--night must be a date YYYY-MM-DD"],
+    [["report", "--pr", "1"], "report:"],
     [["deploy"], 'unknown command "deploy"'],
   ])("rejects %j", (argv, message) => {
     expect(() => parseCommand(argv)).toThrow(UsageError);
@@ -217,6 +224,35 @@ describe("createNightHandler", { timeout: 30_000 }, () => {
       const other = captureIo();
       await expect(createNightHandler({ ...deps, io: other })({ kind: "bench" })).resolves.toBe(1);
       expect(other.err).toHaveBeenCalledWith("sternway bench: not a night command: bench\n");
+    });
+  });
+
+  it("writes the morning report after the night ends, and rebuilds it with report", async () => {
+    await withHandler(async (dir, deps) => {
+      await expect(createNightHandler(deps)({ kind: "night", hours: 1 })).resolves.toBe(0);
+      const reportPath = join(dir, "runs", "2026-12-21", "morning-report.md");
+      const first = await readFile(reportPath, "utf8");
+      expect(first).toContain("# ⚓ Sternway: morning report, 2026-12-21");
+      expect(first).toContain("| 5.x | unknown (no SonarQube client configured) | 0 | 0 |");
+      const io = captureIo();
+      await expect(createReportHandler({ ...deps, io })({ kind: "report" })).resolves.toBe(0);
+      expect(io.out).toHaveBeenCalledWith(`morning report for 2026-12-21: ${reportPath}\n`);
+      expect(await readFile(reportPath, "utf8")).toBe(first);
+      const lines = parseJsonLines(await readFile(join(dir, "runs", "2026-12-21", "night.jsonl"), "utf8")) as NightLogLine[];
+      expect(lines.filter((line) => line.event === "line.health")).toHaveLength(2);
+      expect(lines.filter((line) => line.event === "purser.written")).toHaveLength(2);
+    });
+  });
+
+  it("refuses a report without a night or its run log", async () => {
+    await withHandler(async (_dir, deps) => {
+      const io = captureIo();
+      await expect(createReportHandler({ ...deps, io })({ kind: "report" })).resolves.toBe(1);
+      expect(io.err.mock.calls[0]?.[0]).toMatch(/^sternway report: no night to report/);
+      await expect(createReportHandler({ ...deps, io })({ kind: "report", night: "2026-12-01" })).resolves.toBe(1);
+      expect(io.err.mock.calls[1]?.[0]).toMatch(/^sternway report: no run log for the night 2026-12-01/);
+      await expect(createReportHandler({ ...deps, io })({ kind: "bench" })).resolves.toBe(1);
+      expect(io.err.mock.calls[2]?.[0]).toBe("sternway report: not a report command: bench\n");
     });
   });
 
