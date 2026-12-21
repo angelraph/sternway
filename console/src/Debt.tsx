@@ -1,7 +1,9 @@
 import { useId, useState } from "react";
 import type { ConsoleData } from "../../scripts/console-data.js";
-import { clock, repository, type State } from "./report.js";
+import { clock } from "./evidence.js";
+import { repository, type State } from "./report.js";
 import { Status } from "./shared.js";
+import type { PageProps } from "./routes.js";
 import s from "./screens.module.css";
 
 type Audit = NonNullable<ConsoleData["audit"]>;
@@ -61,6 +63,8 @@ function Matrix({ audit, filter }: { audit: Audit; filter: Filter }) {
     </tr>)}</tbody>
   </table></div>;
 }
+
+export const DebtPage = ({ data }: PageProps) => data && <Debt audit={data.audit} />;
 
 export function Debt({ audit }: { audit: ConsoleData["audit"] }) {
   const [filter, choose] = useState<Filter>("all");

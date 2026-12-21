@@ -2,6 +2,7 @@
   "ci": {
     "collect": {
       "staticDistDir": "./console/dist",
+      "url": ["http://localhost/index.html", "http://localhost/index.html#/morning"],
       "numberOfRuns": 1
     },
     "assert": {

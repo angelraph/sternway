@@ -86,7 +86,11 @@ describe("Fix", () => {
     vi.stubGlobal("navigator", { clipboard: { writeText } });
     render(<Fix run={run} fix={7343} />);
     expect(screen.getByText("A stream can write after the HTTP/2 connection closes.")).toBeTruthy();
-    expect(screen.getByText(/"schema_version": "1.6.0"/).closest("pre")?.tabIndex).toBe(0);
+    // A scrollable region with a name, not a bare focus stop on a non-interactive element (Sonar S6845).
+    const json = screen.getByRole("region", { name: "OSV advisory JSON" });
+    expect(json.tagName).toBe("PRE");
+    expect(json.hasAttribute("tabindex")).toBe(false);
+    expect(within(json).getByText(/"schema_version": "1.6.0"/)).toBeTruthy();
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Copy JSON" })));
     expect(JSON.parse(writeText.mock.lastCall?.[0] ?? "")).toMatchObject({ id: "STERNWAY-patient-7343" });
     expect(screen.getByRole("status").textContent).toBe("✓ Copied");

@@ -1,5 +1,7 @@
-import { globSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
-import { basename, dirname, join } from "node:path";
+import { execFileSync } from "node:child_process";
+import { existsSync, globSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
+import { gzipSync } from "node:zlib";
+import { basename, delimiter, dirname, isAbsolute, join, relative as relativePath } from "node:path";
 import { z } from "zod";
 
 const text = z.string().min(1);
@@ -226,10 +228,178 @@ export function buildData(root: string, fixtures = false) {
 }
 
 export type ConsoleData = ReturnType<typeof buildData>;
+
+// The site pages that never drift from the repository: the trust rules, the build log and the latest verify result.
+
+/** Splits a Markdown table cell into `file`: rest parts. Plain string work, no backtracking regex. */
+function places(cell: string) {
+  return cell.split("; ").map(part => {
+    const text = part.trim();
+    if (!text.startsWith("`")) return { file: "", detail: text };
+    const end = text.indexOf("`", 1);
+    const rest = text.slice(end + 1).trim();
+    return { file: text.slice(1, end), detail: rest.startsWith(":") ? rest.slice(1).trim() : rest };
+  });
+}
+
+export function readTrust(root: string) {
+  let text: string;
+  try {
+    text = readFileSync(join(root, "docs/TRUST.md"), "utf8");
+  } catch {
+    return [];
+  }
+  const rows = text.split(/\r?\n/).filter(line => line.startsWith("| ") && !line.startsWith("| Rule "));
+  return rows.map(line => line.slice(2, line.lastIndexOf(" |")).split(" | ")).filter(cells => cells.length === 3)
+    .map(([rule = "", code = "", test = ""]) => ({ rule, code: places(code), tests: places(test) }));
+}
+
+/** git's absolute path from the absolute PATH entries, so it is never started by its bare name (Sonar S4036). */
+function gitPath() {
+  const name = process.platform === "win32" ? "git.exe" : "git";
+  return (process.env.PATH ?? "").split(delimiter).filter(dir => isAbsolute(dir))
+    .map(dir => join(dir, name)).find(file => existsSync(file));
+}
+
+function commits(root: string) {
+  const git = gitPath();
+  if (!git) return [];
+  try {
+    const log = execFileSync(git, ["log", "--format=%h%x09%ad%x09%s", "--date=short"], { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+    return log.split("\n").filter(Boolean).map(line => {
+      const [sha = "", date = "", ...subject] = line.split("\t");
+      return { sha, date, subject: subject.join("\t") };
+    });
+  } catch {
+    return [];
+  }
+}
+
+/** "feat(x): the night loop (Tirion P9)" becomes "The night loop." */
+function sentence(subject: string) {
+  const colon = subject.indexOf(": ");
+  let text = colon < 0 ? subject : subject.slice(colon + 2);
+  const tag = text.lastIndexOf(" (Tirion ");
+  if (tag > 0) text = text.slice(0, tag);
+  text = text.charAt(0).toUpperCase() + text.slice(1);
+  return text.endsWith(".") ? text : text + ".";
+}
+
+/** The prompt's own title ("# P14: Night Console, screens") or its first sentence. */
+function promptSentence(file: string) {
+  const lines = readFileSync(file, "utf8").split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+  const title = lines.find(line => line.startsWith("# "));
+  if (title) return sentence(title.slice(2));
+  const first = lines[0] ?? "";
+  const stop = first.indexOf(". ");
+  return stop < 0 ? first : first.slice(0, stop + 1);
+}
+
+function promptOrder(id: string) {
+  const digits = id.slice(1).split("").filter(char => char >= "0" && char <= "9").join("");
+  return { number: Number(digits), suffix: id.slice(1 + digits.length) };
+}
+
+/** One entry per build prompt (P1, P2, P2b, ...), each with the commits whose subject names it. */
+export function readChangelog(root: string) {
+  const history = commits(root);
+  const files = globSync("prompts/P*.md", { cwd: root }).map(name => name.replaceAll("\\", "/"));
+  const ids = new Map<string, string[]>();
+  for (const file of files) {
+    const id = basename(file).split("-", 1)[0] ?? "";
+    ids.set(id, [...(ids.get(id) ?? []), file].sort((a, b) => a.localeCompare(b)));
+  }
+  return [...ids].map(([id, prompts]) => {
+    const tagged = history.filter(commit => commit.subject.includes(`Tirion ${id})`) || commit.subject.includes(`Tirion ${id},`));
+    const first = tagged.at(-1);
+    return { id, prompts, date: first?.date ?? null, commit: first?.sha ?? null,
+      commits: tagged.map(commit => commit.sha).reverse(),
+      summary: first ? sentence(first.subject) : promptSentence(join(root, prompts[0] ?? "")) };
+  }).sort((a, b) => {
+    const left = promptOrder(a.id);
+    const right = promptOrder(b.id);
+    return right.number - left.number || right.suffix.localeCompare(left.suffix);
+  });
+}
+
+interface Verified {
+  ok: boolean;
+  night?: string;
+  checks: { id: string; title: string; required: boolean; status: "pass" | "fail" | "info"; detail: string; problems: string[] }[];
+}
+/** `sternway verify` (src/verify/verify.ts). The build loads it through Vite; tests pass it in directly. */
+export type Verifier = (dir: string) => Promise<Verified>;
+
+/** The newest committed night under runs/ (never the fixtures), as the verify command would pick it. */
+export function latestNight(root: string) {
+  return globSync("runs/*/night.jsonl", { cwd: root }).map(file => basename(dirname(file)))
+    .filter(name => z.iso.date().safeParse(name).success).sort((a, b) => b.localeCompare(a))[0];
+}
+
+export async function verifyLatest(root: string, verify: Verifier) {
+  const night = latestNight(root);
+  if (!night) return null;
+  // A relative folder, so no local absolute path reaches the published page.
+  const report = await verify(relativePath(process.cwd(), join(root, "runs", night)) || ".");
+  return { night, ok: report.ok, checks: report.checks.map(({ id, title, required, status, detail, problems }) =>
+    ({ id, title, required, status, detail, problems: problems.length })) };
+}
+
+export function readSite(root: string, verify: Awaited<ReturnType<typeof verifyLatest>> = null) {
+  return { trust: readTrust(root), changelog: readChangelog(root), verify };
+}
+export type Site = ReturnType<typeof readSite>;
+
+export function writeSite(root: string, site: Site) {
+  const out = join(root, "console/public/data");
+  mkdirSync(out, { recursive: true });
+  writeFileSync(join(out, "site.json"), JSON.stringify(site) + "\n");
+}
+
+interface Chunk { type: "chunk" | "asset"; fileName: string; isEntry?: boolean; imports?: string[]; facadeModuleId?: string | null }
+
+/** The gzipped size of every script, and the landing page's first load: the entry, its imports and the landing chunk. */
+export function chunkSizes(dist: string, bundle: Chunk[]) {
+  const chunks = bundle.filter(item => item.type === "chunk");
+  const size = (name: string) => gzipSync(readFileSync(join(dist, name))).length;
+  const sizes = new Map(chunks.map(item => [item.fileName, size(item.fileName)]));
+  const first = new Set<string>();
+  const visit = (name: string) => {
+    if (first.has(name)) return;
+    first.add(name);
+    for (const next of chunks.find(item => item.fileName === name)?.imports ?? []) visit(next);
+  };
+  for (const item of chunks) {
+    if (item.isEntry || item.facadeModuleId?.endsWith("Landing.tsx")) visit(item.fileName);
+  }
+  const landing = [...first].reduce((sum, name) => sum + (sizes.get(name) ?? 0), 0);
+  return { chunks: [...sizes].sort((a, b) => b[1] - a[1]), landing };
+}
+
+export const LANDING_BUDGET = 70 * 1024;
+
 if (import.meta.main) {
-  buildData(process.cwd(), process.argv.includes("--fixtures"));
+  const root = process.cwd();
+  buildData(root, process.argv.includes("--fixtures"));
+  let verified = null;
+  if (latestNight(root)) {
+    const { runnerImport } = await import("vite");
+    const { module } = await runnerImport<{ verifyNight: Verifier }>(join(import.meta.dirname, "../src/verify/verify.ts"));
+    verified = await verifyLatest(root, dir => module.verifyNight(dir));
+  }
+  writeSite(root, readSite(root, verified));
   if (process.argv.includes("--build")) {
     const { build } = await import("vite");
-    await build({ root: "console", base: "./" });
+    const result = await build({ configFile: join(import.meta.dirname, "../console/vite.config.ts") });
+    const output = (Array.isArray(result) ? result : [result]).flatMap(item => "output" in item ? item.output : []);
+    const { chunks, landing } = chunkSizes(join(root, "console/dist"), output);
+    const kb = (bytes: number) => `${(bytes / 1024).toFixed(1)} kB`;
+    console.log("\nGzipped JavaScript per chunk:");
+    for (const [name, bytes] of chunks) console.log(`  ${kb(bytes).padStart(9)}  ${name}`);
+    console.log(`Landing page first load: ${kb(landing)} gzipped (budget ${kb(LANDING_BUDGET)})`);
+    if (landing > LANDING_BUDGET) {
+      console.error("The landing page's first load is over budget.");
+      process.exitCode = 1;
+    }
   }
 }

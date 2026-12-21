@@ -1,5 +1,6 @@
 import { useId, useState } from "react";
 import type { ConsoleData } from "../../scripts/console-data.js";
+import type { PageProps } from "./routes.js";
 import s from "./screens.module.css";
 
 type Run = ConsoleData["bench"][number];
@@ -95,6 +96,8 @@ function CaseTable({ run }: { run: Run }) {
     </>}
   </section>;
 }
+
+export const BenchPage = ({ data }: PageProps) => data && <Bench bench={data.bench} />;
 
 export function Bench({ bench }: { bench: ConsoleData["bench"] }) {
   return <>

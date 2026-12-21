@@ -1,15 +1,12 @@
-import { useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { animate } from "motion/mini";
+import { query, useReduced } from "./media.js";
 import type { Entry, State } from "./report.js";
 import s from "./screens.module.css";
 
-const preference = () => window.matchMedia?.("(prefers-reduced-motion: reduce)");
-function subscribe(change: () => void) {
-  const media = preference();
-  media?.addEventListener?.("change", change);
-  return () => media?.removeEventListener?.("change", change);
-}
-export const useReduced = () => useSyncExternalStore(subscribe, () => preference()?.matches ?? true);
+export { useReduced } from "./media.js";
+/** True below 768px: the exposure matrix becomes one card per fix. The layouts switch in CSS. */
+export const useNarrow = query("(max-width: 767px)", false);
 
 const labels = {
   affected: ["■", "Affected"], backported: ["◧", "Backported"], not_affected: ["□", "Unaffected"],

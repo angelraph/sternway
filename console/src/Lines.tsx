@@ -1,6 +1,8 @@
 import type { ConsoleData, Run } from "../../scripts/console-data.js";
-import { cells, conditions } from "./report.js";
+import { conditions } from "./evidence.js";
+import { cells } from "./report.js";
 import { Gate, Hint } from "./shared.js";
+import type { PageProps } from "./routes.js";
 import s from "./screens.module.css";
 
 function Sparkline({ values }: { values: number[] }) {
@@ -22,6 +24,9 @@ function snapshot(run: Run) {
     return { line, gate, behind, drafts, date: run.date };
   });
 }
+
+export const LinesPage = ({ data, runs, search }: PageProps) =>
+  data && <Lines data={data} runs={runs} selected={search.get("line")} />;
 
 export function Lines({ data, runs, selected }: { data: ConsoleData; runs: Run[]; selected: string | null }) {
   const snapshots = runs.flatMap(snapshot);

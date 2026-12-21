@@ -40,12 +40,12 @@
 .controls input { flex: 1; min-width: 0; height: 28px; accent-color: var(--signal); cursor: pointer; }
 .notice { border-top: 1px solid var(--line); padding: var(--sm) 0; overflow-wrap: anywhere; }
 .log { border: 1px solid var(--line); background: var(--ink-1); border-radius: 6px; }
-.log [role='log'] { height: 420px; overflow: auto; font: var(--cell)/20px var(--mono); overflow-wrap: anywhere; }
+.log [role='region'] { height: 420px; overflow: auto; font: var(--cell)/20px var(--mono); overflow-wrap: anywhere; }
 .log [role='log'] > div { padding: var(--sm) var(--md); border-top: 1px solid var(--line); }
 .log [role='log'] > div:last-child { background: var(--ink-2); }
 @media (max-width: 1050px) {
   .layout { grid-template-columns: minmax(0, 1fr); }
-  .log [role='log'] { height: 240px; }
+  .log [role='region'] { height: 240px; }
 }
 @media (max-width: 760px) {
   .axis code:not(:first-child, :last-child), .controls kbd { display: none; }

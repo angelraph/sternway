@@ -1,0 +1,28 @@
+/* The landing page's styles, and the figure strip it shares with the morning report. Small on purpose: the landing
+   page ships this map in the first chunk. */
+.figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); margin: 0 0 var(--xl); border: 1px solid var(--border); border-radius: 6px; background: var(--bg-2); }
+.figures > div { padding: var(--md) var(--lg); }
+.figures > div + div { border-left: 1px solid var(--border); }
+.figures dt { color: var(--text-2); font-size: var(--cell); }
+.figures dd { margin: 0; }
+.figures dd code { font-size: 20px; line-height: 28px; color: var(--text-1); }
+.figures dd p { border: none; padding: 0; margin: var(--xs) 0 0; font-size: var(--cell); }
+/* Space for the part below the fold while its chunk loads, so nothing shifts. */
+.more { min-height: 560px; }
+.note { margin: 0 0 var(--md); padding: 0; border: none; color: var(--text-2); }
+.steps { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--lg); counter-reset: step; }
+.steps li { padding-top: var(--md); border-top: 1px solid var(--border); color: var(--text-2); counter-increment: step; }
+.steps li::before { content: counter(step) '  '; font-family: var(--mono); color: var(--signal); }
+.steps b { font-weight: 500; color: var(--text-1); }
+.crew { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; align-items: center; gap: var(--sm); }
+.crew li { display: flex; align-items: center; gap: var(--sm); color: var(--text-1); }
+.crew li > b { font-weight: 400; padding: var(--xs) var(--sm); border: 1px solid var(--border); border-radius: 4px; background: var(--bg-2); }
+.crew li > i { font-style: normal; color: var(--text-2); }
+.crew li[data-tirion] > b { border-color: var(--signal); }
+
+@media (max-width: 767px) {
+  .figures { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .figures > div + div { border-left: none; }
+  .figures > div:nth-child(2n) { border-left: 1px solid var(--border); }
+  .figures > div:nth-child(n + 3) { border-top: 1px solid var(--border); }
+}

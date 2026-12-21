@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Run } from "../../scripts/console-data.js";
 import { Morning } from "./Morning.js";
-import { reducedMotion, sample } from "./sample.js";
+import { reducedMotion, sample, screenMedia } from "./sample.js";
 
 const motion = vi.hoisted(() => {
   const cancel = vi.fn();
@@ -25,7 +25,8 @@ const night = (events: Entry[], fixes: number[] = [], lines: string[] = []): Run
 
 beforeEach(() => {
   media = reducedMotion(true);
-  vi.stubGlobal("matchMedia", () => media);
+  // A wide screen: the motion query answers with `media`, the width query never matches.
+  vi.stubGlobal("matchMedia", screenMedia(media));
   HTMLElement.prototype.animate = vi.fn();
 });
 afterEach(() => {

@@ -13,7 +13,7 @@ const value = (label: string) => figures().getByText(label).nextElementSibling?.
 afterEach(cleanup);
 
 describe("Landing", () => {
-  it("states the promise, then figures from the latest night, the three steps and the crew in order", () => {
+  it("states the promise, then figures from the latest night, the three steps and the crew in order", async () => {
     render(<Landing data={data} runs={runs} />);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
       "When a fix lands, Sternway proves which release lines still ship the bug, then backports it overnight, gated by SonarQube.");
@@ -21,7 +21,8 @@ describe("Landing", () => {
     expect(value("Fixes checked")).toBe(String(data.nights[0]?.fixes.length));
     expect(value("Lines affected")).toMatch(/^\d+$/);
     expect(value("Lines backported")).toMatch(/^\d+$/);
-    const steps = within(screen.getByRole("heading", { name: "How a night works" }).nextElementSibling as HTMLElement);
+    // Below the fold is its own chunk, so it arrives after the figures.
+    const steps = within((await screen.findByRole("heading", { name: "How a night works" })).nextElementSibling as HTMLElement);
     expect(steps.getAllByRole("listitem").map(item => item.querySelector("b")?.textContent)).toEqual(["Prove.", "Port.", "Report."]);
     const crew = screen.getByRole("list", { name: /The crew/ });
     expect(within(crew).getAllByRole("listitem").map(item => item.querySelector("b")?.textContent)).toEqual([
@@ -42,8 +43,9 @@ describe("Landing", () => {
     expect(value("Bench agreement")).toBe("Not recorded yet");
   });
 
-  it("never invents a number when no night has been recorded", () => {
+  it("never invents a number when no night has been recorded", async () => {
     render(<Landing data={empty} runs={[]} />);
+    await screen.findByRole("heading", { name: "How a night works" });
     for (const label of ["Latest night", "Fixes checked", "Lines affected", "Lines backported", "Bench agreement"]) {
       expect(value(label)).toBe("Not recorded yet");
     }

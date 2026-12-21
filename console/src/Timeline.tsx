@@ -126,10 +126,13 @@ const Log = memo(function Log({ night, count }: { night: Night; count: number })
   }, [count]);
   return <div className={s.log}>
     <h2>Run log · <code>{count} / {night.rows.length}</code></h2>
-    <div ref={log} role="log" tabIndex={0} aria-label="Run log" aria-relevant="additions">
-      {night.rows.slice(0, count).map(row => <div key={row.index}>
-        <time dateTime={row.ts}>{night.clock(row.at)}</time> {describe(row)}
-      </div>)}
+    {/* A scrollable region, so it is a labelled landmark rather than a focus stop (Sonar S6845). */}
+    <div ref={log} role="region" aria-label="Run log">
+      <div role="log" aria-label="Run log entries" aria-relevant="additions">
+        {night.rows.slice(0, count).map(row => <div key={row.index}>
+          <time dateTime={row.ts}>{night.clock(row.at)}</time> {describe(row)}
+        </div>)}
+      </div>
     </div>
   </div>;
 });

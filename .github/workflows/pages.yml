@@ -3,7 +3,7 @@ name: Night Console
 on:
   push:
     branches: [main]
-    paths: ['runs/**', 'bench/**', 'tracebench/**', 'console/**']
+    paths: ['runs/**', 'bench/**', 'tracebench/**', 'console/**', 'docs/TRUST.md', 'prompts/**', 'src/cli-help.ts', 'scripts/console-data.ts']
 
 permissions: {}
 concurrency:
@@ -19,6 +19,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # The changelog page is built from the full git log.
+          fetch-depth: 0
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
@@ -36,12 +38,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # The changelog page is built from the full git log.
+          fetch-depth: 0
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
       - run: npm ci --ignore-scripts
       - run: npm run console:build
-      # Every category must score at least 0.95 on the built console (console/lighthouserc.json).
+      # Every category must score at least 0.95 on the landing page and the Morning page (console/lighthouserc.json).
       - uses: treosh/lighthouse-ci-action@f7fbad214a576787230bb9581f4137bc3cbef008 # v13
         with:
           configPath: ./console/lighthouserc.json

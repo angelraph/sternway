@@ -1,7 +1,10 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { animate } from "motion/mini";
-import type { Run } from "../../scripts/console-data.js";
-import { cells, conditions, duration, evidence, type Cell, type Entry } from "./report.js";
+import type { ConsoleData, Run } from "../../scripts/console-data.js";
+import { nightLink, NotFound } from "./NotFound.js";
+import type { PageProps } from "./routes.js";
+import { conditions, duration, evidence } from "./evidence.js";
+import { cells, type Cell, type Entry } from "./report.js";
 import { Gate, Status, useReduced } from "./shared.js";
 import s from "./screens.module.css";
 
@@ -95,7 +98,7 @@ function Advisory({ record }: { record: Run["advisories"][number]["record"] }) {
   }
   return <><div className={s.action}>{record.summary}<span role="status">{message}</span>
     <button className={s.button} onClick={() => void copy()}>Copy JSON</button></div>
-    <pre tabIndex={0}><code>{json}</code></pre></>;
+    <pre role="region" aria-label="OSV advisory JSON"><code>{json}</code></pre></>;
 }
 
 export function Fix({ run, fix }: { run: Run; fix: number }) {
@@ -108,5 +111,20 @@ export function Fix({ run, fix }: { run: Run; fix: number }) {
       {["Line", "Exposure / conflict", "Tirion", "Proof", "SonarQube", "Draft"].map(name => <th key={name} scope="col">{name}</th>)}
     </tr></thead><tbody>{list.map(item => <LineProof key={item.id} item={item} />)}</tbody></table></div> : <p>No line evidence recorded.</p>}
     <h2>OSV advisory</h2>{record ? <Advisory record={record} /> : <p>No advisory published.</p>}
+  </>;
+}
+
+export const FixRoute = ({ data, runs, path }: PageProps) =>
+  data && <FixPage data={data} runs={runs} fix={Number(path.slice("#/fix/".length))} />;
+
+/** `#/fix/<pr>`: one fix across every line, and the nights that recorded it. */
+export function FixPage({ data, runs, fix }: { data: ConsoleData; runs: Run[]; fix: number }) {
+  if (!data.fixes.includes(fix)) return <NotFound />;
+  const run = runs.find(item => item.fixes.includes(fix));
+  return <>
+    <h1>Fix <code>#{fix}</code></h1>
+    {run && <Fix run={run} fix={fix} />}
+    <h2>Recorded on</h2>
+    {data.nights.filter(night => night.fixes.includes(fix)).map(night => nightLink(night.date))}
   </>;
 }

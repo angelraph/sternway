@@ -1,9 +1,11 @@
 import { useLayoutEffect, useRef } from "react";
 import { animate } from "motion";
 import type { Run } from "../../scripts/console-data.js";
-import { cells, clock, duration, evidence, type Cell, type Entry } from "./report.js";
-import { Hint, Status, useReduced } from "./shared.js";
+import { clock, duration, evidence } from "./evidence.js";
+import { cells, type Cell, type Entry } from "./report.js";
+import { Hint, Status, useNarrow, useReduced } from "./shared.js";
 import s from "./screens.module.css";
+import summary from "./summary.module.css";
 
 function Figure({ value, label }: { value: number; label: string }) {
   const ref = useRef<HTMLElement>(null);
@@ -36,6 +38,17 @@ function MatrixCell({ item, order, size }: { item: Cell; order: number; size: nu
 
 function Matrix({ run, list }: { run: Run; list: Cell[] }) {
   const byId = new Map(list.map((item, order) => [item.id, { item, order }]));
+  const narrow = useNarrow();
+  // Below 768px each fix is a card with one chip per line, so nothing scrolls sideways.
+  if (narrow) return <ul className={s.cards} aria-label="Exposure matrix">
+    {run.fixes.map(fix => <li key={fix}>
+      <a href={`#/fix/${fix}`}><code>#{fix}</code> →</a>
+      <ul aria-label={`Lines for #${fix}`}>{run.lines.map(line => {
+        const found = byId.get(`sw-${fix}-${line}`);
+        return <li key={line}><code>{line}</code>{found ? <MatrixCell {...found} size={list.length} /> : "Not scanned"}</li>;
+      })}</ul>
+    </li>)}
+  </ul>;
   return <div className={s.scroll}><table aria-label="Exposure matrix">
     <thead><tr><th scope="col">Fix</th>{run.lines.map(line => <th key={line} scope="col"><code>{line}</code></th>)}</tr></thead>
     <tbody>{run.fixes.map(fix => <tr key={fix}><th scope="row"><a href={`#/fix/${fix}`}><code>#{fix}</code> →</a></th>
@@ -76,7 +89,7 @@ export function Morning({ run }: { run: Run }) {
   const list = cells(run);
   const errors = run.events.filter(incident);
   return <><Headline run={run} />
-    <dl className={s.figures}>
+    <dl className={summary.figures}>
       <Figure label="Fixes checked" value={run.fixes.length} />
       <Figure label="Lines affected" value={new Set(list.filter(item => item.affected).map(item => item.line)).size} />
       <Figure label="Draft PRs" value={list.filter(item => item.draft && item.draft.draft !== false).length} />

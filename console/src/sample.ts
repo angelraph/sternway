@@ -19,3 +19,8 @@ export function sample() {
 export function reducedMotion(matches: boolean) {
   return Object.assign(new EventTarget(), { matches });
 }
+
+/** A matchMedia stub that answers the motion query with `motion` and the width query with `narrow`. */
+export function screenMedia(motion: ReturnType<typeof reducedMotion>, narrow = reducedMotion(false)) {
+  return (query: string) => (query.includes("max-width") ? narrow : motion);
+}

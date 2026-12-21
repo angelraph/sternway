@@ -4,9 +4,10 @@ import { userEvent } from "@testing-library/user-event";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { ConsoleData } from "../../scripts/console-data.js";
 import { App } from "./App.js";
-import { reducedMotion, sample } from "./sample.js";
+import { reducedMotion, sample, screenMedia } from "./sample.js";
 
 const motion = vi.hoisted(() => ({ animate: vi.fn<(...args: unknown[]) => { cancel: () => void }>(() => ({ cancel: () => undefined })) }));
+// The screens still animate their own figures with motion; the page transition does not.
 vi.mock("motion/mini", () => ({ animate: motion.animate }));
 
 const today = "2026-12-21";
@@ -23,7 +24,10 @@ const data: ConsoleData = {
 const empty: ConsoleData = { nights: [], fixes: [], lines: [], bench: [], audit: null, meta: { sample: false } };
 const heading = (name: string) => screen.findByRole("heading", { name });
 
-beforeAll(() => {
+beforeAll(async () => {
+  // Warm the lazy chunks once, as the console's own preloading does, so the first visit is not a cold transform.
+  await Promise.all([import("./ConsoleFrame.js"), import("./menus.js"), import("./Night.js"), import("./Fix.js"),
+    import("./Lines.js"), import("./Debt.js"), import("./Bench.js"), import("./NotFound.js"), import("./Footer.js")]);
   HTMLElement.prototype.scrollIntoView = vi.fn();
   HTMLDialogElement.prototype.showModal = function () { this.open = true; };
   HTMLDialogElement.prototype.close = function () { this.open = false; };
@@ -120,28 +124,35 @@ describe("Night console", () => {
 
 describe("Night console routes", () => {
   const fixtures = sample();
-  const nav = () => within(screen.getByRole("navigation", { name: "Console" }));
+  // The public pages have a top navigation; the console pages keep the sidebar, which loads with its own chunk.
+  const site = () => within(screen.getByRole("navigation", { name: "Site" }));
+  const nav = async () => within(await screen.findByRole("navigation", { name: "Console" }));
 
   it("opens on the landing page, and moves the morning report to #/morning", async () => {
     render(<App data={fixtures.data} runs={fixtures.runs} />);
     expect((await screen.findByRole("heading", { level: 1 })).textContent).toMatch(/^When a fix lands, Sternway proves/);
-    expect(nav().getByRole("link", { name: "Overview" }).getAttribute("aria-current")).toBe("page");
+    expect(site().getAllByRole("link").map(link => link.textContent)).toEqual(["How it works", "Trust", "Verify", "Docs", "FAQ", "Changelog"]);
+    expect(screen.queryByRole("navigation", { name: "Console" })).toBeNull();
     const user = userEvent.setup();
-    await user.click(nav().getByRole("link", { name: "Morning" }));
+    await user.click(screen.getByRole("link", { name: "Open console" }));
     expect((await screen.findByRole("heading", { level: 1 })).textContent).toMatch(/^Night of 21 Dec/);
     expect(screen.getByRole("table", { name: "Exposure matrix" })).toBeTruthy();
-    expect(nav().getByRole("link", { name: "Morning" }).getAttribute("aria-current")).toBe("page");
+    expect((await nav()).getByRole("link", { name: "Morning" }).getAttribute("aria-current")).toBe("page");
+    expect(screen.queryByRole("navigation", { name: "Site" })).toBeNull();
   });
 
   it("reaches the backport debt screen from the sidebar and from the command menu", async () => {
     const user = userEvent.setup();
+    history.replaceState(null, "", "#/morning");
     render(<App data={fixtures.data} runs={fixtures.runs} />);
-    await user.click(nav().getByRole("link", { name: "Backport debt" }));
+    await user.click((await nav()).getByRole("link", { name: "Backport debt" }));
     await heading("Backport debt");
     expect(location.hash).toBe("#/debt");
     expect(screen.getByRole("table", { name: "Backport debt by fix and line" })).toBeTruthy();
-    await user.click(nav().getByRole("link", { name: "Overview" }));
-    await user.keyboard("{Control>}k{/Control}debt{Enter}");
+    await user.click(screen.getByRole("link", { name: "Sternway" }));
+    await screen.findByRole("navigation", { name: "Site" });
+    await user.keyboard("{Control>}k{/Control}");
+    await user.type(await screen.findByRole("combobox"), "debt{Enter}");
     await heading("Backport debt");
     history.replaceState(null, "", "/");
     cleanup();
@@ -153,8 +164,12 @@ describe("Night console routes", () => {
   it("shows the sample data banner on every screen built from fixtures, and never on real data", async () => {
     const user = userEvent.setup();
     render(<App data={fixtures.data} runs={fixtures.runs} />);
-    for (const name of ["Overview", "Morning", "Lines", "Backport debt", "Bench"]) {
-      await user.click(nav().getByRole("link", { name }));
+    await heading("When a fix lands, Sternway proves which release lines still ship the bug, then backports it overnight, gated by SonarQube.");
+    expect(screen.getByRole("note").textContent).toContain("Sample data, not a real night.");
+    await user.click(screen.getByRole("link", { name: "Open console" }));
+    for (const name of ["Morning", "Nights", "Lines", "Backport debt", "Bench", "Advisories"]) {
+      await user.click((await nav()).getByRole("link", { name }));
+      await screen.findByRole("heading", { level: 1 });
       expect(screen.getByRole("note").textContent).toContain("Sample data, not a real night.");
     }
     cleanup();
@@ -162,16 +177,17 @@ describe("Night console routes", () => {
     expect(screen.queryByRole("note")).toBeNull();
   });
 
-  it("cross-fades pages in 160ms and rises 4px, and not at all under reduced motion", async () => {
-    const animate = motion.animate;
-    animate.mockClear();
+  it("fades pages in over 180ms with a 6px rise, ease out, and not at all under reduced motion", async () => {
     const media = reducedMotion(false);
-    vi.stubGlobal("matchMedia", () => media);
-    HTMLElement.prototype.animate = vi.fn();
+    vi.stubGlobal("matchMedia", screenMedia(media));
+    // The shell uses the Web Animations API directly, so the first chunk carries no animation library.
+    const animate = vi.fn<(...args: unknown[]) => undefined>();
+    HTMLElement.prototype.animate = animate as unknown as HTMLElement["animate"];
     try {
       const { unmount } = render(<App data={empty} />);
-      expect(animate).toHaveBeenCalledWith(screen.getByRole("main"),
-        { opacity: [0, 1], transform: ["translateY(4px)", "translateY(0)"] }, { duration: 0.16, ease: [0.2, 0, 0, 1] });
+      expect(animate).toHaveBeenCalledWith({ opacity: [0, 1], transform: ["translateY(6px)", "translateY(0)"] },
+        { duration: 180, easing: "cubic-bezier(0, 0, 0.2, 1)" });
+      expect(animate.mock.contexts[0]).toBe(screen.getByRole("main"));
       unmount();
       animate.mockClear();
       media.matches = true;

@@ -20,5 +20,5 @@
     "rootDir": ".",
     "noEmit": true
   },
-  "include": ["src", "test", "console/src", "scripts", "vitest.config.ts"]
+  "include": ["src", "test", "console/src", "scripts", "vitest.config.ts", "console/vite.config.ts"]
 }
