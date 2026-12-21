@@ -328,7 +328,7 @@ describe("facts edge cases", DISK_SUITE, () => {
       { ...facts, matrix, origins: [{ pr: 9, title: "fix: a", origin: { sha: "0123456789abcdef" }, probes: 3, ranges: "5.x unknown", osvPath: "runs/x/9.osv.json" }] },
       GOOD,
     );
-    expect(markdown).toContain("| [#9](https://github.com/acme/patient/pull/9) fix: something | – | – |");
+    expect(markdown).toContain("| [#9](https://github.com/acme/patient/pull/9) fix: something | not scanned | not scanned |");
     expect(markdown).toContain("- **#9** fix: a: introduced by commit `0123456` before any release (3 bisect probes). Affected: 5.x unknown. [OSV record](runs/x/9.osv.json)");
   });
 

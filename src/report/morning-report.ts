@@ -36,7 +36,7 @@ function originsSection(facts: ReportFacts): string[] {
 function matrixRow(row: MatrixRow, lines: readonly string[]): string {
   const cells = lines.map((line) => {
     const cell = row.cells[line];
-    return cell === undefined ? "–" : `${cell.symbol} [${cell.link.text}](${cell.link.url})`;
+    return cell === undefined ? "not scanned" : `${cell.symbol} [${cell.link.text}](${cell.link.url})`;
   });
   return `| [#${row.pr}](${row.prUrl}) ${escapeCell(row.title)} | ${cells.join(" | ")} |`;
 }

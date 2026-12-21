@@ -133,8 +133,6 @@ export function buildPrBody(input: PrBodyInput): string {
     "",
     ...originSection(cell, input.trace),
     ...advisorySection(input.advisory),
-    "---",
-    "",
     POLICY_NOTE,
     "",
   ].join("\n");
