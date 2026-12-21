@@ -14,4 +14,4 @@ Tests (vitest), with fake test commands (node --test fixtures in a temp git repo
 
 Finish by running npm.cmd run lint, npm.cmd run typecheck and npm.cmd test on Windows (git tests outside the sandbox). If your sandbox refuses WSL, say so; I run the Linux suite. Run long commands in the foreground with enough timeout. Create no helper files in the repo outside what you ship. Do not commit; I review and commit.
 
-Plan first, then build. Keep SonarQube checks passing — including in test fixtures: no binaries resolved through PATH by bare name (S4036), no .sort() without a compare function (S2871), no regexes with ambiguous repetition (S5852), no duplicated blocks. ≥80% coverage on new code. Never install anything from the `@omega` scope; only `@future-agi/*` Omega packages.
+Plan first, then build. Keep SonarQube checks passing, including in test fixtures: no binaries resolved through PATH by bare name (S4036), no .sort() without a compare function (S2871), no regexes with ambiguous repetition (S5852), no duplicated blocks. ≥80% coverage on new code. Never install anything from the `@omega` scope; only `@future-agi/*` Omega packages.

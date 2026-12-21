@@ -15,7 +15,7 @@ Tick these off as you go. Each section maps to a scoring row, so you can see wha
 - [ ] Vortex connected during the build (visible in the recording).
 - [ ] At least 3 commits where SonarQube issues raised on Tirion's code are fixed by Tirion (link them in the README).
 - [ ] New-code coverage ≥ 80%, duplication ≤ 3%, 0 new bugs or vulnerabilities.
-- [ ] Real code size: ≥ ~2–3k lines of TypeScript plus tests (not a nearly empty repo).
+- [ ] Real code size: ≥ 2 to 3k lines of TypeScript plus tests (not a nearly empty repo).
 
 ## Omega row (25)
 - [ ] Nine agents with distinct roles and explicit handoffs, visible as `agent` fields in `night.jsonl`.

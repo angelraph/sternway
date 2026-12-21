@@ -4,8 +4,6 @@ The Night Console is Sternway's face: the page a maintainer opens with their cof
 
 It must look like a tool a serious infrastructure company shipped, not like an AI-generated landing page.
 
----
-
 ## 1. The three references, and what we take from each
 
 | Reference | Why it fits Sternway | What we take | What we leave |
@@ -13,8 +11,6 @@ It must look like a tool a serious infrastructure company shipped, not like an A
 | **Sentry: Releases and Suspect Commits** | The same domain: releases, regressions, "which commit caused this, and who is likely responsible". Sentry made *release health* a first-class view. | The **release-line health** view: one row per line, adoption-style figures, gate status, "behind main" count. **Suspect-commit card** → our *Origin card* (commit, PR, author, version where it was introduced). Every number links through to its evidence. | Sentry's dense chart chrome and sidebar sprawl |
 | **Linear: the 2024 UI redesign** | The benchmark for a calm, fast, high-density developer tool. Its redesign explicitly cut visual noise and improved alignment, hierarchy and density in the app's global frame. | A **calm frame**: one quiet sidebar, content-first, hairline separators instead of boxes. A **⌘K command menu** that jumps to any fix, line or night. Fast, short motion; keyboard-first (`j/k` to move, `enter` to open, `[` `]` to switch nights). | Linear's purple brand accents |
 | **Vercel: the Geist design system** | Built for developers, with high-contrast accessible colours, and the **Geist Sans / Geist Mono** typefaces (SIL Open Font License, free to bundle). Vercel's deployment timeline and build-log views are the model for a night of steps. | **Typography**: Geist Sans for UI, Geist Mono for SHAs, versions, timestamps and log lines. **Status dots**, the relative-time card, the "middle-truncate" pattern for long SHAs and branch names. The **build-log look** for the night timeline. | Vercel's marketing gradients |
-
----
 
 ## 2. Visual language: "chart room"
 
@@ -61,8 +57,6 @@ Contrast: all text is at least WCAG AA; numbers in tables are AAA.
 - Borders are 1px hairlines; corner radius is 6px for panels, 4px for chips. No shadows in dark mode; one soft shadow (`0 1px 2px rgb(0 0 0 / 0.06)`) in light mode.
 - Data density over decoration: a full night must fit on a 1440×900 screen without scrolling.
 
----
-
 ## 3. Screens
 
 ### 3.1 Morning (the default route `/`)
@@ -91,8 +85,6 @@ The Sentry release-health table: line · SonarQube gate (status dot + conditions
 ### 3.5 Bench (`/bench`)
 TraceBench and BackportBench tables. Every row is a case, failures included, sortable. Above each table, one figure and one sentence, e.g. `21 / 25 exposure agreement`.
 
----
-
 ## 4. Motion
 
 Motion explains state changes. It never decorates.
@@ -110,8 +102,6 @@ Motion explains state changes. It never decorates.
 - Animate only `transform` and `opacity`, so everything stays at 60fps.
 - `prefers-reduced-motion: reduce` turns off every animation; the final states render at once.
 - No looping animation anywhere, except the playhead while the user is replaying.
-
----
 
 ## 5. Build
 

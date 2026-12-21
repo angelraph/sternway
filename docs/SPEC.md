@@ -4,8 +4,6 @@
 
 This spec is the single source of truth for the Tirion build prompts (`TIRION_PROMPTS.md`). Feed it to Tirion as context: `tirion --prompt @SPEC.md ...`, or keep it in the repo as `docs/SPEC.md`.
 
----
-
 ## 1. Problem
 
 Projects that support more than one release line (`main`, `5.x`, `4.x`…) must decide, for every merged fix:

@@ -7,8 +7,6 @@ Before prompt 1: copy `SPEC.md` into the repo as `docs/SPEC.md`. Every prompt be
 Rules repeated in every prompt (do not delete them; they protect the event gate):
 > Plan first, then build. Keep SonarQube checks passing. Write vitest tests for every module you add, with ≥80% coverage on new code and no duplicated blocks. Never install anything from the `@omega` scope; only `@future-agi/*` Omega packages.
 
----
-
 ## P1: scaffold (the official starter prompt, adapted)
 
 ```
@@ -181,8 +179,6 @@ Then audit your own output against DESIGN.md section 2 "Hard bans" and remove an
 Tests for every component's states, including reduced motion.
 Plan first, then build. Keep SonarQube checks passing.
 ```
-
----
 
 ### Tips
 - Use one Tirion session per prompt. If a prompt is too large, Tirion can split it: "do part 1 only, then stop".
