@@ -33,6 +33,11 @@ export interface RunLogOptions {
   /** Override the night folder; defaults to nightOf(now()) when the logger is created. */
   night?: string;
   now?: () => Date;
+  /**
+   * The log's file name stem: "night" (default) writes night.jsonl and night-shift.log; any other stem, e.g. "audit",
+   * writes <stem>.jsonl and <stem>.log in the same event format.
+   */
+  stem?: string;
 }
 
 function humanLine(line: NightLogLine, at: Date): string {
@@ -49,19 +54,21 @@ export class RunLog {
   readonly night: string;
   readonly dir: string;
   private readonly now: () => Date;
+  private readonly stem: string;
 
   constructor(runsRoot: string, options: RunLogOptions = {}) {
     this.now = options.now ?? (() => new Date());
     this.night = options.night ?? nightOf(this.now());
     this.dir = join(runsRoot, this.night);
+    this.stem = options.stem ?? "night";
   }
 
   get jsonlPath(): string {
-    return join(this.dir, "night.jsonl");
+    return join(this.dir, `${this.stem}.jsonl`);
   }
 
   get humanPath(): string {
-    return join(this.dir, "night-shift.log");
+    return join(this.dir, this.stem === "night" ? "night-shift.log" : `${this.stem}.log`);
   }
 
   async log(event: RunLogEvent): Promise<NightLogLine> {

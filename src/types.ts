@@ -168,6 +168,8 @@ export type SystemEvent =
   | "night.start"
   | "process.started"
   | "process.resumed"
+  /** A crash marker (an uncaught error ended the process); `sternway verify` expects a process.resumed after it. */
+  | "process.crashed"
   | "pass.started"
   | "pass.heartbeat"
   | "pass.finished"
@@ -188,7 +190,12 @@ export type SystemEvent =
   | "bench.case"
   | "bench.finished"
   /** tests.setup in one checkout: duration, cached or not, and the output tail when it failed. */
-  | "test.setup";
+  | "test.setup"
+  /** `sternway audit`: the plan, one (fix x line) decision, the cells handed to the night queue, the end. */
+  | "audit.start"
+  | "audit.pair"
+  | "audit.queued"
+  | "audit.end";
 
 /** One line of runs/<night>/night.jsonl. */
 export interface NightLogLine {

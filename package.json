@@ -11,8 +11,13 @@
   "bin": {
     "sternway": "dist/cli.js"
   },
+  "files": [
+    "dist",
+    "worker.manifest.json"
+  ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
+    "prepare": "tsc -p tsconfig.build.json",
     "console:build": "node scripts/console-data.ts && vite build console --base=./",
     "start": "node dist/cli.js",
     "lint": "eslint .",

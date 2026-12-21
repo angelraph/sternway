@@ -1,14 +1,16 @@
 #!/usr/bin/env node
-// sternway night | once --pr N [--line L] | bench | report | admit
+// sternway night | once --pr N [--line L] | bench | report | admit | audit | verify
 import { existsSync, realpathSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { resolveTirionCommand, type TirionCommand } from "./adapters/tirion.js";
+import { createAuditHandler } from "./audit/command.js";
 import { createBenchHandler } from "./bench/command.js";
 import { COMMAND_HELP, USAGE, isHelpTopic, type HelpTopic } from "./cli-help.js";
 import { admitWorker, omegaCliAdmissionRunner, resolveOmegaCommand, type AdmissionRunner } from "./crew/admission.js";
 import type { LineName } from "./types.js";
 import { RunLog } from "./durability/runlog.js";
+import { createVerifyHandler } from "./verify/command.js";
 import { createDryRunHandler } from "./workflow/dry-run.js";
 import { loadNightState, runNight, runOnce, type NightDeps } from "./workflow/night.js";
 import { createNightCrew, loadCrewSetup, type CrewSetup } from "./workflow/night-crew.js";
@@ -26,6 +28,10 @@ export type Command =
   | BenchCommand
   | { kind: "report"; night?: string }
   | { kind: "admit" }
+  /** since: a ref or an ISO date; lines, limit, only narrow the audit; queue: hand affected pairs to the night. */
+  | { kind: "audit"; since?: string; lines?: LineName[]; limit?: number; only?: number; queue?: true }
+  /** dir: the night folder (default: the newest runs/<date>/ with a night.jsonl). */
+  | { kind: "verify"; dir?: string; json?: true }
   | { kind: "help"; topic?: HelpTopic };
 
 export type CommandKind = Command["kind"];
@@ -198,6 +204,59 @@ function parseReport(args: string[]): Command {
   return { kind: "report", night: values.night };
 }
 
+function parseLines(raw: string | undefined): LineName[] | undefined {
+  if (raw === undefined) return undefined;
+  const lines = raw.split(",").map((line) => line.trim());
+  const bad = lines.find((line) => !LINE_ARG_PATTERN.test(line));
+  if (bad !== undefined) throw new UsageError(`audit: --lines must be line names separated by commas, got "${raw}"`);
+  return [...new Set(lines)];
+}
+
+function parsePositiveInt(command: string, flag: string, raw: string | undefined): number | undefined {
+  if (raw === undefined) return undefined;
+  if (!/^[1-9]\d*$/.test(raw)) throw new UsageError(`${command}: ${flag} must be a positive integer, got "${raw}"`);
+  return Number(raw);
+}
+
+function parseAudit(args: string[]): Command {
+  const values = benchParse("audit", args, { since: { type: "string" }, lines: { type: "string" }, limit: { type: "string" }, only: { type: "string" }, queue: { type: "boolean" } });
+  const since = stringFlag(values, "since");
+  if (since?.trim() === "") throw new UsageError("audit: --since must not be empty");
+  const lines = parseLines(stringFlag(values, "lines"));
+  const limit = parsePositiveInt("audit", "--limit", stringFlag(values, "limit"));
+  const only = parsePositiveInt("audit", "--only", stringFlag(values, "only"));
+  return {
+    kind: "audit",
+    ...(since === undefined ? {} : { since }),
+    ...(lines === undefined ? {} : { lines }),
+    ...(limit === undefined ? {} : { limit }),
+    ...(only === undefined ? {} : { only }),
+    ...(values.queue === true ? { queue: true as const } : {}),
+  };
+}
+
+function parseVerify(args: string[]): Command {
+  let parsed;
+  try {
+    parsed = parseArgs({ args, options: { json: { type: "boolean" } }, strict: true, allowPositionals: true });
+  } catch (error) {
+    throw new UsageError(`verify: ${(error as Error).message}`);
+  }
+  const [dir, ...extra] = parsed.positionals;
+  if (extra.length > 0) throw new UsageError(`verify: one night folder at most, got ${parsed.positionals.length}`);
+  if (dir?.trim() === "") throw new UsageError("verify: the night folder must not be empty");
+  return { kind: "verify", ...(dir === undefined ? {} : { dir }), ...(parsed.values.json === true ? { json: true as const } : {}) };
+}
+
+const ARG_COMMANDS = new Map<string, (args: string[]) => Command>([
+  ["once", parseOnce],
+  ["night", parseNight],
+  ["report", parseReport],
+  ["bench", parseBench],
+  ["audit", parseAudit],
+  ["verify", parseVerify],
+]);
+
 /** `help`, `help night`, `help bench pick`: the general usage or one command's. */
 function parseHelp(rest: readonly string[]): Command {
   if (rest.length === 0) return { kind: "help" };
@@ -224,17 +283,9 @@ export function parseCommand(argv: readonly string[]): Command {
   if (topic !== undefined) {
     return { kind: "help", topic };
   }
-  if (name === "once") {
-    return parseOnce(rest);
-  }
-  if (name === "night") {
-    return parseNight(rest);
-  }
-  if (name === "report") {
-    return parseReport(rest);
-  }
-  if (name === "bench") {
-    return parseBench(rest);
+  const parse = ARG_COMMANDS.get(name);
+  if (parse !== undefined) {
+    return parse(rest);
   }
   if (NO_ARG_COMMANDS.has(name as CommandKind)) {
     strictParse(name, rest, {});
@@ -399,5 +450,7 @@ if (isEntryPoint(import.meta.url, process.argv[1])) {
     once: createOnceHandler(nightHandler, createDryRunHandler({ io: defaultIo })),
     report: createReportHandler(),
     bench: createBenchHandler({ io: defaultIo }),
+    audit: createAuditHandler({ io: defaultIo }),
+    verify: createVerifyHandler({ io: defaultIo }),
   });
 }

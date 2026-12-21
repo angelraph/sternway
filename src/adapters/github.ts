@@ -335,6 +335,14 @@ function toMergedPull(pull: PullSummary): MergedPull | undefined {
   return merged;
 }
 
+/** A PR found by its head branch. */
+export interface HeadPull {
+  number: number;
+  draft: boolean;
+  merged: boolean;
+  url: string;
+}
+
 /** One page per advisory source: both endpoints page by cursor, and 100 covers any single package's advisories. */
 const ADVISORY_PAGE = 100;
 
@@ -373,6 +381,12 @@ export class GitHubReader {
 
   async listPullsForCommit(repo: RepoRef, sha: string): Promise<CommitPull[]> {
     return pullsForCommit(this.client, repo, sha);
+  }
+
+  /** Every PR (any state) whose head is `<owner>:<branch>`: number, draft and merged, for `sternway verify`. */
+  async listPullsByHead(repo: RepoRef, branch: string): Promise<HeadPull[]> {
+    const pulls = await paginate((page) => this.client.pulls.list({ ...repo, ...page, state: "all", head: `${repo.owner}:${branch}` }));
+    return pulls.map((pull) => ({ number: pull.number, draft: pull.draft === true, merged: pull.merged_at !== null, url: pull.html_url }));
   }
 
   /** Published repository advisories plus the global database's npm advisories for `packageName`, one per GHSA id. */

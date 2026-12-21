@@ -7,6 +7,27 @@ When a fix lands on `main`, projects that support older release lines (`5.x`, `4
 
 The design is in [docs/SPEC.md](docs/SPEC.md).
 
+## Verify it yourself
+
+One command, from a fresh clone, reading only committed files (plus GitHub when it can):
+
+```sh
+npx github:angelraph/sternway verify runs/<night>
+```
+
+It prints a pass/fail table of six required checks and exits `0` only when all of them pass: the night ran 6 h or more with no gap over three pass intervals; nothing was started by hand; every kill resumed at the same step, cell and Tirion session without re-running a finished step; exactly one PR per cell; no PR marked ready before its SonarQube gate was OK, and no merge; and the log parses fully and is in time order. Add `--json` for the raw report, or set `PATIENT_REPO` to compare the PRs with GitHub. The checks are in [src/verify/verify.ts](src/verify/verify.ts).
+
+**Qualifies: six checks, six links**
+
+| Requirement | Where to check it |
+|---|---|
+| Public repository with an open-source license | [LICENSE](LICENSE) (Apache-2.0) |
+| SonarQube quality gate on `main` | [sonar-project.properties](sonar-project.properties), gate badge above, [CI workflow](.github/workflows/ci.yml) |
+| The 6-hour unattended log | [runs/](runs/): `runs/<night>/night.jsonl`, checked by `sternway verify` |
+| The plug test, in the log | `process.started` with no `night.end` before it, then `process.resumed` with `fromStep` in `runs/<night>/night.jsonl` ([runs/](runs/)); the test: [test/workflow/backport-cell.test.ts](test/workflow/backport-cell.test.ts) |
+| Omega usage | [Omega usage](#omega-usage), [src/workflow/backport-cell.ts](src/workflow/backport-cell.ts) |
+| Tirion as the builder | [Built with Tirion, checked by SonarQube](#built-with-tirion-checked-by-sonarqube), the prompts it built from: [prompts/](prompts/) |
+
 ## How a night works
 
 A night is a loop of passes (one every 20 minutes by default). Each fix is first traced to its origin; then each cell (one fix x one release line) is advanced by at most one workflow run per pass. Every step is checkpointed before the next one starts.
@@ -109,7 +130,11 @@ npx sternway admit                   # admit Tirion as an Omega code worker, onc
 npx sternway once --pr 7343          # one fix now (add --line 5.x for one line)
 npx sternway night                   # the night shift (--hours H --every M override the schedule)
 npx sternway report                  # rebuild the last night's morning report (--night YYYY-MM-DD)
+npx sternway audit                   # backport debt: which merged fixes still ship broken on each line
+npx sternway verify runs/<night>     # the six checks of "Verify it yourself"
 ```
+
+`sternway audit [--since REF|DATE] [--lines 5.x,4.x] [--limit N] [--only PR] [--queue]` decides, per merged fix and supported line, `backported` (a cherry-pick, a `(#N)` subject or a merged PR into the line), `affected-not-backported` (the fix's own tests are red there), `not-affected` (green) or `unknown`. It makes no model call and never pushes, comments or opens a PR; it resumes after a kill without re-running a finished pair, and writes `runs/audit-<date>/audit.json`, `audit.md` and `audit.jsonl`. `--queue` hands the affected pairs to the next night as normal cells.
 
 Exit codes: `0` success, `1` the command failed (reason on stderr), `2` a usage error; `once` also returns `2` while a cell is still waiting, for example on the SonarQube analysis. For the 6-hour unattended run on a server, follow [docs/VPS_RUNBOOK.md](docs/VPS_RUNBOOK.md).
 

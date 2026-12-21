@@ -98,6 +98,32 @@ describe("parseCommand", () => {
     }
   });
 
+  it("parses audit with every flag, and refuses bad values", () => {
+    expect(parseCommand(["audit"])).toEqual({ kind: "audit" });
+    expect(parseCommand(["audit", "--since", "v5.0.0", "--lines", "5.x, 4.x,5.x", "--limit", "3", "--only=7343", "--queue"])).toEqual({
+      kind: "audit",
+      since: "v5.0.0",
+      lines: ["5.x", "4.x"],
+      limit: 3,
+      only: 7343,
+      queue: true,
+    });
+    expect(() => parseCommand(["audit", "--lines", "5.x,a b"])).toThrow("audit: --lines must be line names");
+    expect(() => parseCommand(["audit", "--limit", "0"])).toThrow("audit: --limit must be a positive integer");
+    expect(() => parseCommand(["audit", "--since", " "])).toThrow("audit: --since must not be empty");
+    expect(() => parseCommand(["audit", "--dry-run"])).toThrow(UsageError);
+  });
+
+  it("parses verify [dir] [--json], and refuses two folders or an unknown flag", () => {
+    expect(parseCommand(["verify"])).toEqual({ kind: "verify" });
+    expect(parseCommand(["verify", "runs/2026-12-20", "--json"])).toEqual({ kind: "verify", dir: "runs/2026-12-20", json: true });
+    expect(() => parseCommand(["verify", "a", "b"])).toThrow("verify: one night folder at most, got 2");
+    expect(() => parseCommand(["verify", ""])).toThrow("verify: the night folder must not be empty");
+    expect(() => parseCommand(["verify", "--online"])).toThrow("verify:");
+    expect(parseCommand(["verify", "--help"])).toEqual({ kind: "help", topic: "verify" });
+    expect(parseCommand(["help", "audit"])).toEqual({ kind: "help", topic: "audit" });
+  });
+
   it("parses report --night YYYY-MM-DD", () => {
     expect(parseCommand(["report", "--night", "2026-12-21"])).toEqual({ kind: "report", night: "2026-12-21" });
   });

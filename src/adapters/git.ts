@@ -191,7 +191,12 @@ export async function cherryPick(worktree: string, sha: string, options: CherryP
  * ("(cherry picked from commit <sha>)"), or undefined when the branch has no such pick.
  */
 export async function findCherryPick(worktree: string, sourceSha: string, since: string): Promise<string | undefined> {
-  return findCommitWithMessage(worktree, `(cherry picked from commit ${sourceSha})`, since);
+  return findCommitWithMessage(worktree, cherryPickLine(sourceSha), since);
+}
+
+/** The line `git cherry-pick -x` adds to the message of a pick of `sourceSha`. */
+export function cherryPickLine(sourceSha: string): string {
+  return `(cherry picked from commit ${sourceSha})`;
 }
 
 /** The newest commit in `since..HEAD` whose message contains `text` literally, or undefined. */
@@ -208,10 +213,18 @@ export interface CommitSubject {
 /** Commits reachable from `ref` whose message contains `text` literally, newest first. */
 export async function commitsWithText(dir: string, ref: string, text: string): Promise<CommitSubject[]> {
   const out = await git(dir).raw(["log", "--format=%H%x09%s", "--fixed-strings", `--grep=${text}`, ref]);
-  return nonEmptyLines(out).map((line) => {
-    const tab = line.indexOf("\t");
-    return { sha: line.slice(0, tab), subject: line.slice(tab + 1) };
-  });
+  return nonEmptyLines(out).map(toCommitSubject);
+}
+
+/** First-parent commits of `ref` committed at or after `iso` (ISO 8601), oldest first. */
+export async function commitsSince(dir: string, ref: string, iso: string): Promise<CommitSubject[]> {
+  const out = await git(dir).raw(["log", "--first-parent", "--reverse", `--since=${iso}`, "--format=%H%x09%s", ref]);
+  return nonEmptyLines(out).map(toCommitSubject);
+}
+
+function toCommitSubject(line: string): CommitSubject {
+  const tab = line.indexOf("\t");
+  return { sha: line.slice(0, tab), subject: line.slice(tab + 1) };
 }
 
 /** The patch a commit made against its first parent (for a merge: everything the merged branch brought). */

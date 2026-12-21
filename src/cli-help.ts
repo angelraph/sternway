@@ -1,6 +1,6 @@
 // Usage text for `sternway --help` and `sternway <command> --help`. Every exit code listed here is one the command returns.
 
-export type HelpTopic = "night" | "once" | "report" | "admit" | "bench" | "bench trace" | "bench pick" | "bench pick-advisories";
+export type HelpTopic = "night" | "once" | "report" | "admit" | "bench" | "bench trace" | "bench pick" | "bench pick-advisories" | "audit" | "verify";
 
 const USAGE_ERROR = "  2  usage error: unknown command, unknown flag or a bad value (usage on stderr)";
 
@@ -38,6 +38,11 @@ Commands:
                             rebuild the morning report for a night (default:
                             the last one); never posts a second comment
   admit                     admit Tirion as a delegated code worker
+  audit [--since REF|DATE] [--lines 5.x,4.x] [--limit N] [--only PR] [--queue]
+                            prove which merged fixes still ship broken on the
+                            supported lines (no model calls, nothing published)
+  verify [runs/<night>] [--json]
+                            check offline that a night happened as claimed
 
 ${exitCodes(["0  success", "1  the command failed; the reason is on stderr"])}`;
 
@@ -167,6 +172,51 @@ Environment: GITHUB_TOKEN.
 
 ${exitCodes(["0  cases written", "1  the cases file exists (pass --force), or a GitHub error"])}`;
 
+const AUDIT_HELP = `Usage: sternway audit [--since REF|DATE] [--lines 5.x,4.x] [--limit N] [--only PR] [--queue]
+
+Backport debt: for every fix merged into the source branch since --since and selected
+by select, decides one status per supported line: backported (the fix commit, a
+cherry-pick -x of it, a "(#N)" subject or a merged PR into the line naming it),
+affected-not-backported (the fix's own tests fail on the line head), not-affected
+(they pass) or unknown (no test, setup failed, cannot load: never a guess).
+No model calls; it never pushes, comments or opens a PR. A killed audit resumes at
+the next undone (fix x line) pair and never re-runs a finished one.
+
+Flags:
+  --since S     a ref or an ISO date (default: since in .sternway.yml)
+  --lines L     comma-separated lines (default: lines in .sternway.yml)
+  --limit N     only the newest N fixes
+  --only PR     only this fix PR
+  --queue       queue affected-not-backported pairs as cells for the next night
+
+Writes state/audit/ (clone, plan, journal, worktrees) and runs/audit-<date>/
+(audit.json, audit.md, audit.jsonl, evidence/).
+${ENV_NOTE}GITHUB_TOKEN is optional here: without it fixes come from the clone's "(#N)"
+subjects and merged backport PRs are not looked up.
+
+${exitCodes(["0  audit.json and audit.md written (whatever they report)", "1  setup or runtime error (bad --since, a missing line branch, no such PR)"])}`;
+
+const VERIFY_HELP = `Usage: sternway verify [runs/<night>] [--json]
+
+Checks offline that a night happened as claimed, from committed files only
+(night.jsonl, the snapshot runs/<night>/state/ when committed, bench/RESULTS.md):
+  1 duration     first to last event 6 h or more, no gap over 3 pass intervals
+  2 unattended   no event from a manual or interactive source
+  3 resume       every crash or kill resumed at the same step, cell and Tirion
+                 session, no finished step re-run (journal keys too)
+  4 idempotence  exactly one PR per cell id (GitHub too when reachable)
+  5 gates        no PR marked ready before its SonarQube gate OK; no merge
+  6 integrity    every line parses, events in time order
+
+Arguments and flags:
+  runs/<night>  the night folder (default: the newest runs/<date>/ with a night.jsonl)
+  --json        print the report as JSON instead of the table
+
+Environment: optional PATIENT_REPO (owner/repo: read the PRs on GitHub) and GITHUB_TOKEN
+(otherwise unauthenticated public reads); without PATIENT_REPO: "not checked online".
+
+${exitCodes(["0  every required check passed", "1  a required check failed, or there is no night log to read"])}`;
+
 export const COMMAND_HELP: Readonly<Record<HelpTopic, string>> = {
   night: NIGHT_HELP,
   once: ONCE_HELP,
@@ -176,6 +226,8 @@ export const COMMAND_HELP: Readonly<Record<HelpTopic, string>> = {
   "bench trace": BENCH_TRACE_HELP,
   "bench pick": BENCH_PICK_HELP,
   "bench pick-advisories": BENCH_PICK_ADVISORIES_HELP,
+  audit: AUDIT_HELP,
+  verify: VERIFY_HELP,
 };
 
 export function isHelpTopic(topic: string): topic is HelpTopic {

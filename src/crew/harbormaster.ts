@@ -92,7 +92,8 @@ export function testFilesOf(files: readonly string[], testGlobs: readonly string
   return files.filter((file) => matchesAnyGlob(file, testGlobs));
 }
 
-function toFix(pr: MergedPr, testFiles: string[]): Fix {
+/** A merged PR as the crew's Fix, with its test files already picked (testFilesOf). */
+export function toFix(pr: MergedPr, testFiles: string[]): Fix {
   return {
     pr: pr.number,
     mergeSha: pr.mergeSha,
@@ -113,6 +114,22 @@ function byMergeOrder(a: MergedPr, b: MergedPr): number {
 
 function json(value: unknown): string {
   return `${JSON.stringify(value, null, 2)}\n`;
+}
+
+/**
+ * Appends cells to state/queue.json (atomic write), skipping ids already queued, so the next night runs them like any
+ * scanned cell. Returns the cells actually added. Used by `sternway audit --queue`.
+ */
+export async function appendToQueue(stateRoot: string, cells: readonly Cell[], write: (path: string, text: string) => Promise<void> = writeFileAtomic): Promise<Cell[]> {
+  const queue = await readQueue(stateRoot);
+  const known = new Set(queue.map((cell) => cell.id));
+  const added = cells.filter((cell) => {
+    if (known.has(cell.id)) return false;
+    known.add(cell.id);
+    return true;
+  });
+  if (added.length > 0) await write(join(stateRoot, QUEUE_FILE), json([...queue, ...added]));
+  return added;
 }
 
 /**
