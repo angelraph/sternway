@@ -4,12 +4,35 @@ import { parse as parseYaml } from "yaml";
 import { z } from "zod";
 import type { LineName } from "./types.js";
 
+/**
+ * How a checkout's tests run. `setup` installs the dependencies first (absent or "" means none; parseConfig always
+ * sets it), bounded by setupTimeoutSec.
+ */
+export interface TestsConfig {
+  perCell: string;
+  suite: string;
+  timeoutSec: number;
+  testGlobs: string[];
+  setup?: string;
+  setupTimeoutSec?: number;
+}
+
+/** The commands a release line may override; merged over `tests` wherever tests run on that line. */
+export interface LineTestsOverride {
+  perCell?: string | undefined;
+  suite?: string | undefined;
+  setup?: string | undefined;
+}
+export type LineOverrides = Record<LineName, { tests?: LineTestsOverride | undefined }>;
+
 export interface SternwayConfig {
   source: LineName;
   lines: LineName[];
   select: { labels: string[]; titlePrefixes: string[] };
   since: string;
-  tests: { perCell: string; suite: string; timeoutSec: number; testGlobs: string[] };
+  tests: TestsConfig;
+  /** Per-line test commands, e.g. a different suite on an older line. */
+  lineOverrides: LineOverrides;
   budget: { maxDiffRatio: number; allowedExtraPaths: string[] };
   sensitivePaths: string[];
   trace: { maxTags: number; maxProbes: number; tagPattern: string };
@@ -37,6 +60,10 @@ const lineName = z
 const nonEmpty = z.string().trim().min(1);
 
 export const DEFAULT_TEST_GLOBS = ["test/**", "tests/**", "**/*.test.*", "**/*.spec.*"] as const;
+/** Runs node:test files and tap-style files alike (a tap-style file exits non-zero on a failed assertion). */
+export const DEFAULT_PER_CELL = "node --test {files}";
+/** Installs a checkout's dependencies; most patients commit no lockfile, so every checkout needs it before a test. */
+export const DEFAULT_TEST_SETUP = "npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error";
 /** A small, cheap model is enough to pick "mechanical" or "semantic"; `vendor:model` as Omega reads it. */
 export const DEFAULT_CLASSIFIER_MODEL = "anthropic:claude-haiku-4-5";
 /** Provider keys Tirion may need; only those set in the environment are passed. Tokens are never on this list. */
@@ -66,12 +93,23 @@ export const configSchema = z.strictObject({
     .prefault({}),
   since: z.iso.date(),
   tests: z.strictObject({
-    perCell: nonEmpty,
+    perCell: nonEmpty.default(DEFAULT_PER_CELL),
     suite: nonEmpty,
     timeoutSec: positiveInt.default(600),
     /** Which changed files of a fix count as its tests (repo-relative globs). */
     testGlobs: z.array(nonEmpty).min(1).default([...DEFAULT_TEST_GLOBS]),
+    /** "" turns the dependency setup off (a patient without dependencies). */
+    setup: z.string().trim().default(DEFAULT_TEST_SETUP),
+    setupTimeoutSec: positiveInt.default(600),
   }),
+  lineOverrides: z
+    .record(
+      lineName,
+      z.strictObject({
+        tests: z.strictObject({ perCell: nonEmpty.optional(), suite: nonEmpty.optional(), setup: z.string().trim().optional() }).optional(),
+      }),
+    )
+    .default({}),
   budget: z
     .strictObject({
       maxDiffRatio: z.number().positive().default(3),
@@ -121,7 +159,29 @@ export const configSchema = z.strictObject({
     .prefault({}),
   report: z.strictObject({ issueNumber: positiveInt.optional() }).prefault({}),
   bench: z.strictObject({ sonar: z.boolean().default(false) }).prefault({}),
-});
+})
+  .superRefine((config, ctx) => {
+    const known = new Set([config.source, ...config.lines]);
+    for (const line of Object.keys(config.lineOverrides)) {
+      if (!known.has(line)) ctx.addIssue({ code: "custom", path: ["lineOverrides", line], message: "not the source or a configured line" });
+    }
+  });
+
+/** The test commands for `line`: its lineOverrides merged over `tests`. Pure. */
+export function testsFor<T extends TestsConfig>(config: { tests: T; lineOverrides?: LineOverrides | undefined }, line: LineName | undefined): T {
+  const override = line === undefined ? undefined : config.lineOverrides?.[line]?.tests;
+  if (override === undefined) return config.tests;
+  const merged: T = { ...config.tests };
+  if (override.perCell !== undefined) merged.perCell = override.perCell;
+  if (override.suite !== undefined) merged.suite = override.suite;
+  if (override.setup !== undefined) merged.setup = override.setup;
+  return merged;
+}
+
+/** `config` with the test commands of `line` in place of `tests`, for code that runs tests on that line only. */
+export function withLineTests<C extends { tests: TestsConfig; lineOverrides?: LineOverrides | undefined }>(config: C, line: LineName): C {
+  return { ...config, tests: testsFor(config, line) };
+}
 
 export class ConfigError extends Error {
   override readonly name = "ConfigError";

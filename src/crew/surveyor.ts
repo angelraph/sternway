@@ -3,9 +3,10 @@ import { spawn, type ChildProcess } from "node:child_process";
 import { stat } from "node:fs/promises";
 import { dirname, join, win32 } from "node:path";
 import { checkoutFiles, ensureWorktree, resolveCommit, restoreWorktree } from "../adapters/git.js";
-import type { SternwayConfig } from "../config.js";
+import type { SternwayConfig, TestsConfig } from "../config.js";
 import { writeFileAtomic } from "../durability/fsutil.js";
 import type { Cell, Exposure } from "../types.js";
+import { ensureDependencies, type SetupLogger, type SetupResult } from "./setup.js";
 
 // ---------------------------------------------------------------- classification (pure)
 
@@ -65,7 +66,10 @@ function isTapNotOk(line: string): boolean {
  * Covers node:test, tap, vitest and jest output; extend by adding rows.
  */
 export const FAILURE_RULES: readonly Rule[] = [
-  { id: "module_not_found", exposure: "unknown", find: byPattern(/ERR_MODULE_NOT_FOUND|Cannot find (?:module|package)|Module not found|Failed to (?:load url|resolve import)/) },
+  // MODULE_NOT_FOUND (CommonJS require) also matches ERR_MODULE_NOT_FOUND (ESM import).
+  { id: "module_not_found", exposure: "unknown", find: byPattern(/MODULE_NOT_FOUND|Cannot find (?:module|package)|Module not found|Failed to (?:load url|resolve import)/) },
+  // `node --test <file>` when the file is not on this checkout.
+  { id: "test_file_missing", exposure: "unknown", find: byPattern(/Could not find '[^'\n]+'/) },
   { id: "missing_export", exposure: "unknown", find: byPattern(/does not provide an export named|ERR_PACKAGE_PATH_NOT_EXPORTED/) },
   { id: "syntax_error", exposure: "unknown", find: byPattern(/SyntaxError|Jest encountered an unexpected token|ERR_UNKNOWN_FILE_EXTENSION/) },
   { id: "compile_error", exposure: "unknown", find: byPattern(/error TS\d+|TSError|Transform failed|Unable to compile TypeScript/) },
@@ -192,8 +196,11 @@ export interface SurveyorInput {
   stateRoot: string;
   /** runs/<night>: evidence goes to <runDir>/evidence/<cellId>/expose.json. */
   runDir: string;
+  /** The tests of the cell's line (lineOverrides already merged). */
   config: Pick<SternwayConfig, "tests">;
   runner?: CommandRunner;
+  /** Logs the dependency setup (test.setup). */
+  setupLog?: SetupLogger;
   now?: () => Date;
 }
 
@@ -211,12 +218,22 @@ export interface TestFileOrigin {
   dirOnLine: boolean;
 }
 
+/** The dependency setup before a test run, as the evidence records it. */
+export interface SetupEvidence {
+  command: string;
+  ok: boolean;
+  cached: boolean;
+  durationMs: number;
+}
+
 export interface ExposeEvidence {
   cellId: string;
   line: string;
   baseSha: string;
   fixMergeSha: string;
   testFiles: TestFileOrigin[];
+  /** Present when tests.setup ran (or was cached) before the run. */
+  setup?: SetupEvidence;
   command: string;
   exitCode: number | null;
   timedOut: boolean;
@@ -259,6 +276,43 @@ export interface FixTestRun {
   command: string;
   result: CommandResult;
   reason: Classification;
+  /** The dependency setup that ran first, when one is configured. */
+  setup?: SetupResult;
+}
+
+/** The rule of a run whose dependency setup failed: the test never ran, so it proves nothing. */
+export const SETUP_FAILED_RULE = "setup_failed";
+
+/** A failed setup as a test run: exposure unknown, the setup's command, exit and last lines as its evidence. */
+export function setupFailedRun(setup: SetupResult): FixTestRun {
+  const exit = setup.timedOut ? "timed out" : `exit ${String(setup.exitCode)}`;
+  // The first error line names the cause (e.g. npm's ETARGET), so the summary says why without opening the evidence.
+  const cause = setup.outputTail.find((line) => line.toLowerCase().includes("error"))?.trim();
+  const match = `tests.setup failed (${exit}): ${setup.command}`;
+  return {
+    command: setup.command,
+    result: { exitCode: setup.exitCode, timedOut: setup.timedOut, output: setup.outputTail.join("\n"), durationMs: setup.durationMs },
+    reason: { exposure: "unknown", rule: SETUP_FAILED_RULE, match: cause === undefined ? match : match + " | " + cause },
+    setup,
+  };
+}
+
+export interface TestRunOptions {
+  runner?: CommandRunner | undefined;
+  /** Logs the setup (test.setup). */
+  log?: SetupLogger | undefined;
+}
+
+/**
+ * Installs the checkout's dependencies (tests.setup, cached by a stamp), then runs the fix's tests there. A failed
+ * setup never runs the tests: the result is unknown with rule setup_failed (see setupFailedRun).
+ */
+export async function runFixTestsWithSetup(worktree: string, testFiles: readonly string[], tests: TestsConfig, options: TestRunOptions = {}): Promise<FixTestRun> {
+  const runner = options.runner ?? runShellCommand;
+  const setup = await ensureDependencies(worktree, tests, { runner, log: options.log });
+  if (setup?.ok === false) return setupFailedRun(setup);
+  const run = await runFixTests(worktree, testFiles, tests, runner);
+  return setup === undefined ? run : { ...run, setup };
 }
 
 /** Runs the per-cell test command on the fix's test files in `worktree`, as it stands, and classifies it. */
@@ -281,6 +335,7 @@ export function testRunEvidence(cell: Cell, baseSha: string, testFiles: TestFile
     baseSha,
     fixMergeSha: cell.fix.mergeSha,
     testFiles,
+    ...(run.setup === undefined ? {} : { setup: { command: run.setup.command, ok: run.setup.ok, cached: run.setup.cached, durationMs: run.setup.durationMs } }),
     command: run.command,
     exitCode: run.result.exitCode,
     timedOut: run.result.timedOut,
@@ -293,7 +348,8 @@ export function testRunEvidence(cell: Cell, baseSha: string, testFiles: TestFile
 }
 
 /**
- * Runs the fix's tests on the line at the cell's base SHA and records the evidence. Only the test
+ * Runs the fix's tests on the line at the cell's base SHA and records the evidence. The dependencies are installed
+ * first (a failed install is exposure unknown, rule setup_failed, with its last lines as evidence). Only the test
  * files come from the fix merge; the worktree is put back at the base SHA afterwards, even on a throw.
  * Returns the exposure; the caller sets the cell status.
  */
@@ -311,7 +367,7 @@ export async function survey(input: SurveyorInput): Promise<SurveyorOutput> {
     const testFiles = await testFileOrigins(worktree.path, cell.fix.testFiles);
     await checkoutFiles(worktree.path, cell.fix.mergeSha, cell.fix.testFiles);
 
-    const run = await runFixTests(worktree.path, cell.fix.testFiles, config.tests, runner);
+    const run = await runFixTestsWithSetup(worktree.path, cell.fix.testFiles, config.tests, { runner, log: input.setupLog });
     const evidence = testRunEvidence(cell, worktree.baseSha, testFiles, run, (input.now ?? (() => new Date()))());
     const evidencePath = evidencePathFor(input.runDir, cell.id, EXPOSE_FILE);
     await writeFileAtomic(evidencePath, `${JSON.stringify(evidence, null, 2)}\n`);

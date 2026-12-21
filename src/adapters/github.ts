@@ -290,8 +290,24 @@ export interface GitHubReadClient {
   };
 }
 
-export function createGitHubReadClient(token: string): GitHubReadClient {
-  return new Octokit({ auth: token });
+/** Without a token the client reads public data unauthenticated (GitHub allows 60 requests an hour then). */
+export function createGitHubReadClient(token?: string): GitHubReadClient {
+  return new Octokit(token === undefined || token === "" ? {} : { auth: token });
+}
+
+/** True for GitHub's rate-limit answer: 429, or 403 with no requests left or a rate-limit message. */
+export function isRateLimitError(error: unknown): boolean {
+  if (typeof error !== "object" || error === null) return false;
+  const { status, message, response } = error as { status?: unknown; message?: unknown; response?: { headers?: Record<string, unknown> } };
+  if (status === 429) return true;
+  if (status !== 403) return false;
+  return response?.headers?.["x-ratelimit-remaining"] === "0" || (typeof message === "string" && /rate limit/i.test(message));
+}
+
+/** The PR number GitHub appends to a squash-merged commit's subject, e.g. "fix: x (#7343)". Pure. */
+export function prNumberFromSubject(subject: string): number | undefined {
+  const match = /\(#(\d+)\)$/.exec(subject.trim());
+  return match?.[1] === undefined ? undefined : Number(match[1]);
 }
 
 /** A merged PR as the bench pickers see it. */

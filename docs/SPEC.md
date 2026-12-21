@@ -171,9 +171,13 @@ select:
   titlePrefixes: ["fix:", "fix("]
 since: "2026-12-01"                    # first-night lower bound
 tests:
-  perCell: "npx tap {files}"           # run only the fix's test files
+  perCell: "node --test {files}"       # the fix's test files only; node:test and tap-style files alike (default)
   suite: "npm run unit"                # once per line per night
   timeoutSec: 600
+  setup: "npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error"  # default; "" for none
+  setupTimeoutSec: 600
+lineOverrides:                         # optional: perCell / suite / setup per line, merged over tests on that line
+  "4.x": { tests: { suite: "npm run unit" } }
 budget:
   maxDiffRatio: 3                      # backport diff ≤ 3× original diff
   allowedExtraPaths: ["test/**"]
@@ -191,6 +195,8 @@ pilot:
   classifierModel: "anthropic:claude-haiku-4-5"   # Pilot rule 4 only; provider key from the environment
   classifierTimeoutSec: 60
 ```
+
+`tests.setup` runs in a checkout before any test there (Surveyor, every Tracer probe, the Assayer's red, green and suite runs, both benches). It is skipped when `node_modules/.sternway-setup.json` records the same hash of the setup command, `package.json` and any lockfile; a mismatched install first removes `node_modules`, which is kept out of git through `info/exclude`. A failed setup is never red: Surveyor and Assayer report exposure unknown / `EXPOSURE_UNKNOWN` with its last 40 lines, and a Tracer probe counts as a bisect skip. Each setup logs `test.setup` (duration, cached or not). A test run that fails because a module is missing (`MODULE_NOT_FOUND`, `ERR_MODULE_NOT_FOUND`), the test file is not on the checkout, or a `SyntaxError` while loading is exposure unknown, never affected. `docs/patient/fastify.sternway.yml` is the ready config for the patient fork. `sternway once --pr N [--line L] --dry-run [--state DIR]` runs trace, expose, pick and resolve in a scratch clone and publishes nothing.
 
 ## 8. Trust policy (enforced in code, tested)
 

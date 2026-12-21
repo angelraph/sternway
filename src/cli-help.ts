@@ -21,7 +21,10 @@ Commands:
   night [--hours H] [--every M]
                             run the overnight scheduler loop (flags override
                             schedule.nightHours and schedule.passEveryMin)
-  once --pr N [--line L]    run one fix (optionally one line) end to end
+  once --pr N [--line L] [--dry-run [--state DIR]]
+                            run one fix (optionally one line) end to end; with
+                            --dry-run: trace, expose, pick and resolve only,
+                            nothing published
   bench [--split report|dev|all] [--only ID]
                             run BackportBench over bench/cases.json (default
                             split: report)
@@ -54,19 +57,27 @@ night-shift.log, evidence/, advisories/, morning-report.md).
 ${ENV_NOTE}
 ${exitCodes(["0  the night ended (or was stopped by a signal after the current step)", "1  setup or runtime error"])}`;
 
-const ONCE_HELP = `Usage: sternway once --pr N [--line L]
+const ONCE_HELP = `Usage: sternway once --pr N [--line L] [--dry-run [--state DIR]]
 
 Runs one merged fix now: scans for it if it is not queued yet, traces its origin to
 the end, writes its advisory draft, then runs each of its cells (or only line L)
 through one backport-cell run.
 
+With --dry-run: reads the PR, traces it, then runs expose, pick and resolve for real
+in a scratch clone under DIR (default: a new temp folder; never state/). Nothing is
+pushed, no PR, comment or Omega receipt is made and SonarQube is not waited for
+(verify reports "skipped in dry run"). GITHUB_TOKEN is optional (public reads; at
+most two API calls). Prints one summary per cell.
+
 Flags:
-  --pr N      the merged fix PR number (required)
-  --line L    only this release line, for example 5.x
+  --pr N       the merged fix PR number (required)
+  --line L     only this release line, for example 5.x
+  --dry-run    publish nothing (see above)
+  --state DIR  the dry run's state folder (clones, checkpoints, runs/)
 
 ${ENV_NOTE}
 Exit codes:
-  0  every cell registered a draft PR or ended with a reason
+  0  every cell registered a draft PR or ended with a reason (dry run: it finished)
   1  an error, or no queued cell for the PR
   2  a cell is still waiting (for example on the SonarQube analysis), or a usage error
 `;

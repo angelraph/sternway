@@ -18,6 +18,7 @@ import {
   type TracerInput,
   type TracerOutput,
 } from "../crew/tracer.js";
+import { runLogSetupLogger } from "../crew/setup.js";
 import { runShellCommand, type CommandRunner } from "../crew/surveyor.js";
 import { isMissingFile, writeFileAtomic } from "../durability/fsutil.js";
 import type { RunLog } from "../durability/runlog.js";
@@ -143,6 +144,7 @@ export async function runTraceFix(input: TraceFixInput): Promise<TracerOutput> {
     clonePath: await ensureClone(input.sourceRepo, sourceClonePath(stateRoot)),
     config: input.config,
     runner: input.runner ?? runShellCommand,
+    setupLog: runLogSetupLogger(runLog, { pass, agent: "Tracer", step: "probe" }),
   };
 
   if (!isDone(checkpoint, "bounds")) {

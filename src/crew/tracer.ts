@@ -15,11 +15,12 @@ import {
   type BisectState,
 } from "../adapters/git.js";
 import type { GitHubAdapter, RepoRef } from "../adapters/github.js";
-import type { SternwayConfig } from "../config.js";
+import { testsFor, type SternwayConfig } from "../config.js";
 import { isMissingFile, writeFileAtomic } from "../durability/fsutil.js";
 import type { RunLog } from "../durability/runlog.js";
 import type { Exposure, Fix, LineName, Trace, TraceOrigin, TraceRange } from "../types.js";
-import { classifyTestRun, perCellCommand, type Classification, type CommandRunner } from "./surveyor.js";
+import type { SetupLogger } from "./setup.js";
+import { runFixTestsWithSetup, type Classification, type CommandRunner } from "./surveyor.js";
 
 /** Why a trace ends with `origin: "unknown"`. */
 export type TraceReason = "TEST_NOT_RED_AT_PARENT" | "NO_GOOD_TAG" | "MAX_PROBES" | "TOO_MANY_SKIPS" | "ONLY_SKIPPED_LEFT";
@@ -35,10 +36,13 @@ export interface TracerInput {
   fix: Fix;
   /** Path to a clean clone of the source line (state/clones/source); the Tracer owns its HEAD. */
   clonePath: string;
-  config: Pick<SternwayConfig, "lines" | "tests" | "trace">;
+  /** Probes on the source line use its lineOverrides (when `source` is set); range probes use each line's. */
+  config: Pick<SternwayConfig, "lines" | "tests" | "trace"> & Partial<Pick<SternwayConfig, "source" | "lineOverrides">>;
   runner: CommandRunner;
   /** Remote whose branches are the release lines in the clone. */
   remote?: string;
+  /** Logs the dependency setup before each probe (test.setup). */
+  setupLog?: SetupLogger;
 }
 
 /** paused: the bisection stopped at its batch (or a stop request) and is not finished; run the trace again to go on. */
@@ -64,25 +68,24 @@ export function verdictOf(exposure: Exposure): ProbeVerdict {
 }
 
 /**
- * Runs the fix's tests on the commit checked out in the clone: only the test files come from the fix
- * merge, and the clone is put back at `sha` afterwards, even on a throw.
+ * Runs the fix's tests on the commit checked out in the clone, with the test commands of `line` (default: the
+ * source line): the dependencies are installed first, and a failed install is a skip (rule setup_failed). Only the
+ * test files come from the fix merge, and the clone is put back at `sha` afterwards, even on a throw.
  */
-async function probeCheckedOut(input: TracerInput, sha: string): Promise<ProbeResult> {
+async function probeCheckedOut(input: TracerInput, sha: string, line = input.config.source): Promise<ProbeResult> {
   const { clonePath, fix, config } = input;
   try {
     await checkoutFiles(clonePath, fix.mergeSha, fix.testFiles);
-    const command = perCellCommand(config.tests.perCell, fix.testFiles);
-    const run = await input.runner(command, { cwd: clonePath, timeoutMs: config.tests.timeoutSec * 1000 });
-    const classification = classifyTestRun(run);
-    return { sha, verdict: verdictOf(classification.exposure), classification };
+    const run = await runFixTestsWithSetup(clonePath, fix.testFiles, testsFor(config, line), { runner: input.runner, log: input.setupLog });
+    return { sha, verdict: verdictOf(run.reason.exposure), classification: run.reason };
   } finally {
     await restoreWorktree(clonePath, sha);
   }
 }
 
-/** Checks out `ref` (detached) and probes it. */
-export async function probeAt(input: TracerInput, ref: string): Promise<ProbeResult> {
-  return probeCheckedOut(input, await checkoutDetached(input.clonePath, ref));
+/** Checks out `ref` (detached) and probes it with the tests of `line` (default: the source line). */
+export async function probeAt(input: TracerInput, ref: string, line?: LineName): Promise<ProbeResult> {
+  return probeCheckedOut(input, await checkoutDetached(input.clonePath, ref), line ?? input.config.source);
 }
 
 function tagPattern(input: TracerInput): RegExp {
@@ -116,11 +119,14 @@ export async function findBounds(input: TracerInput): Promise<Bounds | TraceUnkn
   }
   const tags = await listTags(input.clonePath, tagPattern(input), { mergedInto: bad, order: "newest-first" });
   const tried = tags.slice(0, input.config.trace.maxTags);
+  // Each tag's verdict and rule: a red tag (the bug predates it) reads differently from a skipped one (no runnable test).
+  const seen: string[] = [];
   for (const tag of tried) {
     const probe = await probeAt(input, tag);
     if (probe.verdict === "good") return { kind: "found", bad, goodTag: tag, good: probe.sha };
+    seen.push(tag + " " + probe.verdict + " (" + probe.classification.rule + ")");
   }
-  return unknown("NO_GOOD_TAG", `the test passes on none of ${tried.length} tag(s) tried: ${tried.join(", ") || "(none)"}`);
+  return unknown("NO_GOOD_TAG", `the test passes on none of ${tried.length} tag(s) tried: ${seen.join(", ") || "(none)"}`);
 }
 
 // ---------------------------------------------------------------- step 2: bisect
@@ -313,7 +319,7 @@ export async function computeRanges(input: TracerInput, originSha: string): Prom
     const [introduced] = await listTags(input.clonePath, pattern, { mergedInto: ref, contains: originSha, order: "oldest-first" });
     if (introduced === undefined) continue;
     const [newest = introduced] = await listTags(input.clonePath, pattern, { mergedInto: ref, order: "newest-first" });
-    const probe = await probeAt(input, newest);
+    const probe = await probeAt(input, newest, line);
     ranges.push({ line, introduced, fixed: "unreleased", confirmed: probe.verdict === "bad" });
   }
   return ranges;

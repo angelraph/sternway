@@ -186,7 +186,9 @@ export type SystemEvent =
   | "purser.error"
   /** BackportBench: one case started or finished; the bench run finished (headline in data). */
   | "bench.case"
-  | "bench.finished";
+  | "bench.finished"
+  /** tests.setup in one checkout: duration, cached or not, and the output tail when it failed. */
+  | "test.setup";
 
 /** One line of runs/<night>/night.jsonl. */
 export interface NightLogLine {

@@ -1,0 +1,45 @@
+# .sternway.yml for the patient fork angelraph/fastify. Copy it to the fork's default branch as .sternway.yml
+# (or point STERNWAY_CONFIG at this file). Facts checked on 21 Dec 2026: main is 6.0.0-alpha, 5.x runs its tests
+# with borp (node:test), 4.x with tap (`c8 tap`); fastify commits no package-lock.json, so every checkout installs
+# its dependencies (tests.setup) before any test runs there.
+source: main                           # 6.0.0-alpha: where fixes land first
+lines: ["5.x", "4.x"]                  # supported lines, newest first
+select:
+  # fastify's fix PRs: Conventional Commit titles ("fix: ...", "fix(types): ..."), and the bugfix label.
+  labels: ["bugfix", "backport", "backport 5.x", "backport 4.x"]
+  titlePrefixes: ["fix:", "fix(", "fix!:"]
+since: "2026-12-01"                    # first-night lower bound
+tests:
+  # node --test runs 5.x's node:test files and 4.x's tap-style files alike (a failed tap assertion exits non-zero).
+  perCell: "node --test {files}"
+  suite: "npm run unit"                # once per line per verify
+  timeoutSec: 600
+  setup: "npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error"
+  setupTimeoutSec: 600
+  # Only runnable test files: test/types/*.test-d.ts are tsd type tests (they prove nothing at run time), and helpers
+  # or fixtures under test/ are not tests. A fix whose only test is a type test is refused NO_TEST_IN_FIX.
+  testGlobs: ["test/**/*.test.js", "test/**/*.test.mjs", "test/**/*.test.cjs"]
+# lineOverrides:                       # per-line commands, merged over tests for that line
+#   "4.x":
+#     tests: { suite: "npm run unit" }
+budget:
+  maxDiffRatio: 3                      # backport diff <= 3x the original diff
+  allowedExtraPaths: ["test/**"]
+sensitivePaths: []                     # paths whose conflicts are never auto-resolved (add security-relevant files here)
+trace:
+  maxTags: 40                          # how far back to look for a "good" release
+  maxProbes: 14
+  tagPattern: "^v[45]\\.\\d+\\.\\d+$"  # v5.x.y and v4.x.y releases; no v6 prereleases (v6.0.0-alpha.N)
+package: { ecosystem: npm, name: fastify }
+sonar:
+  organization: "angelraph"
+  projectKey: "angelraph_fastify"
+schedule: { passEveryMin: 20, nightHours: 7 }
+pilot:
+  classifierModel: "ollama:qwen2.5:3b"   # local Ollama on the VPS (127.0.0.1:11434): no API key, no per-token cost
+  classifierTimeoutSec: 60
+wright:
+  timeoutSec: 900
+  passEnv: ["ANTHROPIC_API_KEY"]
+# report:
+#   issueNumber: 1                     # the pinned "Sternway nightly" issue; one morning comment per night

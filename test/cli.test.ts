@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { describe, expect, it, vi } from "vitest";
-import { COMMAND_HELP, USAGE, UsageError, createNightHandler, createReportHandler, isEntryPoint, main, parseCommand, type NightCommandDeps } from "../src/cli.js";
+import { COMMAND_HELP, USAGE, UsageError, createNightHandler, createOnceHandler, createReportHandler, isEntryPoint, main, parseCommand, type NightCommandDeps } from "../src/cli.js";
 import type { runHarbormaster } from "../src/crew/harbormaster.js";
 import { parseJsonLines } from "../src/durability/fsutil.js";
 import type { NightLogLine } from "../src/types.js";
@@ -104,6 +104,24 @@ describe("parseCommand", () => {
 
   it("parses once --pr N", () => {
     expect(parseCommand(["once", "--pr", "7343"])).toEqual({ kind: "once", pr: 7343 });
+  });
+
+  it("parses once --dry-run with an optional --state, and refuses --state without --dry-run", () => {
+    expect(parseCommand(["once", "--pr", "7343", "--line", "5.x", "--dry-run"])).toEqual({ kind: "once", pr: 7343, line: "5.x", dryRun: true });
+    expect(parseCommand(["once", "--dry-run", "--pr=7343", "--state", "tmp/s"])).toEqual({ kind: "once", pr: 7343, dryRun: true, state: "tmp/s" });
+    expect(() => parseCommand(["once", "--pr", "1", "--state", "x"])).toThrow("--state is only for --dry-run");
+    expect(() => parseCommand(["once", "--pr", "1", "--dry-run", "--state", " "])).toThrow("--state must not be empty");
+    expect(COMMAND_HELP.once).toContain("--dry-run");
+  });
+
+  it("routes once to the dry-run handler only with --dry-run", async () => {
+    const real = vi.fn(async () => 0);
+    const dry = vi.fn(async () => 0);
+    const once = createOnceHandler(real, dry);
+    await once({ kind: "once", pr: 1 });
+    await once({ kind: "once", pr: 2, dryRun: true });
+    expect(real).toHaveBeenCalledWith({ kind: "once", pr: 1 });
+    expect(dry).toHaveBeenCalledWith({ kind: "once", pr: 2, dryRun: true });
   });
 
   it("parses once --pr N --line L, including the = form", () => {

@@ -5,10 +5,14 @@ select:
   titlePrefixes: ["fix:", "fix("]
 since: "2026-12-01"                    # first-night lower bound
 tests:
-  perCell: "npx tap {files}"           # run only the fix's test files
+  perCell: "node --test {files}"       # the fix's test files only; runs node:test and tap-style files (default)
   suite: "npm run unit"                # once per line per night
   timeoutSec: 600
+  # setup: "npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error"  # before any test in a checkout (default; "" for none)
+  # setupTimeoutSec: 600
   # testGlobs: ["test/**", "tests/**", "**/*.test.*", "**/*.spec.*"]  # files that count as the fix's test
+# lineOverrides:                       # per-line perCell / suite / setup, merged over tests on that line
+#   "4.x": { tests: { suite: "npm run unit" } }
 budget:
   maxDiffRatio: 3                      # backport diff <= 3x original diff
   allowedExtraPaths: ["test/**"]

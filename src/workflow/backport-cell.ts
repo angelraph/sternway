@@ -21,10 +21,11 @@ import { defineWorkflow, tool, toolStep, workflowEdge, type OmegaWorkflow } from
 import { ensureWorktree, resolveCommit } from "../adapters/git.js";
 import type { GitHubAdapter, RepoRef } from "../adapters/github.js";
 import type { TirionCommand } from "../adapters/tirion.js";
-import type { SternwayConfig } from "../config.js";
+import { withLineTests, type SternwayConfig } from "../config.js";
 import { runAssayer, type SonarReader } from "../crew/assayer.js";
 import { runPilot, type ConflictClassifier } from "../crew/pilot.js";
 import { runRegistrar, type OmegaCli } from "../crew/registrar.js";
+import { runLogSetupLogger } from "../crew/setup.js";
 import { EXPOSE_FILE, evidencePathFor, survey, type CommandRunner, type ExposeEvidence } from "../crew/surveyor.js";
 import { runWright } from "../crew/wright.js";
 import type { CellCheckpoint, CheckpointStore } from "../durability/checkpoint.js";
@@ -43,6 +44,8 @@ export const WORKFLOW_ID = "backport-cell";
 const NEXT_PATH = "output.content.next";
 /** The first resolve -> verify pass plus the one Sonar retry. */
 const RESOLVE_PASSES = 2;
+/** What a dry run's verify step reports: it neither runs the Assayer, pushes nor waits for SonarQube. */
+export const DRY_RUN_VERIFY = "skipped in dry run (no push, no SonarQube wait, no PR)";
 
 const STEP_AGENT: Record<BackportCellStepId, AgentName | undefined> = {
   prepare: undefined,
@@ -95,7 +98,8 @@ export interface BackportCellInput {
   /** The local clone of the patient repo that owns the worktrees. */
   repo: string;
   stateRoot: string;
-  config: Pick<SternwayConfig, "tests" | "budget" | "sensitivePaths" | "pilot" | "wright" | "sonar">;
+  /** Tests run with the cell line's lineOverrides merged over `tests`. */
+  config: Pick<SternwayConfig, "tests" | "budget" | "sensitivePaths" | "pilot" | "wright" | "sonar"> & Partial<Pick<SternwayConfig, "lineOverrides">>;
   repoRef: RepoRef;
   /** The fix's trace, for the PR body's origin section. */
   trace?: Trace;
@@ -106,6 +110,11 @@ export interface BackportCellInput {
    * step is skipped (no PR, no Omega receipts). The cell's result branch (cell.branch) is kept.
    */
   replay?: boolean;
+  /**
+   * `sternway once --dry-run`: prepare, expose, pick and resolve run for real; verify stops the run with outcome
+   * "dry_run" (DRY_RUN_VERIFY), so nothing is pushed, no PR is opened and no Omega receipt is written.
+   */
+  dryRun?: boolean;
 }
 
 export interface BackportCellDeps {
@@ -132,9 +141,9 @@ export interface BackportCellOutput {
   cell: Cell;
   /**
    * registered: the draft PR exists. replayed: a replay passed verify (no Registrar). ended: a refusal or exposure
-   * stopped the cell. waiting: try again next pass.
+   * stopped the cell. waiting: try again next pass. dry_run: a dry run reached verify.
    */
-  outcome: "registered" | "replayed" | "ended" | "waiting" | "terminal";
+  outcome: "registered" | "replayed" | "ended" | "waiting" | "terminal" | "dry_run";
   /** The step the cell stopped at. */
   step?: BackportCellStepId;
   reason?: string;
@@ -143,7 +152,7 @@ export interface BackportCellOutput {
 }
 
 interface Stop {
-  outcome: "ended" | "waiting" | "registered" | "replayed";
+  outcome: "ended" | "waiting" | "registered" | "replayed" | "dry_run";
   step: BackportCellStepId;
   reason?: string;
 }
@@ -168,6 +177,8 @@ export async function runBackportCell(input: BackportCellInput, deps: BackportCe
   const pass = deps.pass ?? 0;
   const id = input.cell.id;
   const runDir = deps.runLog.dir;
+  const config = withLineTests(input.config, input.cell.line);
+  const setupLog = (agent: AgentName, step: BackportCellStepId) => runLogSetupLogger(deps.runLog, { pass, cell: id, agent, step });
   const stored = await deps.checkpoints.load(id);
   let cell: Cell = stored?.cell ?? input.cell;
   if (isTerminal(cell)) return { cell, outcome: "terminal", ...(cell.refusal === undefined ? {} : { reason: cell.refusal.detail }) };
@@ -222,7 +233,16 @@ export async function runBackportCell(input: BackportCellInput, deps: BackportCe
         exposure = evidence.classification;
         detail = `${evidence.reason.rule}: ${evidence.reason.match}`;
       } else {
-        const out = await survey({ cell, repo: input.repo, stateRoot: input.stateRoot, runDir, config: input.config, ...(deps.runner === undefined ? {} : { runner: deps.runner }), now });
+        const out = await survey({
+          cell,
+          repo: input.repo,
+          stateRoot: input.stateRoot,
+          runDir,
+          config,
+          setupLog: setupLog("Surveyor", "expose"),
+          ...(deps.runner === undefined ? {} : { runner: deps.runner }),
+          now,
+        });
         exposure = out.exposure;
         detail = `${out.reason.rule}: ${out.reason.match}`;
       }
@@ -237,7 +257,7 @@ export async function runBackportCell(input: BackportCellInput, deps: BackportCe
         cell,
         repo: input.repo,
         stateRoot: input.stateRoot,
-        config: input.config,
+        config,
         runLog: deps.runLog,
         pass,
         journal: deps.journal,
@@ -257,7 +277,7 @@ export async function runBackportCell(input: BackportCellInput, deps: BackportCe
       }
       const retry = saved?.workflow?.retry;
       const out = await runWright(
-        { cell, worktreePath: await worktree(), stateRoot: input.stateRoot, config: input.config, ...(retry === undefined ? {} : { sonarFailures: retry }) },
+        { cell, worktreePath: await worktree(), stateRoot: input.stateRoot, config, ...(retry === undefined ? {} : { sonarFailures: retry }) },
         {
           supervisor: deps.supervisor,
           tirion: deps.tirion,
@@ -279,16 +299,26 @@ export async function runBackportCell(input: BackportCellInput, deps: BackportCe
       return { next: "continue", resolve: out.result, commit: out.commitSha ?? null };
     },
     verify: async () => {
+      if (input.dryRun === true) return end("verify", "dry_run", DRY_RUN_VERIFY);
       const out = await runAssayer(
         {
           cell,
           worktreePath: await worktree(),
           runDir,
-          config: input.config,
+          config,
           ...(input.remote === undefined ? {} : { remote: input.remote }),
           ...(input.replay === true ? { publish: false } : {}),
         },
-        { checkpoints: deps.checkpoints, journal: deps.journal, runLog: deps.runLog, sonar: deps.sonar, pass, now, ...(deps.runner === undefined ? {} : { runner: deps.runner }) },
+        {
+          checkpoints: deps.checkpoints,
+          journal: deps.journal,
+          runLog: deps.runLog,
+          sonar: deps.sonar,
+          pass,
+          now,
+          setupLog: setupLog("Assayer", "verify"),
+          ...(deps.runner === undefined ? {} : { runner: deps.runner }),
+        },
       );
       cell = out.cell;
       if (out.result === "passed") return { next: "continue", headSha: out.headSha };

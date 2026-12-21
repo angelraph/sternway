@@ -3,10 +3,11 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { stringify } from "yaml";
-import { ConfigError, loadConfig, loadConfigFile, parseConfig } from "../src/config.js";
+import { ConfigError, DEFAULT_TEST_SETUP, loadConfig, loadConfigFile, parseConfig, testsFor, withLineTests } from "../src/config.js";
 import { makeTempDir, removeTempDir } from "./helpers/child.js";
 
 const examplePath = fileURLToPath(new URL("../.sternway.example.yml", import.meta.url));
+const patientPath = fileURLToPath(new URL("../docs/patient/fastify.sternway.yml", import.meta.url));
 
 const minimal = {
   source: "main",
@@ -36,11 +37,14 @@ describe("loadConfigFile", () => {
       select: { labels: ["backport", "backport 5.x", "backport 4.x"], titlePrefixes: ["fix:", "fix("] },
       since: "2026-12-01",
       tests: {
-        perCell: "npx tap {files}",
+        perCell: "node --test {files}",
         suite: "npm run unit",
         timeoutSec: 600,
         testGlobs: ["test/**", "tests/**", "**/*.test.*", "**/*.spec.*"],
+        setup: DEFAULT_TEST_SETUP,
+        setupTimeoutSec: 600,
       },
+      lineOverrides: {},
       budget: { maxDiffRatio: 3, allowedExtraPaths: ["test/**"] },
       sensitivePaths: ["lib/security/**"],
       trace: { maxTags: 40, maxProbes: 14, tagPattern: String.raw`^v\d+\.\d+\.\d+$` },
@@ -52,6 +56,22 @@ describe("loadConfigFile", () => {
       report: {},
       bench: { sonar: false },
     });
+  });
+
+  it("validates the patient config for angelraph/fastify", async () => {
+    const config = await loadConfigFile(patientPath);
+    expect(config).toMatchObject({
+      source: "main",
+      lines: ["5.x", "4.x"],
+      tests: { perCell: "node --test {files}", suite: "npm run unit", setup: DEFAULT_TEST_SETUP },
+      package: { ecosystem: "npm", name: "fastify" },
+      sonar: { organization: "angelraph", projectKey: "angelraph_fastify" },
+      schedule: { passEveryMin: 20, nightHours: 7 },
+      report: {},
+    });
+    const tags = new RegExp(config.trace.tagPattern);
+    expect(["v5.9.0", "v4.29.1", "v5.0.0"].every((tag) => tags.test(tag))).toBe(true);
+    expect(["v6.0.0-alpha.7", "v6.0.0", "v3.29.5", "v5.0.0-rc.1"].some((tag) => tags.test(tag))).toBe(false);
   });
 
   describe("with a temp file", () => {
@@ -94,9 +114,37 @@ describe("loadConfig", () => {
     ]);
   });
 
+  it("defaults perCell to node --test and the setup to npm install", () => {
+    const config = loadConfig(stringify({ ...minimal, tests: { suite: "npm run unit" } }));
+    expect(config.tests).toMatchObject({ perCell: "node --test {files}", setup: DEFAULT_TEST_SETUP, setupTimeoutSec: 600 });
+    expect(loadConfig(stringify({ ...minimal, tests: { suite: "x", setup: "" } })).tests.setup).toBe("");
+  });
+
+  it("merges a line's overrides over tests, for that line only", () => {
+    const config = loadConfig(
+      stringify({ ...minimal, lines: ["5.x", "4.x"], lineOverrides: { "4.x": { tests: { suite: "npm run unit:tap", setup: "npm ci" } }, main: { tests: { perCell: "npx borp {files}" } } } }),
+    );
+    expect(testsFor(config, "4.x")).toEqual({ ...config.tests, suite: "npm run unit:tap", setup: "npm ci" });
+    expect(testsFor(config, "main")).toEqual({ ...config.tests, perCell: "npx borp {files}" });
+    expect(testsFor(config, "5.x")).toBe(config.tests);
+    expect(testsFor(config, undefined)).toBe(config.tests);
+    expect(testsFor({ tests: config.tests }, "4.x")).toBe(config.tests);
+    expect(testsFor({ tests: config.tests, lineOverrides: { "4.x": {} } }, "4.x")).toBe(config.tests);
+    expect(withLineTests(config, "4.x").tests.suite).toBe("npm run unit:tap");
+    expect(config.tests.suite).toBe("npm run unit");
+  });
+
+  it("rejects an override for a line that is not configured, and unknown override fields", () => {
+    expect(problemsOf({ ...minimal, lineOverrides: { "3.x": { tests: { suite: "x" } }, "5.x": { tests: { timeoutSec: 5 } } } })).toEqual([
+      "lineOverrides.5.x.tests.timeoutSec: unknown field",
+      "lineOverrides.3.x: not the source or a configured line",
+    ]);
+    expect(problemsOf({ ...minimal, lineOverrides: { "3.x": { tests: { suite: "x" } } } })).toEqual(["lineOverrides.3.x: not the source or a configured line"]);
+  });
+
   it("reports a missing required field by path", () => {
-    expect(problemsOf({ ...minimal, sonar: undefined, tests: { suite: "npm run unit" } })).toEqual([
-      expect.stringMatching(/^tests\.perCell: /),
+    expect(problemsOf({ ...minimal, sonar: undefined, tests: { perCell: "node --test {files}" } })).toEqual([
+      expect.stringMatching(/^tests\.suite: /),
       expect.stringMatching(/^sonar: /),
     ]);
   });

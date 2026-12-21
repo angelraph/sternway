@@ -6,9 +6,10 @@
 import { join } from "node:path";
 import { checkoutFiles, commitInfo, diffNumstat, ensureLocalBranch, ensureWorktree, firstParentAt, pushForBenchSonar, resolveCommit, restoreWorktree } from "../adapters/git.js";
 import type { RepoRef } from "../adapters/github.js";
-import type { SternwayConfig } from "../config.js";
+import { testsFor, type SternwayConfig } from "../config.js";
 import { readSonarGate } from "../crew/assayer.js";
-import { runFixTests, runShellCommand } from "../crew/surveyor.js";
+import { runLogSetupLogger } from "../crew/setup.js";
+import { SETUP_FAILED_RULE, runFixTestsWithSetup, runShellCommand } from "../crew/surveyor.js";
 import { lineRef } from "../crew/tracer.js";
 import { writeFileAtomic } from "../durability/fsutil.js";
 import type { RunLog } from "../durability/runlog.js";
@@ -37,7 +38,7 @@ export interface BenchRunInput {
   benchDir: string;
   /** tracebench/: its newest summary is kept in RESULTS.md. */
   traceDir: string;
-  config: Pick<SternwayConfig, "tests" | "budget" | "sensitivePaths" | "pilot" | "wright" | "sonar" | "bench">;
+  config: Pick<SternwayConfig, "tests" | "budget" | "sensitivePaths" | "pilot" | "wright" | "sonar" | "bench"> & Partial<Pick<SternwayConfig, "lineOverrides">>;
   repoRef: RepoRef;
   remote?: string;
   /** results/<date>; defaults to the unfinished run's date, else today. */
@@ -164,7 +165,9 @@ export async function runBench(input: BenchRunInput, deps: BenchRunDeps): Promis
     try {
       await restoreWorktree(wt, head);
       await checkoutFiles(wt, prepared.humanSha, files);
-      const run = await runFixTests(wt, files, input.config.tests, runner);
+      const log = runLogSetupLogger(deps.runLog, { cell: cell.id, agent: "Assayer", step: "bench.behaviour" });
+      const run = await runFixTestsWithSetup(wt, files, testsFor(input.config, cell.line), { runner, log });
+      if (run.reason.rule === SETUP_FAILED_RULE) return { files, reason: `${run.reason.match}; the human backport's tests did not run` };
       return { files, passed: run.result.exitCode === 0 && !run.result.timedOut };
     } finally {
       await restoreWorktree(wt, head);

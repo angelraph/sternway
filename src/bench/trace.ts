@@ -7,6 +7,7 @@ import { ensureClone, listTags } from "../adapters/git.js";
 import type { GitHubReader, RepoRef } from "../adapters/github.js";
 import type { SternwayConfig } from "../config.js";
 import { lineRef, probeAt, type TracerInput } from "../crew/tracer.js";
+import { runLogSetupLogger } from "../crew/setup.js";
 import { runShellCommand, type CommandRunner } from "../crew/surveyor.js";
 import { writeFileAtomic } from "../durability/fsutil.js";
 import type { RunLog } from "../durability/runlog.js";
@@ -27,7 +28,7 @@ export interface TraceBenchInput {
   stateRoot: string;
   traceDir: string;
   benchDir: string;
-  config: Pick<SternwayConfig, "tests" | "trace">;
+  config: Pick<SternwayConfig, "tests" | "trace"> & Partial<Pick<SternwayConfig, "source" | "lineOverrides">>;
   repoRef: RepoRef;
   date?: string;
 }
@@ -88,19 +89,21 @@ function atOrAfter(tag: string, introduced: string): boolean {
   return a !== undefined && b !== undefined && compareVersions(a, b) >= 0;
 }
 
-/** Probes per tag, run once each; the clone is the Tracer's own. */
+/** Probes per tag of one line (with that line's test commands), run once each; the clone is the Tracer's own. */
 class Prober {
   readonly probes: Record<string, ProbeVerdict> = {};
   private readonly tracer: TracerInput;
+  private readonly line: string;
 
-  constructor(tracer: TracerInput) {
+  constructor(tracer: TracerInput, line: string) {
     this.tracer = tracer;
+    this.line = line;
   }
 
   async verdict(tag: string): Promise<ProbeVerdict> {
     const known = this.probes[tag];
     if (known !== undefined) return known;
-    const probe = await probeAt(this.tracer, tag);
+    const probe = await probeAt(this.tracer, tag, this.line);
     const verdict = PROBE_VERDICT[probe.verdict];
     this.probes[tag] = verdict;
     return verdict;
@@ -128,7 +131,7 @@ async function scoreLine(tracer: TracerInput, trace: Trace, advisory: AdvisoryLi
   const introduced =
     trace.ranges.find((range) => range.line === advisory.line)?.introduced ??
     (await listTags(tracer.clonePath, pattern, { mergedInto: ref, contains: trace.origin.sha, order: "oldest-first" }))[0];
-  const prober = new Prober(tracer);
+  const prober = new Prober(tracer, advisory.line);
   const maxProbes = tracer.config.trace.maxTags;
   const fixed = introduced === undefined ? undefined : await findFixed(prober, tags, introduced, maxProbes);
   const sternway = { ...(introduced === undefined ? {} : { introduced }), ...(fixed === undefined ? {} : { fixed }) };
@@ -168,14 +171,21 @@ export async function runTraceBench(input: TraceBenchInput, deps: TraceBenchDeps
     if (sha === undefined) return notRun(item, "not_run", `missing SHA ${item.fixCommit} (fixCommit) in the clone`);
     const fix: Fix = await fixFromCommit(clone, item.fixPr, sha, input.config.tests.testGlobs);
     if (fix.testFiles.length === 0) return notRun(item, "not_run", "no runnable test: the fix changes no test file");
-    const config = { lines: item.lines.map((line) => line.line), tests: input.config.tests, trace: input.config.trace };
+    const { tests, trace: traceConfig, source, lineOverrides } = input.config;
+    const config: TracerInput["config"] = {
+      lines: item.lines.map((line) => line.line),
+      tests,
+      trace: traceConfig,
+      ...(source === undefined ? {} : { source }),
+      ...(lineOverrides === undefined ? {} : { lineOverrides }),
+    };
     const trace = await traceFix({ fix, sourceRepo: input.sourceRepo, stateRoot: input.stateRoot, config, github: deps.github, repo: input.repoRef, runLog: deps.runLog, runner, now });
     const result: TraceCaseResult = { ...baseResult(item), status: "ran", origin: trace.origin, ...(trace.reason === undefined ? {} : { reason: trace.reason }) };
     if (item.kind === "control") {
       const files = await originFiles(clone, trace);
       return { ...result, originFiles: files, controlPassed: trace.origin !== "unknown" && controlPasses(files, fix.files) };
     }
-    const tracer: TracerInput = { fix, clonePath: clone, config, runner };
+    const tracer: TracerInput = { fix, clonePath: clone, config, runner, setupLog: runLogSetupLogger(deps.runLog, { agent: "Tracer", step: "tracebench.probe" }) };
     for (const advisory of item.lines) result.lines.push(await scoreLine(tracer, trace, advisory, pattern));
     return { ...result, verdict: caseVerdict(result.lines.map((line) => line.verdict)) };
   };

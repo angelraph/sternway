@@ -11,10 +11,12 @@ import type { Journal } from "../durability/journal.js";
 import type { RunLog } from "../durability/runlog.js";
 import { cellBranch } from "../policy/branch-guard.js";
 import type { Cell, Exposure, RefusalCode, SonarGate, SonarIssueRecord, TestFailure, TestVerdict, VerifyRecord } from "../types.js";
+import { SETUP_TAIL_LINES, ensureDependencies, type SetupLogger, type SetupResult } from "./setup.js";
 import {
   EXPOSE_FILE,
+  SETUP_FAILED_RULE,
   evidencePathFor,
-  runFixTests,
+  runFixTestsWithSetup,
   runShellCommand,
   tailLines,
   testFileOrigins,
@@ -29,6 +31,8 @@ import type { SonarFailures } from "./wright.js";
 export type { TestVerdict } from "../types.js";
 
 export const VERIFY_FILE = "verify.json";
+/** A failed dependency setup during verify: the SetupResult with its last lines. */
+export const SETUP_FILE = "setup.json";
 /** Wright attempts after which a failed verify refuses instead of sending the cell back. */
 export const MAX_WRIGHT_ATTEMPTS = 2;
 
@@ -41,6 +45,7 @@ export interface AssayerInput {
   worktreePath: string;
   /** runs/<night>: verify.json goes to <runDir>/evidence/<cellId>/, the Surveyor's expose.json is read there. */
   runDir: string;
+  /** The tests of the cell's line (lineOverrides already merged). */
   config: { tests: SternwayConfig["tests"]; sonar: SternwayConfig["sonar"] };
   /** The draft PR of this branch, when one exists: the gate is then read for the PR. */
   pullRequest?: number;
@@ -58,6 +63,8 @@ export interface AssayerDeps {
   runLog: RunLog;
   sonar: SonarReader;
   runner?: CommandRunner;
+  /** Logs each dependency setup (test.setup). */
+  setupLog?: SetupLogger;
   pass?: number;
   now?: () => Date;
 }
@@ -185,27 +192,38 @@ interface Context {
   head: string;
   base: string;
   runner: CommandRunner;
+  setupLog: SetupLogger | undefined;
   now: () => Date;
+}
+
+function testRunOptions(ctx: Context): { runner: CommandRunner; log: SetupLogger | undefined } {
+  return { runner: ctx.runner, log: ctx.setupLog };
+}
+
+/** A setup that failed before a run, or undefined. */
+function failedSetup(run: Pick<FixTestRun, "reason" | "setup">): SetupResult | undefined {
+  return run.reason.rule === SETUP_FAILED_RULE ? run.setup : undefined;
 }
 
 /**
  * The red run: the Surveyor's stored exposure for this base SHA when present; otherwise the fix's test files
  * from the merge on the line's base SHA, with the worktree put back on the branch head afterwards.
  */
-async function redRun(ctx: Context): Promise<VerifyEvidence["red"]> {
+async function redRun(ctx: Context): Promise<{ red: VerifyEvidence["red"]; setup?: SetupResult | undefined }> {
   const { cell } = ctx.input;
   const exposePath = evidencePathFor(ctx.input.runDir, cell.id, EXPOSE_FILE);
   const stored = await readExpose(exposePath);
   if (stored?.baseSha === ctx.base && stored.fixMergeSha === cell.fix.mergeSha) {
     const { command, exitCode, timedOut, classification, reason, outputTail } = stored;
-    return { source: "expose", evidencePath: exposePath, command, exitCode, timedOut, classification, reason, outputTail };
+    return { red: { source: "expose", evidencePath: exposePath, command, exitCode, timedOut, classification, reason, outputTail } };
   }
   try {
     await checkoutDetached(ctx.wt, ctx.base);
     await checkoutFiles(ctx.wt, cell.fix.mergeSha, cell.fix.testFiles);
-    const run = await runFixTests(ctx.wt, cell.fix.testFiles, ctx.input.config.tests, ctx.runner);
+    const run = await runFixTestsWithSetup(ctx.wt, cell.fix.testFiles, ctx.input.config.tests, testRunOptions(ctx));
     const { exitCode, timedOut } = run.result;
-    return { source: "run", command: run.command, exitCode, timedOut, classification: run.reason.exposure, reason: run.reason, outputTail: tailLines(run.result.output) };
+    const red: VerifyEvidence["red"] = { source: "run", command: run.command, exitCode, timedOut, classification: run.reason.exposure, reason: run.reason, outputTail: tailLines(run.result.output) };
+    return { red, setup: failedSetup(run) };
   } finally {
     await restoreWorktree(ctx.wt, ctx.base);
     await checkoutBranch(ctx.wt, ctx.branch);
@@ -217,17 +235,20 @@ async function greenRun(ctx: Context): Promise<{ run: FixTestRun; evidence: Expo
   const { cell } = ctx.input;
   try {
     const origins = await testFileOrigins(ctx.wt, cell.fix.testFiles);
-    const run = await runFixTests(ctx.wt, cell.fix.testFiles, ctx.input.config.tests, ctx.runner);
+    const run = await runFixTestsWithSetup(ctx.wt, cell.fix.testFiles, ctx.input.config.tests, testRunOptions(ctx));
     return { run, evidence: testRunEvidence(cell, ctx.base, origins, run, ctx.now()) };
   } finally {
     await restoreWorktree(ctx.wt, ctx.head);
   }
 }
 
-async function suiteRun(ctx: Context): Promise<Pick<FixTestRun, "command" | "result">> {
-  const command = ctx.input.config.tests.suite;
+/** The line's suite on the head, after the dependency setup; a failed setup returns it instead of a run. */
+async function suiteRun(ctx: Context): Promise<{ run: Pick<FixTestRun, "command" | "result"> } | { setup: SetupResult }> {
+  const { tests } = ctx.input.config;
   try {
-    return { command, result: await ctx.runner(command, { cwd: ctx.wt, timeoutMs: ctx.input.config.tests.timeoutSec * 1000 }) };
+    const setup = await ensureDependencies(ctx.wt, tests, testRunOptions(ctx));
+    if (setup?.ok === false) return { setup };
+    return { run: { command: tests.suite, result: await ctx.runner(tests.suite, { cwd: ctx.wt, timeoutMs: tests.timeoutSec * 1000 }) } };
   } finally {
     await restoreWorktree(ctx.wt, ctx.head);
   }
@@ -250,7 +271,7 @@ export async function runAssayer(input: AssayerInput, deps: AssayerDeps): Promis
   const expected = cell.wright?.commitSha ?? cell.pick?.sha;
   if (expected !== undefined && expected !== head) throw new Error(`${branch} is at ${head}, not at the commit to verify ${expected}`);
 
-  const ctx: Context = { input, wt, branch, head, base: await resolveCommit(wt, cell.baseSha), runner: deps.runner ?? runShellCommand, now };
+  const ctx: Context = { input, wt, branch, head, base: await resolveCommit(wt, cell.baseSha), runner: deps.runner ?? runShellCommand, setupLog: deps.setupLog, now };
   let record: VerifyRecord = cell.verify?.headSha === head ? cell.verify : { headSha: head, redBefore: false, greenAfter: false, suitePassed: false };
 
   const save = async (): Promise<void> => {
@@ -282,15 +303,26 @@ export async function runAssayer(input: AssayerInput, deps: AssayerDeps): Promis
     const why = cell.pick?.result === "conflict" ? `after ${attempts} Wright attempts` : "on a clean pick, which the Wright cannot rework";
     return refuse(code, `${detail} ${why}`, { attempts });
   };
+  /** A failed dependency setup proves nothing either way: EXPOSURE_UNKNOWN, its last lines in setup.json. */
+  const setupRefusal = async (setup: SetupResult, before: string): Promise<AssayerOutput> => {
+    const path = evidencePathFor(input.runDir, cell.id, SETUP_FILE);
+    await writeJson(path, setup);
+    const exit = setup.timedOut ? "timed out" : `exit ${String(setup.exitCode)}`;
+    const detail = `tests.setup \`${setup.command}\` failed before the ${before} (${exit}); its last ${SETUP_TAIL_LINES} lines are in ${path}`;
+    return refuse("EXPOSURE_UNKNOWN", detail, { setup: path });
+  };
 
   // 1. red -> green
   if (record.tests === undefined) {
-    const red = await redRun(ctx);
+    const { red, setup } = await redRun(ctx);
+    if (setup !== undefined) return setupRefusal(setup, `red run at ${ctx.base}`);
     const redBefore = red.classification === "affected";
     if (!redBefore) {
       return refuse("EXPOSURE_UNKNOWN", `the fix's test did not fail on ${cell.line} at ${ctx.base} (${red.reason.rule}: ${red.reason.match}); red->green cannot be proven`);
     }
     const green = await greenRun(ctx);
+    const greenSetup = failedSetup(green.run);
+    if (greenSetup !== undefined) return setupRefusal(greenSetup, `green run on ${head}`);
     const greenAfter = passed(green.run);
     const tests: TestVerdict = greenAfter ? "red_to_green" : "still_red";
     const evidencePath = evidencePathFor(input.runDir, cell.id, VERIFY_FILE);
@@ -304,7 +336,9 @@ export async function runAssayer(input: AssayerInput, deps: AssayerDeps): Promis
 
   // 2. the line's suite
   if (record.tests === "red_to_green" && record.suite === undefined) {
-    const suite = await suiteRun(ctx);
+    const suiteOut = await suiteRun(ctx);
+    if ("setup" in suiteOut) return setupRefusal(suiteOut.setup, `suite on ${head}`);
+    const suite = suiteOut.run;
     const ok = passed(suite);
     const evidencePath = record.evidencePath ?? evidencePathFor(input.runDir, cell.id, VERIFY_FILE);
     const evidence = JSON.parse(await readFile(evidencePath, "utf8")) as VerifyEvidence;

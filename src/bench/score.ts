@@ -30,8 +30,11 @@ export interface CaseObservation {
   status: "ran" | "not_run" | "error";
   reason?: string;
   sternway?: SternwayOutcome;
-  /** The human backport's own test files on Sternway's branch; undefined when not checked (no branch, none case). */
-  behaviour?: { files: string[]; passed: boolean } | { files: []; reason: string };
+  /**
+   * The human backport's own test files on Sternway's branch; undefined when not checked (no branch, none case). A
+   * reason instead of `passed`: nothing ran (no test file, or the dependency setup failed).
+   */
+  behaviour?: { files: string[]; passed: boolean } | { files: string[]; reason: string };
   gate: GateObservation;
   diff?: { sternway: DiffStats; human?: DiffStats };
   costUsd: number;

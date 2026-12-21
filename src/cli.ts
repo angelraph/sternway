@@ -9,6 +9,7 @@ import { COMMAND_HELP, USAGE, isHelpTopic, type HelpTopic } from "./cli-help.js"
 import { admitWorker, omegaCliAdmissionRunner, resolveOmegaCommand, type AdmissionRunner } from "./crew/admission.js";
 import type { LineName } from "./types.js";
 import { RunLog } from "./durability/runlog.js";
+import { createDryRunHandler } from "./workflow/dry-run.js";
 import { loadNightState, runNight, runOnce, type NightDeps } from "./workflow/night.js";
 import { createNightCrew, loadCrewSetup, type CrewSetup } from "./workflow/night-crew.js";
 
@@ -20,7 +21,8 @@ export type BenchCommand =
 
 export type Command =
   | { kind: "night"; hours?: number; every?: number }
-  | { kind: "once"; pr: number; line?: LineName }
+  /** dryRun: no push, PR, comment or Omega receipt; state: the dry run's state folder (default: a temp folder). */
+  | { kind: "once"; pr: number; line?: LineName; dryRun?: true; state?: string }
   | BenchCommand
   | { kind: "report"; night?: string }
   | { kind: "admit" }
@@ -77,15 +79,21 @@ function parseNight(args: string[]): Command {
 }
 
 function parseOnce(args: string[]): Command {
-  const { values } = strictParse("once", args, { pr: { type: "string" }, line: { type: "string" } });
-  const pr = parsePr(values.pr);
-  if (values.line === undefined) {
-    return { kind: "once", pr };
-  }
-  if (values.line.trim() === "") {
-    throw new UsageError("once: --line must not be empty");
-  }
-  return { kind: "once", pr, line: values.line };
+  const values = benchParse("once", args, { pr: { type: "string" }, line: { type: "string" }, "dry-run": { type: "boolean" }, state: { type: "string" } });
+  const pr = parsePr(stringFlag(values, "pr"));
+  const line = stringFlag(values, "line");
+  const state = stringFlag(values, "state");
+  const dryRun = values["dry-run"] === true;
+  if (line?.trim() === "") throw new UsageError("once: --line must not be empty");
+  if (state !== undefined && !dryRun) throw new UsageError("once: --state is only for --dry-run");
+  if (state?.trim() === "") throw new UsageError("once: --state must not be empty");
+  return {
+    kind: "once",
+    pr,
+    ...(line === undefined ? {} : { line }),
+    ...(dryRun ? { dryRun: true as const } : {}),
+    ...(state === undefined ? {} : { state }),
+  };
 }
 
 function benchParse(command: string, args: string[], options: Record<string, { type: "string" | "boolean" }>) {
@@ -378,12 +386,17 @@ export function isEntryPoint(moduleUrl: string, scriptPath: string | undefined):
   return moduleUrl === pathToFileURL(realpathSync(scriptPath)).href;
 }
 
+/** `once` runs for real through `night`'s handler, or as a dry run (`--dry-run`) through its own. */
+export function createOnceHandler(real: CommandHandler, dryRun: CommandHandler): CommandHandler {
+  return (command) => (command.kind === "once" && command.dryRun === true ? dryRun(command) : real(command));
+}
+
 if (isEntryPoint(import.meta.url, process.argv[1])) {
   const nightHandler = createNightHandler();
   process.exitCode = await main(process.argv.slice(2), {
     admit: createAdmitHandler(),
     night: nightHandler,
-    once: nightHandler,
+    once: createOnceHandler(nightHandler, createDryRunHandler({ io: defaultIo })),
     report: createReportHandler(),
     bench: createBenchHandler({ io: defaultIo }),
   });

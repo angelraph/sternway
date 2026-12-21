@@ -196,6 +196,20 @@ export async function findCommitWithMessage(worktree: string, text: string, sinc
   return nonEmptyLines(out)[0];
 }
 
+export interface CommitSubject {
+  sha: string;
+  subject: string;
+}
+
+/** Commits reachable from `ref` whose message contains `text` literally, newest first. */
+export async function commitsWithText(dir: string, ref: string, text: string): Promise<CommitSubject[]> {
+  const out = await git(dir).raw(["log", "--format=%H%x09%s", "--fixed-strings", `--grep=${text}`, ref]);
+  return nonEmptyLines(out).map((line) => {
+    const tab = line.indexOf("\t");
+    return { sha: line.slice(0, tab), subject: line.slice(tab + 1) };
+  });
+}
+
 /** The patch a commit made against its first parent (for a merge: everything the merged branch brought). */
 export async function commitPatch(dir: string, sha: string): Promise<string> {
   return git(dir).raw(["diff", "--no-color", `${sha}^1`, sha]);

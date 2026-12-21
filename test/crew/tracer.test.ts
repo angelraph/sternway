@@ -6,8 +6,10 @@ import {
   attributeOrigin,
   computeRanges,
   expectedProbes,
+  findBounds,
   lineRef,
   originLine,
+  probeAt,
   runBisect,
   summarizeBisectLog,
   verdictOf,
@@ -119,6 +121,47 @@ describe("runBisect", { timeout: 60_000 }, () => {
     expect(await runBisect({ ...input, runner: again })).toEqual({ kind: "found", sha: repo.commits[9], probes: 1, skips: 0 });
     expect(again.calls).toBe(0);
     expect(await readFile(input.logPath, "utf8")).toBe(concluded);
+  });
+});
+
+describe("probes with the dependency setup and per-line tests", { timeout: 60_000 }, () => {
+  /** Fails tests.setup ("install"), records every command, and runs nothing else. */
+  function recording(setupOk: boolean): CommandRunner & { commands: string[] } {
+    const commands: string[] = [];
+    const runner = async (command: string): Promise<CommandResult> => {
+      commands.push(command);
+      if (command === "install") return { exitCode: setupOk ? 0 : 1, timedOut: false, output: setupOk ? "" : "npm error ETARGET", durationMs: 0 };
+      return { ...red, durationMs: 0 };
+    };
+    return Object.assign(runner, { commands });
+  }
+
+  it("skips a probe whose dependency setup fails, without running the test", async () => {
+    const runner = recording(false);
+    const config = { ...traceConfig(), tests: { ...traceConfig().tests, setup: "install" } };
+    const probe = await probeAt({ ...tracer(runner), config }, repo.commits[20] ?? "");
+    expect(probe).toMatchObject({ verdict: "skip", classification: { exposure: "unknown", rule: "setup_failed" } });
+    expect(runner.commands).toEqual(["install"]);
+  });
+
+  it("names each tried tag's verdict and rule when no tag is good", async () => {
+    const bounds = await findBounds({ ...tracer(fixedRunner(red)), config: traceConfig({ maxTags: 2 }) });
+    expect(bounds).toEqual({ kind: "unknown", reason: "NO_GOOD_TAG", detail: "the test passes on none of 2 tag(s) tried: v1.4.0 bad (assertion), v1.3.0 bad (assertion)" });
+  });
+
+  it("counts setup failures as bisect skips, so too many of them end the trace", async () => {
+    const runner = recording(false);
+    const input = bisectInput("setup-skips", runner, 30, 8);
+    const outcome = await runBisect({ ...input, config: { ...input.config, tests: { ...input.config.tests, setup: "install" } } });
+    expect(outcome).toMatchObject({ kind: "unknown", reason: "TOO_MANY_SKIPS", skips: 4 });
+  });
+
+  it("probes the source with its overrides and each line's newest tag with that line's", async () => {
+    const runner = recording(true);
+    const config = { ...traceConfig(), source: "main", lineOverrides: { main: { tests: { perCell: "main-run {files}" } }, "1.x": { tests: { perCell: "one-run {files}" } } } };
+    await probeAt({ ...tracer(runner), config }, repo.commits[20] ?? "");
+    await computeRanges({ ...tracer(runner), config }, repo.commits[5] ?? "");
+    expect(runner.commands).toEqual(["main-run test/parse.test.mjs", "one-run test/parse.test.mjs", "node --test test/parse.test.mjs"]);
   });
 });
 

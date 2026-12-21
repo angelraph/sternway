@@ -1,4 +1,4 @@
-import { readFile, writeFile, mkdir } from "node:fs/promises";
+import { readFile, writeFile, mkdir, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { remoteSha } from "../../src/adapters/git.js";
@@ -352,6 +352,59 @@ describe("runAssayer", { timeout: 90_000 }, () => {
     const out = await runAssayer(makeInput(prepared), makeDeps(sonar.client));
     expect(out).toMatchObject({ result: "refused", refusal: { code: "EXPOSURE_UNKNOWN" } });
     expect(sonar.calls).toEqual([]);
+  });
+
+  it("refuses EXPOSURE_UNKNOWN with setup.json when the dependency setup fails before the red run", async () => {
+    const prepared = await prepareCell(fx, 61, "clean");
+    const commands: string[] = [];
+    const runner: CommandRunner = async (command, options) => {
+      commands.push(command);
+      if (command === "install") return { exitCode: 1, timedOut: false, output: "npm error code ETARGET\nnpm error notarget find-my-way\n", durationMs: 4 };
+      return runShellCommand(command, options);
+    };
+    const sonar = fakeSonar({});
+    const input = makeInput(prepared, { config: { tests: { ...TESTS, setup: "install" }, sonar: sonarConfig } });
+    const out = await runAssayer(input, makeDeps(sonar.client, { runner }));
+    expect(out).toMatchObject({ result: "refused", refusal: { code: "EXPOSURE_UNKNOWN" }, cell: { status: "refused" } });
+    expect(out.refusal?.detail).toContain("tests.setup `install` failed before the red run");
+    expect(commands).toEqual(["install"]);
+    const setup = JSON.parse(await readFile(join(fx.runDir, "evidence", prepared.cell.id, "setup.json"), "utf8")) as { outputTail: string[] };
+    expect(setup.outputTail).toEqual(["npm error code ETARGET", "npm error notarget find-my-way"]);
+    expect(sonar.calls).toEqual([]);
+    expect(await git(prepared.worktreePath, "rev-parse", "--abbrev-ref", "HEAD")).toBe(branchOf(prepared));
+  });
+
+  it("refuses EXPOSURE_UNKNOWN, not still_red, when the setup fails before the green run", async () => {
+    const prepared = await prepareCell(fx, 62, "clean", true);
+    const runner: CommandRunner = async (command, options) =>
+      command === "install" ? { exitCode: null, timedOut: true, output: "", durationMs: 4 } : runShellCommand(command, options);
+    const logged: boolean[] = [];
+    const input = makeInput(prepared, { config: { tests: { ...TESTS, setup: "install" }, sonar: sonarConfig } });
+    const out = await runAssayer(input, makeDeps(fakeSonar({}).client, { runner, setupLog: async (_cwd, setup) => logged.push(setup.ok) }));
+    expect(out).toMatchObject({ result: "refused", refusal: { code: "EXPOSURE_UNKNOWN" } });
+    expect(out.refusal?.detail).toContain("before the green run");
+    expect(out.refusal?.detail).toContain("timed out");
+    expect(logged).toEqual([false]);
+  });
+
+  it("installs before the suite and refuses EXPOSURE_UNKNOWN when that install fails", async () => {
+    const prepared = await prepareCell(fx, 63, "clean", true);
+    let installs = 0;
+    const runner: CommandRunner = async (command, options) => {
+      if (command !== "install") {
+        const result = await runShellCommand(command, options);
+        // node_modules goes away after the green run, so the suite's install is not cached and runs (and fails).
+        await rm(join(options.cwd, "node_modules"), { recursive: true, force: true });
+        return result;
+      }
+      installs++;
+      return installs === 1 ? { exitCode: 0, timedOut: false, output: "", durationMs: 1 } : { exitCode: 1, timedOut: false, output: "npm error E404", durationMs: 1 };
+    };
+    const input = makeInput(prepared, { config: { tests: { ...TESTS, setup: "install" }, sonar: sonarConfig } });
+    const out = await runAssayer(input, makeDeps(fakeSonar({}).client, { runner }));
+    expect(out).toMatchObject({ result: "refused", refusal: { code: "EXPOSURE_UNKNOWN" } });
+    expect(out.refusal?.detail).toContain("before the suite");
+    expect(installs).toBe(2);
   });
 
   it("refuses to verify a branch that is not at the commit it was given, and comes back from a detached HEAD", async () => {

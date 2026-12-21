@@ -118,7 +118,7 @@ export function parseRepoRef(value: string): RepoRef {
 }
 
 /** STERNWAY_CONFIG (a local file) when set, else .sternway.yml on the patient repo's default branch. */
-async function readCrewConfig(env: NodeJS.ProcessEnv, cellRepo: string): Promise<SternwayConfig> {
+export async function readCrewConfig(env: NodeJS.ProcessEnv, cellRepo: string): Promise<SternwayConfig> {
   const path = env.STERNWAY_CONFIG?.trim();
   if (path !== undefined && path !== "") return loadConfigFile(path);
   const text = await readFileAt(cellRepo, "origin/HEAD", CONFIG_FILE);
