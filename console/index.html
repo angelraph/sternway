@@ -5,9 +5,44 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="Browse Sternway’s nightly fixes, release lines and benchmark results.">
     <title>Night console · Sternway</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Crect width='20' height='20' rx='4' fill='%230B0D10'/%3E%3Cpath fill='%23E8C77A' transform='translate(3 3) scale(0.7)' d='M1 2h18v3H1zm0 6h13v3H1zm0 6h8v3H1z'/%3E%3C/svg%3E">
+    <style>html:not([data-hero=landing]) [data-hero=landing], html:not([data-hero=morning]) [data-hero=morning] { display: none !important; }</style>
   </head>
   <body style="margin:0;background:#0B0D10">
-    <div id="root"></div>
+    <!-- The first screen as static HTML, so the hero paints before the script. React replaces it on mount with the
+         same text in the same place. The script picks the hero for the address, and neither on other pages. -->
+    <div id="root"><script>document.documentElement.dataset.hero = { "": "landing", "#/": "landing", "#/morning": "morning" }[location.hash.split("?")[0]] || "";</script>
+      <div class="{{frame.frame}}" data-theme="dark" data-layout="public" data-hero="landing">
+        <header class="{{frame.top}}">
+          <a class="{{frame.brand}}" href="#/"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" fill="currentColor"><path d="M1 2h18v3H1zm0 6h13v3H1zm0 6h8v3H1z"></path></svg>Sternway</a>
+          <nav aria-label="Site"><a href="#/how">How it works</a><a href="#/trust">Trust</a><a href="#/verify">Verify</a><a href="#/docs">Docs</a><a href="#/faq">FAQ</a><a href="#/changelog">Changelog</a></nav>
+          <button class="{{frame.search}}">Jump to… <kbd>Ctrl K</kbd></button><button class="{{frame.theme}}">Light theme</button>
+          <a class="{{frame.primary}}" href="#/morning">Open console</a>
+          <button class="{{frame.menuButton}}" aria-haspopup="dialog" aria-expanded="false">Menu</button>
+        </header>
+        <main>
+          <p class="{{summary.announce}}" aria-hidden="true"></p>
+          <section class="{{summary.hero}}" aria-labelledby="static-hero-title">
+            <h1 id="static-hero-title">Every fix reaches every release line that needs it. By morning, with proof.</h1>
+            <p>When a fix lands on main, Sternway runs its own test on every supported release line, backports it where the
+              test fails, and opens a draft pull request once SonarQube passes.</p>
+            <div class="{{summary.actions}}"><a class="{{summary.filled}}" href="#/morning">Open the console</a><a class="{{summary.quiet}}" href="#/how">How it works</a></div>
+          </section>
+          <div class="{{summary.window}}"></div>
+          <div class="{{summary.more}}"></div>
+        </main>
+      </div>
+      <div class="{{frame.frame}}" data-theme="dark" data-layout="console" data-hero="morning">
+        <aside class="{{frame.sidebar}}"><a class="{{frame.brand}}" href="#/"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" fill="currentColor"><path d="M1 2h18v3H1zm0 6h13v3H1zm0 6h8v3H1z"></path></svg>Sternway</a></aside>
+        <div class="{{frame.content}}">
+          <header class="{{frame.bar}}"></header>
+          <main>
+            <h1>Morning report</h1>
+            <div class="{{frame.skeleton}}" role="status" aria-busy="true"><span class="{{frame.hidden}}">Loading the morning report…</span><i class="{{frame.strip}}" aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i></div>
+          </main>
+        </div>
+      </div>
+    </div>
     <script type="module" src="./src/main.tsx"></script>
   </body>
 </html>

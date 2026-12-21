@@ -59,7 +59,10 @@ export function useNavigation() {
 
 type Menus = typeof MenusModule;
 let menus: Menus | undefined;
-/** Loads the command menu and the sheets once: after the first paint when idle, or at once when one is wanted. */
+/**
+ * Loads the command menu and the sheets once: at once when one is wanted, otherwise when the browser is idle after the
+ * first five seconds, so loading them never re-renders the page while it is still settling.
+ */
 export function useMenus(wanted: boolean) {
   const [loaded, setLoaded] = useState(menus);
   useEffect(() => {
@@ -70,10 +73,15 @@ export function useMenus(wanted: boolean) {
       if (live) setLoaded(module);
     });
     if (wanted) void load();
-    const timer = setTimeout(() => void load(), 400);
+    let idle: number | undefined;
+    const timer = setTimeout(() => {
+      if (window.requestIdleCallback) idle = window.requestIdleCallback(() => void load());
+      else void load();
+    }, 5000);
     return () => {
       live = false;
       clearTimeout(timer);
+      if (idle !== undefined) window.cancelIdleCallback(idle);
     };
   }, [loaded, wanted]);
   return loaded;

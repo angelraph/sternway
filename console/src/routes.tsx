@@ -26,14 +26,15 @@ type Module = Record<string, unknown>;
 // letter means the page needs the committed data first. The route's name is its path.
 const table: [string, string, () => Promise<Module>, string][] = [
   // The landing page is the first screen, so it ships with the entry rather than as a second request.
-  ["#/", "p", () => Promise.resolve(landing), "LandingPage"],
+  // It paints its statement before the data arrives, as the morning report paints its title.
+  ["#/", "P", () => Promise.resolve(landing), "LandingPage"],
   ["#/how", "P", () => import("./How.js"), "HowPage"],
   ["#/trust", "P", () => import("./Trust.js"), "Trust"],
   ["#/verify", "P", () => import("./Verify.js"), "Verify"],
   ["#/faq", "P", () => import("./Faq.js"), "FaqPage"],
   ["#/docs", "P", () => import("./Docs.js"), "Docs"],
   ["#/changelog", "P", () => import("./Changelog.js"), "Changelog"],
-  ["#/morning", "c", () => import("./Night.js"), "MorningRoute"],
+  ["#/morning", "C", () => import("./Morning.js"), "MorningRoute"],
   ["#/nights", "c", () => import("./Nights.js"), "NightsPage"],
   ["#/lines", "c", () => import("./Lines.js"), "LinesPage"],
   ["#/debt", "c", () => import("./Debt.js"), "DebtPage"],

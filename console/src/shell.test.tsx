@@ -92,12 +92,13 @@ describe("mobile", () => {
     expect(screen.queryByRole("dialog", { name: "Site menu" })).toBeNull();
   });
 
-  it("shows the exposure matrix as one card per fix, with a chip per line, below 768px", () => {
+  it("shows the exposure matrix as one card per fix, with a chip per line, below 768px", async () => {
     vi.stubGlobal("matchMedia", screenMedia(reducedMotion(true), reducedMotion(true)));
     render(<Morning run={fixtures.run} />);
-    expect(screen.queryByRole("table", { name: "Exposure matrix" })).toBeNull();
-    const cards = within(screen.getByRole("list", { name: "Exposure matrix" })).getAllByRole("listitem")
+    // The matrix is the second phase of the morning report.
+    const cards = within(await screen.findByRole("list", { name: "Exposure matrix" })).getAllByRole("listitem")
       .filter(item => item.parentElement?.getAttribute("aria-label") === "Exposure matrix");
+    expect(screen.queryByRole("table", { name: "Exposure matrix" })).toBeNull();
     expect(cards).toHaveLength(fixtures.run.fixes.length);
     const fix = fixtures.run.fixes[0];
     const chips = within(screen.getByRole("list", { name: `Lines for #${fix}` })).getAllByRole("listitem");
@@ -105,7 +106,7 @@ describe("mobile", () => {
     cleanup();
     vi.stubGlobal("matchMedia", screenMedia(reducedMotion(true)));
     render(<Morning run={fixtures.run} />);
-    expect(screen.getByRole("table", { name: "Exposure matrix" })).toBeTruthy();
+    expect(await screen.findByRole("table", { name: "Exposure matrix" })).toBeTruthy();
   });
 });
 

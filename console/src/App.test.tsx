@@ -130,13 +130,13 @@ describe("Night console routes", () => {
 
   it("opens on the landing page, and moves the morning report to #/morning", async () => {
     render(<App data={fixtures.data} runs={fixtures.runs} />);
-    expect((await screen.findByRole("heading", { level: 1 })).textContent).toMatch(/^When a fix lands, Sternway proves/);
+    expect((await screen.findByRole("heading", { level: 1 })).textContent).toMatch(/^Every fix reaches every release line/);
     expect(site().getAllByRole("link").map(link => link.textContent)).toEqual(["How it works", "Trust", "Verify", "Docs", "FAQ", "Changelog"]);
     expect(screen.queryByRole("navigation", { name: "Console" })).toBeNull();
     const user = userEvent.setup();
     await user.click(screen.getByRole("link", { name: "Open console" }));
     expect((await screen.findByRole("heading", { level: 1 })).textContent).toMatch(/^Night of 21 Dec/);
-    expect(screen.getByRole("table", { name: "Exposure matrix" })).toBeTruthy();
+    expect(await screen.findByRole("table", { name: "Exposure matrix" })).toBeTruthy();
     expect((await nav()).getByRole("link", { name: "Morning" }).getAttribute("aria-current")).toBe("page");
     expect(screen.queryByRole("navigation", { name: "Site" })).toBeNull();
   });
@@ -164,7 +164,7 @@ describe("Night console routes", () => {
   it("shows the sample data banner on every screen built from fixtures, and never on real data", async () => {
     const user = userEvent.setup();
     render(<App data={fixtures.data} runs={fixtures.runs} />);
-    await heading("When a fix lands, Sternway proves which release lines still ship the bug, then backports it overnight, gated by SonarQube.");
+    await heading("Every fix reaches every release line that needs it. By morning, with proof.");
     expect(screen.getByRole("note").textContent).toContain("Sample data, not a real night.");
     await user.click(screen.getByRole("link", { name: "Open console" }));
     for (const name of ["Morning", "Nights", "Lines", "Backport debt", "Bench", "Advisories"]) {

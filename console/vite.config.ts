@@ -1,9 +1,36 @@
+import { basename, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig, type HtmlTagDescriptor, type Plugin } from "vite";
 
+const root = import.meta.dirname ?? fileURLToPath(new URL(".", import.meta.url));
+
 /**
- * Nothing blocks the first paint: the entry stylesheet is inlined into index.html, and the two Geist files the
- * first screen uses are preloaded. Route styles and scripts load with their own chunk.
+ * CSS module class names that depend only on the file and the class, never on the CSS text, so index.html can name
+ * them before the build: `{{summary.hero}}` there becomes the class `.hero` of src/summary.module.css.
+ */
+export function scopedName(name: string, filename: string) {
+  const file = relative(root, filename.split("?")[0] ?? filename).replaceAll("\\", "/");
+  let hash = 0x811c9dc5;
+  for (const char of `${file}:${name}`) hash = Math.imul(hash ^ (char.codePointAt(0) ?? 0), 0x01000193);
+  return `_${name}_${(hash >>> 0).toString(36).slice(0, 5)}`;
+}
+
+/** Fills the class placeholders of the static heroes in index.html, in development and in the build. */
+export function staticHero(): Plugin {
+  return {
+    name: "sternway-static-hero",
+    transformIndexHtml: {
+      order: "pre",
+      handler: html => html.replaceAll(/\{\{(\w+)\.(\w+)\}\}/g,
+        (_, file: string, name: string) => scopedName(name, join(root, "src", `${file}.module.css`))),
+    },
+  };
+}
+
+/**
+ * Nothing blocks the first paint: the entry stylesheet is inlined into index.html, and Geist Sans, the only font the
+ * heroes use, is preloaded. Geist Mono loads when a screen uses it, with font-display: swap, so it never competes
+ * with the entry chunk. Route styles and scripts load with their own chunk.
  */
 export function firstPaint(): Plugin {
   return {
@@ -17,7 +44,7 @@ export function firstPaint(): Plugin {
         let page = html;
         for (const item of Object.values(bundle)) {
           if (item.type !== "asset") continue;
-          if (item.fileName.endsWith(".woff2")) {
+          if (basename(item.fileName).startsWith("Geist-Variable-") && item.fileName.endsWith(".woff2")) {
             tags.push({ tag: "link", injectTo: "head-prepend",
               attrs: { rel: "preload", as: "font", type: "font/woff2", href: `./${item.fileName}`, crossorigin: "" } });
           }
@@ -50,9 +77,10 @@ export function plainImports(): Plugin {
 }
 
 export default defineConfig({
-  root: fileURLToPath(new URL(".", import.meta.url)),
+  root,
   base: "./",
-  plugins: [plainImports(), firstPaint()],
+  plugins: [plainImports(), staticHero(), firstPaint()],
+  css: { modules: { generateScopedName: scopedName } },
   // One stylesheet, inlined into index.html by firstPaint(), so no route waits on CSS and the entry needs no CSS
   // loader. Route chunks are warmed by the console itself (routes.tsx), so Vite's preload helper is left out too.
   // Six hash characters are enough to tell builds apart, and the entry names every route chunk.

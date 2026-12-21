@@ -1,0 +1,42 @@
+/* The landing page below the hero: the window's contents and the sections under it. Loaded with its own chunk. */
+.bar { display: flex; align-items: center; gap: var(--sm); height: 40px; margin: 0; padding: 0 var(--md); border-bottom: 1px solid var(--border); color: var(--text-2); font-size: var(--cell); }
+.bar span { color: var(--text-1); }
+.bar small { margin-left: auto; font-size: var(--cell); }
+/* The one thing on the page that loops: the live dot. Reduced motion stops it (frame.module.css). */
+.live { width: 8px; height: 8px; border-radius: 50%; background: var(--backported); animation: live 2s ease-in-out infinite; }
+@keyframes live { 50% { opacity: 0.35; } }
+.bar + div { border: none; border-radius: 0; box-shadow: none; }
+.empty { margin: 0; padding: var(--lg); }
+/* Rendered final once; each cell and event fades in after its own --delay, set inline. Reduced motion sets none. */
+.settle { display: inline-flex; animation: settle 240ms ease-out var(--delay, 0ms) backwards; }
+.final { display: inline-flex; }
+@keyframes settle { from { opacity: 0; } }
+.proof { display: flex; flex-wrap: wrap; gap: var(--xs) var(--lg); margin: 0 0 var(--section); padding: 0; list-style: none; font: var(--header)/20px var(--mono); letter-spacing: var(--tracking); text-transform: uppercase; color: var(--text-2); }
+.proof li + li::before { content: '·'; margin-right: var(--lg); color: var(--text-3); }
+.events { margin: 0 0 var(--section); padding: 0; list-style: none; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-2); }
+.events li + li { border-top: 1px solid var(--border); }
+.events li[style] { animation: settle 240ms ease-out var(--delay, 0ms) backwards; }
+.events a { display: grid; grid-template-columns: 72px 104px 1fr; gap: var(--md); border-radius: 0; color: var(--text-2); }
+.events time { font: var(--cell)/20px var(--mono); }
+.events b { font-weight: 500; color: var(--text-1); }
+.flow { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--md); margin: 0 0 var(--section); padding: 0; list-style: none; }
+.flow a { display: flex; flex-direction: column; align-items: flex-start; height: 100%; padding: var(--lg); border: 1px solid var(--border); color: var(--text-2); }
+.flow a:hover { border-color: var(--border-hover); }
+.flow code { color: var(--signal); }
+.flow b { font-weight: 500; color: var(--text-1); }
+.terminal { display: flex; align-items: center; gap: var(--sm); margin: 0 0 var(--md); padding-right: var(--sm); border: 1px solid var(--border); border-radius: 6px; background: var(--bg-2); }
+.terminal pre { flex: 1; min-width: 0; margin: 0; padding: var(--md) var(--lg); overflow-x: auto; }
+.terminal pre code::before { content: '$ '; color: var(--text-3); }
+.terminal button { border: 1px solid var(--border); color: var(--text-2); }
+.checks { display: flex; flex-wrap: wrap; gap: var(--xs); margin: 0 0 var(--section); padding: 0; list-style: none; }
+.checks a { padding: var(--xs) var(--sm); border: 1px solid var(--border); border-radius: 4px; font-size: var(--cell); color: var(--text-2); }
+.debt { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sm) var(--lg); margin: 0 0 var(--section); padding: var(--lg); border: 1px solid var(--border); color: var(--text-1); }
+.debt code { font-size: 20px; line-height: 28px; }
+.debt b { font-weight: 500; color: var(--signal); }
+.closing { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sm); padding-top: var(--lg); border-top: 1px solid var(--border); }
+.closing p { margin: 0 auto 0 0; }
+
+@media (max-width: 767px) {
+  .events a { grid-template-columns: 64px 1fr; }
+  .events span { grid-column: 1 / -1; }
+}

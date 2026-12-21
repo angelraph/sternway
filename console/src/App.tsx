@@ -3,7 +3,7 @@ import type { ConsoleData, Run } from "../../scripts/console-data.js";
 import { useReduced } from "./media.js";
 import { pages, publicPages, shortcut, useMenus, useNavigation } from "./navigation.js";
 import { match, preload, type Route } from "./routes.js";
-import { Skeleton } from "./Skeleton.js";
+import { PageSkeleton, Skeleton } from "./Skeleton.js";
 import s from "./frame.module.css";
 
 // The entry holds only what the first screen of a public page needs. The console frame, the menus and the not found
@@ -20,14 +20,20 @@ const brand = <a className={s.brand} href="#/">
 </a>;
 
 function Page({ target, data, failed, runs, path, search }: Props & { target: Route | undefined; path: string; search: string }) {
-  if (target?.data && !data) return failed ? <p role="status">Console data unavailable. Reload to retry.</p> : <Skeleton />;
-  return <Suspense fallback={<Skeleton />}>
+  // Console pages that paint before the data arrives still say when it failed to load.
+  if (!data && (target?.data || (failed && target?.layout === "console"))) {
+    return failed ? <p role="status">Console data unavailable. Reload to retry.</p> : <Skeleton />;
+  }
+  return <Suspense fallback={<PageSkeleton path={path} />}>
     {target ? <target.Page data={data} runs={runs ?? []} path={path} search={new URLSearchParams(search)} /> : <NotFound />}
   </Suspense>;
 }
 
 
-/** Warms a route's chunk when its link is hovered, focused, or visible in the navigation. */
+/**
+ * Warms a route's chunk when its link is hovered or focused, and when a link marked data-preload (the next step a
+ * reader is likely to take) comes into view. Other visible links are not warmed: a page loads no chunk it does not use.
+ */
 function usePreload(scope: RefObject<HTMLElement | null>, layout: string) {
   useEffect(() => {
     function warm(e: Event) {
@@ -47,7 +53,7 @@ function usePreload(scope: RefObject<HTMLElement | null>, layout: string) {
           else setTimeout(() => preload(href), 300);
         }
       });
-      for (const link of scope.current?.querySelectorAll("nav a[href^='#/'], a[data-preload]") ?? []) observer.observe(link);
+      for (const link of scope.current?.querySelectorAll("a[data-preload]") ?? []) observer.observe(link);
     }
     return () => {
       document.removeEventListener("pointerover", warm);
@@ -69,7 +75,10 @@ export function App({ data, failed, runs = [] }: Props) {
   const layout = target?.layout ?? "public";
   usePreload(frame, layout);
   useLayoutEffect(() => {
-    if (!main.current?.animate || reduced) return;
+    // The static hero in index.html is already on screen: React takes its place without a fade.
+    const hero = document.documentElement.dataset.hero;
+    delete document.documentElement.dataset.hero;
+    if (!main.current?.animate || reduced || hero) return;
     // The Web Animations API directly: the first chunk carries no animation library.
     const transition = main.current.animate({ opacity: [0, 1], transform: ["translateY(6px)", "translateY(0)"] },
       { duration: 180, easing: "cubic-bezier(0, 0, 0.2, 1)" });
@@ -90,7 +99,8 @@ export function App({ data, failed, runs = [] }: Props) {
 
   if (layout === "console") {
     return <div {...attributes}>
-      <Suspense fallback={<><aside className={s.sidebar}>{brand}</aside><div className={s.content}>{banner}<main><Skeleton /></main></div></>}>
+      <Suspense fallback={<><aside className={s.sidebar}>{brand}</aside><div className={s.content}>{banner}
+        <header className={s.bar} /><main><PageSkeleton path={path} /></main></div></>}>
         <ConsoleFrame {...{ data, hash, path, brand, jump, menu, theme, banner, sheet, close }} busy={open || sheet}>{content}</ConsoleFrame>
       </Suspense>
       {commands}

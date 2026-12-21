@@ -34,7 +34,6 @@ export function MorningPage({ data, runs }: { data: ConsoleData; runs: Run[] }) 
   return <NightView morning night={night} run={undefined} />;
 }
 
-export const MorningRoute = ({ data, runs }: PageProps) => data && <MorningPage data={data} runs={runs} />;
 export const NightRoute = ({ data, runs, path }: PageProps) =>
   data && <NightPage data={data} runs={runs} date={path.slice("#/night/".length)} />;
 

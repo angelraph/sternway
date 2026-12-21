@@ -106,6 +106,11 @@ Tests:
 - every link goes to the right route;
 - with reduced motion everything appears at once.
 
+Also in Part B. These are the findings from scoring Part A locally with Lighthouse, using gzip like the CI server does:
+- The page has no favicon, so the browser asks for `/favicon.ico` and gets a 404. That console error costs best practices points (96). Add a small inline SVG favicon in `console/index.html`: the brass mark on the ink background.
+- Morning scores 92 on performance; it needs 0.95. LCP is 2.9 s and there are 62 KiB of unused JavaScript. Keep the entry chunk to what the first screen of each route needs. Render the Morning hero text before the matrix data arrives. Do not preload chunks a route does not use.
+- The landing page scores 95, and its first load is 69.7 kB against the 70 kB budget. The new landing sections must not push it over. Load everything below the hero after first paint.
+
 ## For both parts
 
 - Write all visible text in plain, short sentences. No em dashes, no en dashes, no `---` lines, no marketing words.

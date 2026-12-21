@@ -26,6 +26,11 @@ function cellReport(run: Run, id: string, rows: Entry[]) {
 }
 export type Cell = ReturnType<typeof cellReport>;
 
+/** The fix's own test gave a verdict on this line: affected (backported or not) or not affected. */
+export const proven = (cell: Cell) => cell.affected || cell.state === "not_affected" || cell.proof?.classification === "not_affected";
+
+export const plural = (count: number, one: string, many = one + "s") => `${count} ${count === 1 ? one : many}`;
+
 export function cells(run: Run) {
   const grouped = new Map<string, Entry[]>();
   for (const row of run.events) {

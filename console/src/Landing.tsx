@@ -1,45 +1,35 @@
 import { lazy, Suspense } from "react";
 import type { ConsoleData, Run } from "../../scripts/console-data.js";
-import { cells, type Cell } from "./report.js";
 import type { PageProps } from "./routes.js";
 import s from "./summary.module.css";
 
-const More = lazy(() => import("./LandingMore.js").then(m => ({ default: m.LandingMore })));
+// The entry carries only the statement and the two buttons, which paint before the data arrives. The announcement
+// needs the data, so it comes with the product window and every section below it, in one chunk loaded after first
+// paint. Each keeps its space while it loads, so the hero never moves.
+const more = () => import("./LandingMore.js");
+const Announcement = lazy(() => more().then(m => ({ default: m.Announcement })));
+const Window = lazy(() => more().then(m => ({ default: m.HeroWindow })));
+const More = lazy(() => more().then(m => ({ default: m.LandingMore })));
 
-function agreement(bench: ConsoleData["bench"]) {
-  for (const { headline } of bench) {
-    if (headline && "exposureAgreed" in headline) return `${headline.exposureAgreed} / ${headline.cases}`;
-  }
-  return undefined;
-}
+export const LandingPage = ({ data, runs }: PageProps) => <Landing data={data} runs={runs} />;
 
-function figures(data: ConsoleData, run: Run | undefined) {
-  const night = data.nights[0];
-  const list = run ? cells(run) : [];
-  const lines = (keep: (item: Cell) => boolean) => run && new Set(list.filter(keep).map(item => item.line)).size;
-  return [
-    { label: "Latest night", value: night?.date },
-    { label: "Fixes checked", value: night?.fixes.length },
-    { label: "Lines affected", value: lines(item => item.affected) },
-    { label: "Lines backported", value: lines(item => item.state === "backported") },
-    { label: "Bench agreement", value: agreement(data.bench) },
-  ];
-}
-
-export const LandingPage = ({ data, runs }: PageProps) => data && <Landing data={data} runs={runs} />;
-
-export function Landing({ data, runs }: { data: ConsoleData; runs: Run[] }) {
-  const night = data.nights[0];
-  const run = runs.find(item => item.date === night?.date);
+/** `#/`: the front door. The first screen is the product working: the latest night's matrix in a framed window. */
+export function Landing({ data, runs }: { data: ConsoleData | undefined; runs: Run[] }) {
+  const run = runs.find(item => item.date === data?.nights[0]?.date);
+  const frame = <div className={s.window} />;
+  const bar = <p className={s.announce} aria-hidden="true" />;
   return <>
-    <h1>When a fix lands, Sternway proves which release lines still ship the bug, then backports it overnight, gated by SonarQube.</h1>
-    <dl className={s.figures} aria-label="Latest figures">
-      {figures(data, run).map(({ label, value }) => <div key={label}>
-        <dt>{label}</dt>
-        <dd>{value === undefined ? <p>Not recorded yet</p> : <code>{value}</code>}</dd>
-      </div>)}
-    </dl>
-    {!night && <p className={s.note}>No nights recorded yet. The first published run will fill these figures.</p>}
-    <Suspense fallback={<div className={s.more} />}><More night={night?.date} /></Suspense>
+    {data ? <Suspense fallback={bar}><Announcement data={data} run={run} /></Suspense> : bar}
+    <section className={s.hero} aria-labelledby="hero-title">
+      <h1 id="hero-title">Every fix reaches every release line that needs it. By morning, with proof.</h1>
+      <p>When a fix lands on main, Sternway runs its own test on every supported release line, backports it where the
+        test fails, and opens a draft pull request once SonarQube passes.</p>
+      <div className={s.actions}>
+        <a className={s.filled} href="#/morning" data-preload>Open the console</a>
+        <a className={s.quiet} href="#/how">How it works</a>
+      </div>
+    </section>
+    {data ? <Suspense fallback={frame}><Window data={data} run={run} /></Suspense> : frame}
+    {data ? <Suspense fallback={<div className={s.more} />}><More data={data} runs={runs} /></Suspense> : <div className={s.more} />}
   </>;
 }

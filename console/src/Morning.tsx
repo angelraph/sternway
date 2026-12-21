@@ -1,11 +1,24 @@
-import { useLayoutEffect, useRef } from "react";
-import { animate } from "motion";
+import { lazy, startTransition, Suspense, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import type { Run } from "../../scripts/console-data.js";
 import { clock, duration, evidence } from "./evidence.js";
 import { cells, type Cell, type Entry } from "./report.js";
+import type { PageProps } from "./routes.js";
 import { Hint, Status, useNarrow, useReduced } from "./shared.js";
+import { PageSkeleton, Skeleton } from "./Skeleton.js";
+import { tween } from "./tween.js";
 import s from "./screens.module.css";
 import summary from "./summary.module.css";
+
+// `#/morning` loads this chunk only. The night page, with its timeline replay, is needed only when the latest night's
+// log is not published, so it stays a chunk of its own.
+const Unpublished = lazy(() => import("./Night.js").then(m => ({ default: m.MorningPage })));
+
+export function MorningRoute({ data, runs }: PageProps) {
+  if (!data) return <PageSkeleton path="#/morning" />;
+  const run = runs.find(item => item.date === data.nights[0]?.date);
+  if (run) return <Morning run={run} />;
+  return <Suspense fallback={<Skeleton />}><Unpublished data={data} runs={runs} /></Suspense>;
+}
 
 function Figure({ value, label }: { value: number; label: string }) {
   const ref = useRef<HTMLElement>(null);
@@ -14,25 +27,23 @@ function Figure({ value, label }: { value: number; label: string }) {
     const node = ref.current;
     if (!node || reduced || !value) return;
     node.textContent = "0";
-    const count = animate(0, value, { duration: 0.6, ease: "easeOut", onUpdate: n => { node.textContent = String(Math.round(n)); } });
-    return () => { count.stop(); node.textContent = String(value); };
+    const count = tween(node, value, { duration: 0.6, ease: "easeOut" });
+    return () => count.stop();
   }, [value, reduced]);
   return <div><dt>{label}</dt><dd><code ref={ref}>{value}</code></dd></div>;
 }
 
+/** The delay before a cell resolves: cells resolve in event order, 24 ms apart, all within one second. */
+export const resolveDelay = (order: number, size: number) => Math.round(order * Math.min(24, 1000 / size));
+
 function MatrixCell({ item, order, size }: { item: Cell; order: number; size: number }) {
-  const ref = useRef<HTMLDivElement>(null);
   const reduced = useReduced();
-  useLayoutEffect(() => {
-    const node = ref.current;
-    if (reduced || !node?.animate) return;
-    const options = { delay: order * Math.min(0.024, 1 / size), duration: 0.18 };
-    const enter = animate(node, { opacity: [0, 1] }, options);
-    const exit = animate(node.previousElementSibling as HTMLElement, { opacity: [1, 0] }, options);
-    return () => { enter.cancel(); exit.cancel(); };
-  }, [order, size, reduced]);
+  // Rendered once in its final state; CSS fades the placeholder out and the state in. Nothing re-renders.
+  const style = reduced ? undefined : { "--delay": `${resolveDelay(order, size)}ms` } as CSSProperties;
   return <Hint href={`#/fix/${item.fix}`} detail={evidence(item)}>
-    <div className={s.resolve}><i aria-hidden="true">⬚</i><div ref={ref}><Status state={item.state} /></div></div>
+    <div className={s.resolve} data-animate={reduced ? undefined : ""} style={style}>
+      <i aria-hidden="true">⬚</i><div><Status state={item.state} /></div>
+    </div>
   </Hint>;
 }
 
@@ -85,16 +96,28 @@ function Decision({ list }: { list: Cell[] }) {
     <a className={s.button} href={url ?? `#/fix/${target.fix}`}>{url ? "Open pull request" : "Inspect evidence"} →</a></div>;
 }
 
-export function Morning({ run }: { run: Run }) {
-  const list = cells(run);
+/**
+ * False on the first paint, true once the browser is idle after it. The rest renders in a transition, so React can
+ * yield and no single task runs long.
+ */
+export function useSecondPhase() {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const show = () => startTransition(() => setReady(true));
+    if (window.requestIdleCallback) {
+      const idle = window.requestIdleCallback(show, { timeout: 500 });
+      return () => window.cancelIdleCallback(idle);
+    }
+    const timer = setTimeout(show, 0);
+    return () => clearTimeout(timer);
+  }, []);
+  return ready;
+}
+
+/** The matrix, the incidents and the decision: the second phase of the morning report. */
+function Details({ run, list }: { run: Run; list: Cell[] }) {
   const errors = run.events.filter(incident);
-  return <><Headline run={run} />
-    <dl className={summary.figures}>
-      <Figure label="Fixes checked" value={run.fixes.length} />
-      <Figure label="Lines affected" value={new Set(list.filter(item => item.affected).map(item => item.line)).size} />
-      <Figure label="Draft PRs" value={list.filter(item => item.draft && item.draft.draft !== false).length} />
-      <Figure label="Needs you" value={list.filter(item => item.needs).length} />
-    </dl>
+  return <>
     <h2>Exposure matrix</h2>{run.fixes.length ? <Matrix run={run} list={list} /> : <p>No fixes recorded this night.</p>}
     <h2>What went wrong</h2>
     {!errors.length && <p>No incidents recorded.</p>}
@@ -103,5 +126,20 @@ export function Morning({ run }: { run: Run }) {
       <code>{row.cell ?? row.data.line}</code> {row.data.code?.toLowerCase().replaceAll("_", " ") ?? row.data.status}
     </li>)}</ul>
     <h2>One decision for you</h2><Decision list={list} />
+  </>;
+}
+
+/** First paint: the night and its figures. The rest follows when the browser is idle, holding its space meanwhile. */
+export function Morning({ run }: { run: Run }) {
+  const list = cells(run);
+  const ready = useSecondPhase();
+  return <><Headline run={run} />
+    <dl className={summary.figures}>
+      <Figure label="Fixes checked" value={run.fixes.length} />
+      <Figure label="Lines affected" value={new Set(list.filter(item => item.affected).map(item => item.line)).size} />
+      <Figure label="Draft PRs" value={list.filter(item => item.draft && item.draft.draft !== false).length} />
+      <Figure label="Needs you" value={list.filter(item => item.needs).length} />
+    </dl>
+    {ready ? <Details run={run} list={list} /> : <Skeleton title={false} label="Loading the exposure matrix…" />}
   </>;
 }
