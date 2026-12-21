@@ -1,0 +1,7 @@
+{
+  "date":"2026-12-21","headline":{"cases":2,"exposureAgreed":1,"handMade":1,"behaviourMatched":1,"medianSizeRatio":1.1,"medianCostUsd":0.06},
+  "cases":[
+    {"id":"stream-close","kind":"hand","split":"report","line":"5.x","sourcePr":7343,"costUsd":0.12,"minutes":9,"status":"ran","gate":{"status":"OK"},"sternway":{"exposure":"affected","result":"backported"},"score":{"exposure_agrees":true,"tests_green":true,"behaviour_match":true,"gate_ok":true,"size_ratio":1.1,"files_jaccard":1,"cost_usd":0.12,"minutes":9}},
+    {"id":"trailers","kind":"none","split":"report","line":"4.x","sourcePr":7287,"costUsd":0,"minutes":1,"status":"error","gate":{"status":"not_checked"},"score":{"exposure_agrees":false,"tests_green":null,"behaviour_match":null,"gate_ok":"not_checked","size_ratio":null,"files_jaccard":null,"cost_usd":0,"minutes":1}}
+  ]
+}

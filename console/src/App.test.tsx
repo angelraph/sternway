@@ -4,6 +4,10 @@ import { userEvent } from "@testing-library/user-event";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { ConsoleData } from "../../scripts/console-data.js";
 import { App } from "./App.js";
+import { reducedMotion, sample } from "./sample.js";
+
+const motion = vi.hoisted(() => ({ animate: vi.fn<(...args: unknown[]) => { cancel: () => void }>(() => ({ cancel: () => undefined })) }));
+vi.mock("motion/mini", () => ({ animate: motion.animate }));
 
 const today = "2026-12-21";
 const yesterday = "2026-12-20";
@@ -14,8 +18,9 @@ const data: ConsoleData = {
   ],
   fixes: [73, 42], lines: ["5.x", "release/4.x"],
   bench: ["bench", "tracebench"].map(track => ({ track, date: today, headline: null, cases: [] })),
+  audit: null, meta: { sample: false },
 };
-const empty = { nights: [], fixes: [], lines: [], bench: [] };
+const empty: ConsoleData = { nights: [], fixes: [], lines: [], bench: [], audit: null, meta: { sample: false } };
 const heading = (name: string) => screen.findByRole("heading", { name });
 
 beforeAll(() => {
@@ -62,9 +67,11 @@ describe("Night console", () => {
   });
 
   it("moves with j/k, opens with Enter and changes nights with brackets", async () => {
+    // "/" is the landing page now; the night screen holds the fix list.
+    history.replaceState(null, "", `#/night/${today}`);
     const user = userEvent.setup();
     render(<App data={data} />);
-    await user.keyboard("jjjk{Enter}");
+    await user.keyboard("jjk{Enter}");
     await heading("Fix #73");
     await user.keyboard("[[");
     await heading(`Night of ${yesterday}`);
@@ -108,5 +115,71 @@ describe("Night console", () => {
     await user.keyboard("{Control>}k{/Control}");
     await user.click(screen.getByRole("option", { name: "Bench" }));
     expect(await screen.findByText(/No benchmark results/)).toBeTruthy();
+  });
+});
+
+describe("Night console routes", () => {
+  const fixtures = sample();
+  const nav = () => within(screen.getByRole("navigation", { name: "Console" }));
+
+  it("opens on the landing page, and moves the morning report to #/morning", async () => {
+    render(<App data={fixtures.data} runs={fixtures.runs} />);
+    expect((await screen.findByRole("heading", { level: 1 })).textContent).toMatch(/^When a fix lands, Sternway proves/);
+    expect(nav().getByRole("link", { name: "Overview" }).getAttribute("aria-current")).toBe("page");
+    const user = userEvent.setup();
+    await user.click(nav().getByRole("link", { name: "Morning" }));
+    expect((await screen.findByRole("heading", { level: 1 })).textContent).toMatch(/^Night of 21 Dec/);
+    expect(screen.getByRole("table", { name: "Exposure matrix" })).toBeTruthy();
+    expect(nav().getByRole("link", { name: "Morning" }).getAttribute("aria-current")).toBe("page");
+  });
+
+  it("reaches the backport debt screen from the sidebar and from the command menu", async () => {
+    const user = userEvent.setup();
+    render(<App data={fixtures.data} runs={fixtures.runs} />);
+    await user.click(nav().getByRole("link", { name: "Backport debt" }));
+    await heading("Backport debt");
+    expect(location.hash).toBe("#/debt");
+    expect(screen.getByRole("table", { name: "Backport debt by fix and line" })).toBeTruthy();
+    await user.click(nav().getByRole("link", { name: "Overview" }));
+    await user.keyboard("{Control>}k{/Control}debt{Enter}");
+    await heading("Backport debt");
+    history.replaceState(null, "", "/");
+    cleanup();
+    history.replaceState(null, "", "#/debt");
+    render(<App data={empty} />);
+    expect(await screen.findByText(/No audit has been published yet/)).toBeTruthy();
+  });
+
+  it("shows the sample data banner on every screen built from fixtures, and never on real data", async () => {
+    const user = userEvent.setup();
+    render(<App data={fixtures.data} runs={fixtures.runs} />);
+    for (const name of ["Overview", "Morning", "Lines", "Backport debt", "Bench"]) {
+      await user.click(nav().getByRole("link", { name }));
+      expect(screen.getByRole("note").textContent).toContain("Sample data, not a real night.");
+    }
+    cleanup();
+    render(<App data={{ ...fixtures.data, meta: { sample: false } }} runs={fixtures.runs} />);
+    expect(screen.queryByRole("note")).toBeNull();
+  });
+
+  it("cross-fades pages in 160ms and rises 4px, and not at all under reduced motion", async () => {
+    const animate = motion.animate;
+    animate.mockClear();
+    const media = reducedMotion(false);
+    vi.stubGlobal("matchMedia", () => media);
+    HTMLElement.prototype.animate = vi.fn();
+    try {
+      const { unmount } = render(<App data={empty} />);
+      expect(animate).toHaveBeenCalledWith(screen.getByRole("main"),
+        { opacity: [0, 1], transform: ["translateY(4px)", "translateY(0)"] }, { duration: 0.16, ease: [0.2, 0, 0, 1] });
+      unmount();
+      animate.mockClear();
+      media.matches = true;
+      render(<App data={empty} />);
+      expect(animate).not.toHaveBeenCalled();
+    } finally {
+      Reflect.deleteProperty(HTMLElement.prototype, "animate");
+      vi.unstubAllGlobals();
+    }
   });
 });

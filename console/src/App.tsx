@@ -1,6 +1,14 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { animate } from "motion/mini";
-import type { ConsoleData } from "../../scripts/console-data.js";
+import { Bench } from "./Bench.js";
+import { Debt } from "./Debt.js";
+import { Landing } from "./Landing.js";
+import { Lines } from "./Lines.js";
+import { Morning } from "./Morning.js";
+import { Timeline } from "./Timeline.js";
+import { Fix } from "./Fix.js";
+import { useReduced } from "./shared.js";
+import type { ConsoleData, Run } from "../../scripts/console-data.js";
 import { Commands, destinations, sections, useNavigation } from "./navigation.js";
 import s from "./frame.module.css";
 
@@ -8,51 +16,37 @@ function nightLink(date: string) {
   return <a key={date} href={`#/night/${date}`}><code>{date}</code><span>View night →</span></a>;
 }
 
-function Screen({ data, hash }: { data: ConsoleData; hash: string }) {
+function Screen({ data, hash, runs }: { data: ConsoleData; hash: string; runs: Run[] }) {
   const [path, search] = hash.split("?");
   const line = new URLSearchParams(search).get("line");
-  if (path === "#/lines") {
-    return <>
-      <h1>Release lines</h1>
-      {!data.lines.length && <p>No release lines recorded.</p>}
-      {data.lines.map(name => <div key={name}>
-        <a href={`#/lines?line=${encodeURIComponent(name)}`} aria-current={line === name ? "location" : undefined}>
-          <code>{name}</code><span>{line === name ? "Selected" : "View nights →"}</span>
-        </a>
-        {line === name && data.nights.filter(night => night.lines.includes(name)).map(night => nightLink(night.date))}
-      </div>)}
-    </>;
-  }
-  if (path === "#/bench") {
-    return <>
-      <h1>Bench</h1>
-      {!data.bench.length && <p>No benchmark results published.</p>}
-      {data.bench.map(run => <div className={s.row} key={run.track + run.date}>
-        <code>{run.date}</code>{run.track === "bench" ? "BackportBench" : "TraceBench"}
-        <span>Cases: <code>{run.cases.length}</code></span>
-      </div>)}
-    </>;
-  }
+  if (path === "#/lines") return <Lines selected={line} data={data} runs={runs} />;
+  if (path === "#/bench") return <Bench bench={data.bench} />;
+  if (path === "#/debt") return <Debt audit={data.audit} />;
+  if (!path || path === "#/") return <Landing data={data} runs={runs} />;
   const fix = data.fixes.find(pr => path === `#/fix/${pr}`);
   if (fix) {
+    const run = runs.find(item => item.fixes.includes(fix));
     return <>
       <h1>Fix <code>#{fix}</code></h1>
+      {run && <Fix run={run} fix={fix} />}
       <h2>Recorded on</h2>
       {data.nights.filter(night => night.fixes.includes(fix)).map(night => nightLink(night.date))}
     </>;
   }
-  const morning = !path || path === "#/";
+  const morning = path === "#/morning";
   const night = morning ? data.nights[0] : data.nights.find(item => path === `#/night/${item.date}`);
-  return <Night morning={morning} night={night} />;
+  const run = runs.find(item => item.date === night?.date);
+  if (run && morning) return <Morning run={run} />;
+  return <Night morning={morning} night={night} run={run} />;
 }
 
-function Night({ morning, night }: { morning: boolean; night: ConsoleData["nights"][number] | undefined }) {
-  if (!morning && !night) return <><h1>Not found</h1><a href="#/">Return to morning →</a></>;
+function Night({ morning, night, run }: { run: Run | undefined; morning: boolean; night: ConsoleData["nights"][number] | undefined }) {
+  if (!morning && !night) return <><h1>Not found</h1><a href="#/morning">Return to morning →</a></>;
   return <>
     <h1>{morning ? "Morning report" : <>Night of <code>{night?.date}</code></>}</h1>
     {night ? <>
       {morning && nightLink(night.date)}
-      <div className={s.row}>Events <code>{night.events}</code> Resumes <code>{night.resumes}</code></div>
+      {run ? <Timeline run={run} /> : <div className={s.row}>Events <code>{night.events}</code> Resumes <code>{night.resumes}</code></div>}
       <h2>Fixes</h2>
       {!night.fixes.length && <p>No fixes recorded this night.</p>}
       {night.fixes.map(pr => <a key={pr} href={`#/fix/${pr}`}><code>#{pr}</code><span>View fix →</span></a>)}
@@ -66,18 +60,20 @@ function Night({ morning, night }: { morning: boolean; night: ConsoleData["night
   </>;
 }
 
-export function App({ data, failed }: { data?: ConsoleData; failed?: boolean }) {
+export function App({ data, failed, runs = [] }: { data?: ConsoleData; failed?: boolean; runs?: Run[] }) {
+  const reduced = useReduced();
   const [light, setLight] = useState(false);
   const nights = data?.nights ?? [];
   const { hash, open, setOpen } = useNavigation(nights);
   const main = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
-    if (!main.current?.animate || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!main.current?.animate || reduced) return;
     const transition = animate(main.current, { opacity: [0, 1], transform: ["translateY(4px)", "translateY(0)"] },
       { duration: 0.16, ease: [0.2, 0, 0, 1] });
     return () => transition.cancel();
-  }, [hash]);
-  const active = sections.slice(1).find(section => hash.split("?")[0] === section.href)?.label ?? "Nights";
+  }, [hash, reduced, data]);
+  const route = hash.split("?")[0] || "#/";
+  const active = sections.find(section => route === section.href)?.label ?? (route.startsWith("#/fix/") ? "Fixes" : "Nights");
   return <div className={s.frame} data-theme={light ? "light" : "dark"}>
     <aside>
       <div className={s.brand}>
@@ -100,9 +96,12 @@ export function App({ data, failed }: { data?: ConsoleData; failed?: boolean }) 
       <button className={s.theme} onClick={() => setLight(!light)}>{light ? "Dark" : "Light"} theme</button>
     </aside>
     <div className={s.content}>
+      {data?.meta.sample && <p className={s.banner} role="note">
+        <b aria-hidden="true">⬚</b> Sample data, not a real night. Built from console/fixtures with --fixtures.
+      </p>}
       <header className={s.bar}>Night console <span>/</span> {active}</header>
       <main ref={main} key={hash}>
-        {data ? <Screen data={data} hash={hash} /> : <p role="status">{failed ? "Console data unavailable. Reload to retry." : "Loading console…"}</p>}
+        {data ? <Screen data={data} hash={hash} runs={runs} /> : <p role="status">{failed ? "Console data unavailable. Reload to retry." : "Loading console…"}</p>}
       </main>
       <footer><kbd>j</kbd><kbd>k</kbd> Move <kbd>Enter</kbd> Open <kbd>[</kbd><kbd>]</kbd> Switch nights</footer>
     </div>

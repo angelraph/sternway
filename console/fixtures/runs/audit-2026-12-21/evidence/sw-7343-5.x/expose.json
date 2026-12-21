@@ -1,0 +1,11 @@
+{
+  "cellId": "sw-7343-5.x",
+  "baseSha": "87b11c2e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c",
+  "command": "npx tap test/http2.test.js",
+  "exitCode": 1,
+  "timedOut": false,
+  "durationMs": 9120,
+  "classification": "affected",
+  "reason": { "rule": "assertion_failed", "match": "not ok 3 - closes the stream on RST_STREAM" },
+  "at": "2026-12-21T19:30:02.000Z"
+}

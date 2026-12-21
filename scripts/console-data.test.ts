@@ -5,6 +5,7 @@ import { makeTempDir, removeTempDir } from "../test/helpers/child.js";
 import { NIGHT, writeNightFixture } from "../test/fixtures/purser-night.js";
 import { benchSummary, traceSummary } from "../src/bench/results.js";
 import { scoreCase } from "../src/bench/score.js";
+import type { AuditFile, AuditRow } from "../src/audit/audit.js";
 import { buildData } from "./console-data.js";
 
 let root: string;
@@ -21,6 +22,18 @@ async function log(...rows: unknown[]) {
 }
 
 describe("public console data", () => {
+  it("only uses sample nights and benchmarks when requested and real nights are absent", async () => {
+    const sample = buildData(root, true);
+    expect(sample.nights[0]).toMatchObject({ sample: true, resumes: 1 });
+    expect(sample.bench).toHaveLength(2);
+    expect(sample.meta).toEqual({ sample: true });
+    expect(sample.audit).toMatchObject({ dir: "console/fixtures/runs/audit-2026-12-21", repo: "acme/patient" });
+    expect(sample.audit?.fixes.map(item => item.status)).toEqual(expect.arrayContaining([
+      "backported", "affected-not-backported", "not-affected", "unknown"]));
+    await log({ ...event, data: { pr: 45 } });
+    expect(buildData(root, true)).toMatchObject({ fixes: [45], bench: [], audit: null, meta: { sample: false } });
+  });
+
   it("writes empty indexes and drops stale night files", async () => {
     buildData(root);
     await writeFile(output("night-old"), "[]");
@@ -29,6 +42,58 @@ describe("public console data", () => {
     for (const name of ["nights", "lines", "fixes", "bench"]) {
       expect(JSON.parse(await readFile(output(name), "utf8"))).toEqual([]);
     }
+    expect(JSON.parse(await readFile(output("audit"), "utf8"))).toBeNull();
+    expect(JSON.parse(await readFile(output("meta"), "utf8"))).toEqual({ sample: false });
+  });
+
+  describe("backport audit", () => {
+    const pair = { pr: 12, title: "fix: close socket", mergedAt: "2026-12-01T10:00:00Z", line: "5.x",
+      status: "affected-not-backported", evidence: "evidence/12-5.x.json" };
+    const report = { generatedAt: "2026-12-21T19:00:00Z", repo: "acme/patient", since: "v5.0.0", lines: ["5.x"], fixes: [pair] };
+    async function audit(date: string, value: unknown) {
+      const dir = join(root, "runs", `audit-${date}`);
+      await mkdir(dir, { recursive: true });
+      await writeFile(join(dir, "audit.json"), JSON.stringify(value));
+    }
+
+    it("publishes only the newest audit and drops unknown fields, even over the fixtures", async () => {
+      await audit("2026-12-20", { ...report, fixes: [] });
+      await audit("2026-12-21", { ...report, token: "secret", fixes: [{ ...pair, stderr: "private", backportRef: "abc1234" }] });
+      const data = buildData(root, true);
+      expect(data.audit).toEqual({ dir: "runs/audit-2026-12-21", ...report, fixes: [{ ...pair, backportRef: "abc1234" }] });
+      expect(await readFile(output("audit"), "utf8")).not.toMatch(/secret|private/);
+    });
+
+    it.each(["/etc/passwd", "../night.jsonl", "evidence/../../x", "C:\\evidence.json", "evidence//a.json", "./a.json"])(
+      "refuses evidence outside the audit folder: %s", async evidence => {
+        await audit("2026-12-21", { ...report, fixes: [{ ...pair, evidence }] });
+        expect(() => buildData(root)).toThrow(/audit\.json:1:.*relative path/s);
+      });
+
+    it("reads audit.json exactly as sternway audit writes it", async () => {
+      // Typed by the writer, so a change to the P15 format breaks this test at compile time.
+      const written: AuditFile = {
+        generatedAt: new Date("2026-12-21T19:40:12Z").toISOString(), repo: "acme/patient", since: "v5.0.0",
+        sinceIso: "2026-11-02T10:00:00.000Z", lines: ["5.x", "4.x"], fixesFrom: "git", notes: ["fixes come from the clone's history"],
+        fixes: [
+          { pr: 7, title: "fix: a", mergedAt: "2026-12-01T10:00:00+01:00", line: "5.x", status: "affected-not-backported",
+            evidence: "evidence/sw-7-5.x/expose.json", reason: "assertion_failed: not ok 1" },
+          { pr: 7, title: "fix: a", mergedAt: "2026-12-01T10:00:00+01:00", line: "4.x", status: "backported",
+            evidence: "evidence/sw-7-4.x/backport.json", backportRef: "https://github.com/acme/patient/pull/9", backportVia: "pr" },
+          { pr: 8, title: "fix: b", mergedAt: "2026-12-02T10:00:00Z", line: "5.x", status: "unknown",
+            evidence: "evidence/sw-8-5.x/no-test.json", reason: "NO_TEST_IN_FIX: PR #8 changes no test" },
+        ],
+      };
+      await audit("2026-12-21", written);
+      // The Surveyor's reason stays in the audit folder; the console links to the evidence instead.
+      const fixes = written.fixes.map((row: AuditRow) => Object.fromEntries(Object.entries(row).filter(([key]) => key !== "reason")));
+      expect(buildData(root).audit).toEqual({ dir: "runs/audit-2026-12-21", ...written, fixes });
+    });
+
+    it("refuses an unknown status", async () => {
+      await audit("2026-12-21", { ...report, fixes: [{ ...pair, status: "maybe" }] });
+      expect(() => buildData(root)).toThrow("audit.json");
+    });
   });
 
   it("keeps a real crash/resume, refusal and unknown exposure without publishing private payloads", async () => {

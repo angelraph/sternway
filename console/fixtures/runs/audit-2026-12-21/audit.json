@@ -1,0 +1,19 @@
+{
+  "generatedAt": "2026-12-21T19:40:12.000Z",
+  "repo": "acme/patient",
+  "since": "v5.0.0",
+  "sinceIso": "2026-11-02T10:00:00.000Z",
+  "lines": ["5.x", "4.x"],
+  "fixesFrom": "api",
+  "notes": [],
+  "fixes": [
+    { "pr": 7343, "title": "http2: close the stream on reset", "mergedAt": "2026-11-20T11:30:00Z", "line": "5.x", "status": "affected-not-backported", "evidence": "evidence/sw-7343-5.x/expose.json", "reason": "assertion_failed: not ok 3 - closes the stream on RST_STREAM" },
+    { "pr": 7343, "title": "http2: close the stream on reset", "mergedAt": "2026-11-20T11:30:00Z", "line": "4.x", "status": "not-affected", "evidence": "evidence/sw-7343-4.x/expose.json", "reason": "tests_pass: # pass 14" },
+    { "pr": 7380, "title": "stream: honour highWaterMark on reply", "mergedAt": "2026-11-28T17:44:00Z", "line": "5.x", "status": "unknown", "evidence": "evidence/sw-7380-5.x/no-test.json", "reason": "NO_TEST_IN_FIX: PR #7380 changes no file matching test/**" },
+    { "pr": 7380, "title": "stream: honour highWaterMark on reply", "mergedAt": "2026-11-28T17:44:00Z", "line": "4.x", "status": "not-affected", "evidence": "evidence/sw-7380-4.x/expose.json", "reason": "tests_pass: # pass 9" },
+    { "pr": 7390, "title": "router: reject duplicate slashes", "mergedAt": "2026-12-04T09:15:00Z", "line": "5.x", "status": "backported", "evidence": "evidence/sw-7390-5.x/backport.json", "backportRef": "c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3", "backportVia": "cherry-pick" },
+    { "pr": 7390, "title": "router: reject duplicate slashes", "mergedAt": "2026-12-04T09:15:00Z", "line": "4.x", "status": "not-affected", "evidence": "evidence/sw-7390-4.x/expose.json", "reason": "tests_pass: # pass 22" },
+    { "pr": 7401, "title": "http2: free the session on GOAWAY", "mergedAt": "2026-12-10T14:02:00Z", "line": "5.x", "status": "affected-not-backported", "evidence": "evidence/sw-7401-5.x/expose.json", "reason": "assertion_failed: not ok 1 - frees the session on GOAWAY" },
+    { "pr": 7401, "title": "http2: free the session on GOAWAY", "mergedAt": "2026-12-10T14:02:00Z", "line": "4.x", "status": "affected-not-backported", "evidence": "evidence/sw-7401-4.x/expose.json", "reason": "assertion_failed: not ok 1 - frees the session on GOAWAY" }
+  ]
+}

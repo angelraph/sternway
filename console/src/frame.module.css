@@ -23,6 +23,7 @@
 .frame[data-theme='light'] {
   --ink-0: #FBFBFA; --ink-1: #FFFFFF; --ink-2: #F4F4F2; --line: #E4E4E0;
   --fg-1: #111316; --fg-2: #5F6368; --fg-3: #8E9196; --signal: #9A6B00;
+  --affected: #CE2C31; --backported: #18794E; --not-affected: #8E9196; --refused: #AD5700;
   --shadow: 0 1px 2px rgb(0 0 0 / 0.06); color-scheme: light;
 }
 .frame * { box-sizing: border-box; }
@@ -46,6 +47,9 @@ aside section { border-top: 1px solid var(--line); margin: var(--lg) 0; }
 aside :is(h2, p) { padding: 0 var(--md); font-size: var(--cell); }
 .theme { margin-top: auto; }
 .content { display: flex; flex-direction: column; }
+.banner { margin: 0; padding: var(--xs) var(--xxl); border-bottom: 1px dashed var(--fg-3); background: var(--ink-1); color: var(--fg-1); font-size: var(--cell); }
+.banner b { font-weight: 400; color: var(--fg-2); }
+@media (prefers-reduced-motion: reduce) { .frame *, .frame *::before { animation: none !important; transition: none !important; } }
 .bar, footer { border-bottom: 1px solid var(--line); padding: 0 var(--xxl); }
 .bar span, footer, main span { color: var(--fg-2); }
 main { width: min(100%, 1200px); padding: var(--xxl); margin: 0 auto; }

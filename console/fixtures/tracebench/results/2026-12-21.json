@@ -1,0 +1,7 @@
+{
+  "date":"2026-12-21","headline":{"advisories":1,"exact":1,"tighter":0,"wider":0,"unknown":0,"controls":1,"controlsPassed":0},
+  "cases":[
+    {"id":"stream-close","status":"ran","kind":"advisory","fixPr":7343,"fixCommit":"9bbe210","verdict":"range_exact","lines":[{"line":"5.x","advisoryRange":">=5.1.0","patchedVersions":null,"verdict":"range_exact"}]},
+    {"id":"trailers","status":"error","kind":"control","fixPr":7287,"fixCommit":"c011af1","lines":[]}
+  ]
+}

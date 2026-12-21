@@ -11,6 +11,7 @@ const TRACKED = [
   ".github",
   ".gitignore",
   ".sternway.example.yml",
+  "AGENTS.md",
   "LICENSE",
   "README.md",
   "console",

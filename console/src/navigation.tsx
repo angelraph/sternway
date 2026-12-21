@@ -3,8 +3,10 @@ import type { ConsoleData } from "../../scripts/console-data.js";
 import s from "./frame.module.css";
 
 export const sections = [
-  { label: "Nights", href: "#/", icon: "M14 11A6 6 0 0 1 5 2a6.4 6.4 0 1 0 9 9Z" },
+  { label: "Overview", href: "#/", icon: "M2 3h12M2 8h12M2 13h7" },
+  { label: "Morning", href: "#/morning", icon: "M14 11A6 6 0 0 1 5 2a6.4 6.4 0 1 0 9 9Z" },
   { label: "Lines", href: "#/lines", icon: "M4 2v9m0-3h4q4 0 4-3M2 13a2 2 0 1 0 4 0 2 2 0 1 0-4 0M10 3a2 2 0 1 0 4 0 2 2 0 1 0-4 0" },
+  { label: "Backport debt", href: "#/debt", icon: "M2 2h12v12H2zM2 8h12M8 2v12" },
   { label: "Bench", href: "#/bench", icon: "M2 14h12M4 11V7m4 4V2m4 9V5" },
 ];
 

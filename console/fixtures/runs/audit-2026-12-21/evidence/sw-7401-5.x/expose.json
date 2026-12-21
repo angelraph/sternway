@@ -1,0 +1,11 @@
+{
+  "cellId": "sw-7401-5.x",
+  "baseSha": "87b11c2e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c",
+  "command": "npx tap test/http2-goaway.test.js",
+  "exitCode": 1,
+  "timedOut": false,
+  "durationMs": 7911,
+  "classification": "affected",
+  "reason": { "rule": "assertion_failed", "match": "not ok 1 - frees the session on GOAWAY" },
+  "at": "2026-12-21T19:36:20.000Z"
+}

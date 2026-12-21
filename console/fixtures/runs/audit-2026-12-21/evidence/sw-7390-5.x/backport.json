@@ -1,0 +1,11 @@
+{
+  "cellId": "sw-7390-5.x",
+  "line": "5.x",
+  "pr": 7390,
+  "fixMergeSha": "9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b",
+  "lineSha": "87b11c2e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c",
+  "via": "cherry-pick",
+  "ref": "c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3",
+  "subject": "router: reject duplicate slashes (#7390)",
+  "at": "2026-12-21T19:25:10.000Z"
+}

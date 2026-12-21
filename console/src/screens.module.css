@@ -1,0 +1,73 @@
+/* Screen styles. Colour comes only from the frame tokens and the five state colours. */
+.scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 6px; background: var(--ink-1); box-shadow: var(--shadow); }
+.scroll table { width: 100%; border-collapse: collapse; font-size: var(--cell); }
+.scroll th, .scroll td { padding: var(--sm) var(--md); border-top: 1px solid var(--line); text-align: left; vertical-align: top; color: var(--fg-1); }
+.scroll thead th { border-top: none; font-size: var(--header); font-weight: 500; letter-spacing: var(--tracking); text-transform: uppercase; color: var(--fg-2); white-space: nowrap; }
+.scroll th[scope='row'] { font-weight: 500; }
+.scroll thead button { padding: 0; gap: var(--xs); text-transform: inherit; letter-spacing: inherit; color: inherit; }
+.scroll a, .inline a { display: inline-flex; border-top: none; padding: 0; border-radius: 4px; }
+.scroll tbody tr:hover { background: var(--ink-2); }
+
+.status { display: inline-flex; align-items: center; gap: var(--xs); margin: 0; font-size: var(--cell); color: var(--fg-1); white-space: nowrap; }
+.status i { font-style: normal; font-family: var(--mono); }
+.status[data-state='affected'] i { color: var(--affected); }
+.status[data-state='backported'] i { color: var(--backported); }
+.status[data-state='not_affected'] i { color: var(--not-affected); }
+.status[data-state='refused'] i { color: var(--refused); }
+.status[data-state='unknown'] i { color: var(--unknown); }
+.status[data-state='unknown'] { border: 1px dashed var(--unknown); border-radius: 4px; padding: 0 var(--xs); }
+
+.hint { position: fixed; z-index: 2; width: 320px; padding: var(--sm) var(--md); border: 1px solid var(--line); border-radius: 6px;
+  background: var(--ink-1); color: var(--fg-1); box-shadow: var(--shadow); pointer-events: none; }
+.resolve { display: inline-grid; }
+.resolve > * { grid-area: 1 / 1; }
+.resolve > i { font-style: normal; color: var(--unknown); opacity: 0; }
+
+h1 .headline { display: flex; border: none; padding: 0; font: var(--title); }
+h1 .headline code { font-size: 15px; }
+.figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); margin: 0 0 var(--xl); border: 1px solid var(--line); border-radius: 6px; background: var(--ink-1); }
+.figures > div { padding: var(--md) var(--lg); }
+.figures > div + div { border-left: 1px solid var(--line); }
+.figures dt { color: var(--fg-2); font-size: var(--cell); }
+.figures dd { margin: 0; }
+.figures dd code { font-size: 20px; line-height: 28px; color: var(--fg-1); }
+.figures dd p { border: none; padding: 0; margin: var(--xs) 0 0; font-size: var(--cell); }
+.incidents { list-style: none; margin: 0; padding: 0; }
+.incidents li { display: flex; flex-wrap: wrap; gap: var(--sm); padding: var(--sm); border-top: 1px solid var(--line); color: var(--fg-1); }
+.incidents li span { margin-left: 0; color: var(--refused); }
+.incidents li span + code { color: var(--fg-2); }
+
+.action { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sm); padding: var(--md) 0; border-top: 1px solid var(--line); color: var(--fg-1); }
+.action span { margin-left: 0; }
+.action > button { padding: var(--xs) var(--sm); border: 1px solid var(--line); }
+.action .button, .action > a.button { margin-left: auto; padding: var(--xs) var(--md); border: 1px solid var(--signal); border-radius: 6px; color: var(--fg-1); }
+.panel { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sm); padding: var(--md); border: 1px solid var(--line); border-radius: 6px; background: var(--ink-1); }
+.panel a { display: inline-flex; border: none; padding: 0; }
+.avatar { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 4px; background: var(--ink-2); border: 1px solid var(--line); font-size: 11px; }
+.strip { position: relative; height: 16px; min-width: 100%; background: var(--fg-3); }
+.strip i { position: absolute; top: 0; bottom: 0; background: var(--ink-2); }
+.strip b { position: absolute; top: -3px; bottom: -3px; outline: 1px solid var(--signal); outline-offset: 0; background: var(--fg-1); }
+pre { margin: 0; max-height: 320px; overflow: auto; padding: var(--md); border: 1px solid var(--line); border-radius: 6px; background: var(--ink-1); }
+
+.lead { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sm); margin: 0 0 var(--lg); padding: 0; border: none; color: var(--fg-1); font-size: 15px; }
+.lead code { font-size: 20px; line-height: 28px; }
+.quiet { margin: 0 0 var(--md); padding: 0; border: none; color: var(--fg-2); }
+.quiet code { color: var(--fg-1); }
+.steps { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--lg); counter-reset: step; }
+.steps li { padding-top: var(--md); border-top: 1px solid var(--line); color: var(--fg-2); counter-increment: step; }
+.steps li::before { content: counter(step) '  '; font-family: var(--mono); color: var(--signal); }
+.steps b { font-weight: 500; color: var(--fg-1); }
+.crew { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; align-items: center; gap: var(--sm); }
+.crew li { display: flex; align-items: center; gap: var(--sm); color: var(--fg-1); }
+.crew li > b { font-weight: 400; padding: var(--xs) var(--sm); border: 1px solid var(--line); border-radius: 4px; background: var(--ink-1); }
+.crew li > i { font-style: normal; color: var(--fg-2); }
+.crew li[data-tirion] > b { border-color: var(--signal); }
+.filters { display: flex; flex-wrap: wrap; gap: var(--xs); margin: 0 0 var(--md); padding: 0; border: none; }
+.filters legend { padding: 0; margin-bottom: var(--xs); color: var(--fg-2); font-size: var(--cell); }
+.filters label { display: inline-flex; align-items: center; gap: var(--xs); padding: var(--xs) var(--sm); border: 1px solid var(--line); border-radius: 4px; cursor: pointer; }
+.filters label:has(:checked) { border-color: var(--signal); background: var(--ink-2); }
+.filters label:has(:focus-visible) { outline: 2px solid var(--signal); }
+.filters input { margin: 0; accent-color: var(--signal); }
+.filters code { color: var(--fg-2); }
+.muted { color: var(--fg-2); }
+.title { display: block; color: var(--fg-2); font-weight: 400; }

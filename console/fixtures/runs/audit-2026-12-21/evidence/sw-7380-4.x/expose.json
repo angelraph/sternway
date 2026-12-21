@@ -1,0 +1,11 @@
+{
+  "cellId": "sw-7380-4.x",
+  "baseSha": "3f0e9a4c1d2b7e8f9a0b1c2d3e4f5a6b7c8d9e0f",
+  "command": "npx tap test/stream.test.js",
+  "exitCode": 0,
+  "timedOut": false,
+  "durationMs": 6230,
+  "classification": "not_affected",
+  "reason": { "rule": "tests_pass", "match": "# pass 9" },
+  "at": "2026-12-21T19:28:11.000Z"
+}

@@ -1,0 +1,8 @@
+{
+  "schema_version":"1.6.0", "id":"STERNWAY-patient-7343",
+  "modified":"2026-12-22T04:47:12Z", "published":"2026-12-22T04:47:12Z",
+  "summary":"A stream can write after the HTTP/2 connection closes.",
+  "details":"The regression starts in 5.1.0. The test passes on 4.x and after applying the draft backport on 5.x.",
+  "affected":[{"package":{"ecosystem":"npm","name":"patient"},"ranges":[{"type":"SEMVER","events":[{"introduced":"5.1.0"}],"database_specific":{"line":"5.x","confirmed":true,"unreleased":true}}]}],
+  "references":[{"type":"FIX","url":"https://github.com/acme/patient/pull/7343"}]
+}
