@@ -14,9 +14,10 @@ import {
   resolveCommit,
   restoreWorktree,
 } from "../../src/adapters/git.js";
+import { DEFAULT_GIT_IDENTITY } from "../../src/adapters/git-identity.js";
 import { BranchGuardError } from "../../src/policy/branch-guard.js";
 import { makeTempDir, removeTempDir } from "../helpers/child.js";
-import { commitFile, git, initRepo } from "../helpers/git-repo.js";
+import { commitFile, git, initRepo, withoutGlobalGitConfig } from "../helpers/git-repo.js";
 
 let root: string;
 let repo: string;
@@ -87,6 +88,20 @@ describe("git adapter", { timeout: 30_000 }, () => {
     expect(await cherryPickInProgress(wt.path)).toBe(false);
     expect(await readFile(join(wt.path, "a.txt"), "utf8")).toBe("one\nline-change\nthree\n");
     await abortCherryPick(wt.path); // nothing in progress: a no-op
+  });
+
+  it("cherry-picks with no global git identity: Sternway commits, the original author stays, no config is written", async () => {
+    await withoutGlobalGitConfig(join(root, "empty-home"), async () => {
+      const wt = await ensureWorktree(repo, "sw-9-5.x", "5.x", "5.x", state);
+      expect(await cherryPick(wt.path, cleanFix)).toMatchObject({ clean: true });
+      expect(await git(wt.path, "log", "-1", "--format=%an <%ae>|%cn <%ce>")).toBe(`Test <test@example.com>|${DEFAULT_GIT_IDENTITY.name} <${DEFAULT_GIT_IDENTITY.email}>`);
+
+      const bot = { name: "Night Bot", email: "bot@example.org" };
+      const other = await ensureWorktree(repo, "sw-10-5.x", "5.x", "5.x", state);
+      await cherryPick(other.path, cleanFix, { committer: bot });
+      expect(await git(other.path, "log", "-1", "--format=%cn <%ce>")).toBe("Night Bot <bot@example.org>");
+    });
+    expect(await readFile(join(repo, ".git", "config"), "utf8")).not.toMatch(/^\s*(\[user\]|name\s*=|email\s*=)/m);
   });
 
   it("aborts and rethrows a failed pick that has no conflicted files", async () => {

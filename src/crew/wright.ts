@@ -7,6 +7,7 @@ import { FileSubagentSessionStore, SubagentSupervisor } from "@future-agi/omega-
 import { commitPatch, diffNumstat, excludeLocally, findCommitWithMessage, readFileAt, resolveCommit, restoreWorktree } from "../adapters/git.js";
 import type { SonarIssue } from "../adapters/sonarcloud.js";
 import { runTirion, type TirionCommand, type TirionResult, type TirionSupervision } from "../adapters/tirion.js";
+import { resolveGitIdentity } from "../adapters/git-identity.js";
 import type { SternwayConfig } from "../config.js";
 import type { CheckpointStore } from "../durability/checkpoint.js";
 import type { Journal } from "../durability/journal.js";
@@ -41,7 +42,8 @@ export interface WrightInput {
   cell: Cell;
   worktreePath: string;
   stateRoot: string;
-  config: { budget: SternwayConfig["budget"]; wright: SternwayConfig["wright"] };
+  /** `git.identity` is the author and committer of Tirion's commit (see resolveGitIdentity). */
+  config: { budget: SternwayConfig["budget"]; wright: SternwayConfig["wright"]; git?: SternwayConfig["git"] | undefined };
   /** Failing Sonar conditions and issues from the previous verify, on the single retry. */
   sonarFailures?: SonarFailures;
 }
@@ -327,6 +329,7 @@ export async function runWright(input: WrightInput, deps: WrightDeps): Promise<W
         tirion: deps.tirion,
         resultFile: join(wt, RESULT_FILE),
         passEnv: input.config.wright.passEnv,
+        gitIdentity: resolveGitIdentity(input.config.git?.identity),
         ...(resumeSessionId === undefined ? {} : { resumeSessionId }),
         ...(deps.killGraceMs === undefined ? {} : { killGraceMs: deps.killGraceMs }),
       },

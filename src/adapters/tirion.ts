@@ -5,6 +5,7 @@ import { readFile, rm } from "node:fs/promises";
 import { dirname, isAbsolute, join } from "node:path";
 import { LocalSandbox, type Sandbox, type SubagentSupervisor } from "@future-agi/omega-core";
 import { FORBIDDEN_TIRION_ENV } from "../config.js";
+import { authorAndCommitterEnv, resolveGitIdentity, type GitIdentity } from "./git-identity.js";
 
 /** The Tirion executable as an absolute path, plus arguments placed before Tirion's own (a test fake's script). */
 export interface TirionCommand {
@@ -22,6 +23,8 @@ export interface TirionRunOptions {
   resultFile?: string;
   /** Names of provider env variables to pass through. GitHub and Sonar tokens are always dropped. */
   passEnv?: string[];
+  /** Author and committer of the commit Tirion makes, set in its sandbox's environment. Default: resolveGitIdentity(). */
+  gitIdentity?: GitIdentity;
   /** Grace on top of --timeout before the sandbox stops Tirion itself. Default 60 s. */
   killGraceMs?: number;
 }
@@ -49,7 +52,7 @@ export interface TirionSupervision {
   /** Called once per id as soon as Tirion reveals its session id (log line or result file). Awaited before runTirion returns. */
   onSessionId?: (sessionId: string) => Promise<void>;
   /** Builds the sandbox; defaults to tirionSandbox. */
-  sandbox?: (root: string, passEnv: readonly string[], timeoutMs: number) => Sandbox;
+  sandbox?: (root: string, passEnv: readonly string[], timeoutMs: number, env: Record<string, string>) => Sandbox;
   readFile?: (path: string) => Promise<string>;
 }
 
@@ -93,9 +96,12 @@ export function tirionEnvNames(passEnv: readonly string[] = []): string[] {
   return [...new Set([...TIRION_SETTINGS_ENV, ...passEnv])].filter((name) => !FORBIDDEN_TIRION_ENV.has(name.toUpperCase()));
 }
 
-/** LocalSandbox rooted at the worktree: no inherited environment, only `tirionEnvNames(passEnv)` passed through. */
-export function tirionSandbox(root: string, passEnv: readonly string[], timeoutMs: number): Sandbox {
-  return new LocalSandbox({ mode: "local", root, inheritEnv: false, secretEnv: tirionEnvNames(passEnv), timeoutMs });
+/**
+ * LocalSandbox rooted at the worktree: no inherited environment, only `tirionEnvNames(passEnv)` passed through, plus
+ * `env` (the git identity variables) set for every command.
+ */
+export function tirionSandbox(root: string, passEnv: readonly string[], timeoutMs: number, env: Record<string, string> = {}): Sandbox {
+  return new LocalSandbox({ mode: "local", root, inheritEnv: false, secretEnv: tirionEnvNames(passEnv), env, timeoutMs });
 }
 
 export function tirionArgs(options: Pick<TirionRunOptions, "cwd" | "taskFile" | "timeoutSec" | "resumeSessionId">, resultFile: string): string[] {
@@ -259,7 +265,8 @@ export async function runTirion(options: TirionRunOptions, supervision: TirionSu
   await rm(resultFile, { force: true }); // a previous attempt's aggregate must not be read as this one's
   const timeoutMs = options.timeoutSec * 1000 + (options.killGraceMs ?? DEFAULT_KILL_GRACE_MS);
   const passEnv = options.passEnv ?? [];
-  const sandbox = (supervision.sandbox ?? tirionSandbox)(options.cwd, passEnv, timeoutMs);
+  const gitEnv = authorAndCommitterEnv(options.gitIdentity ?? resolveGitIdentity());
+  const sandbox = (supervision.sandbox ?? tirionSandbox)(options.cwd, passEnv, timeoutMs, gitEnv);
   const watcher = new SessionIdWatcher(supervision.onSessionId);
 
   const started = await supervision.supervisor.start({

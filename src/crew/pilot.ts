@@ -23,6 +23,7 @@ import {
   restoreWorktree,
   type ConflictHunk,
 } from "../adapters/git.js";
+import { resolveGitIdentity } from "../adapters/git-identity.js";
 import type { SternwayConfig } from "../config.js";
 import { writeFileAtomic } from "../durability/fsutil.js";
 import type { Journal } from "../durability/journal.js";
@@ -341,7 +342,8 @@ export interface PilotInput {
   /** The local clone of the patient repo that owns the worktrees. */
   repo: string;
   stateRoot: string;
-  config: Pick<SternwayConfig, "sensitivePaths" | "pilot"> & { tests: Pick<SternwayConfig["tests"], "testGlobs"> };
+  /** `git.identity` is the pick's committer (see resolveGitIdentity). */
+  config: Pick<SternwayConfig, "sensitivePaths" | "pilot"> & { tests: Pick<SternwayConfig["tests"], "testGlobs"> } & Partial<Pick<SternwayConfig, "git">>;
   runLog: RunLog;
   pass?: number;
   journal?: Journal;
@@ -412,7 +414,7 @@ export async function runPilot(input: PilotInput): Promise<PilotOutput> {
 
   const key = `pilot.pick:${cell.id}`;
   await input.journal?.recordIntent(key, "cherry-pick", { cell: cell.id, sha: cell.fix.mergeSha });
-  const result = await cherryPick(wt, cell.fix.mergeSha, { conflictStyle: "diff3" });
+  const result = await cherryPick(wt, cell.fix.mergeSha, { conflictStyle: "diff3", committer: resolveGitIdentity(config.git?.identity) });
   if (result.clean) {
     const sha = result.headSha ?? (await resolveCommit(wt, "HEAD"));
     await input.journal?.recordDone(key, { result: "clean", sha });

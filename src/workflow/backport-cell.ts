@@ -99,7 +99,7 @@ export interface BackportCellInput {
   repo: string;
   stateRoot: string;
   /** Tests run with the cell line's lineOverrides merged over `tests`. */
-  config: Pick<SternwayConfig, "tests" | "budget" | "sensitivePaths" | "pilot" | "wright" | "sonar"> & Partial<Pick<SternwayConfig, "lineOverrides">>;
+  config: Pick<SternwayConfig, "tests" | "budget" | "sensitivePaths" | "pilot" | "wright" | "sonar"> & Partial<Pick<SternwayConfig, "lineOverrides" | "git">>;
   repoRef: RepoRef;
   /** The fix's trace, for the PR body's origin section. */
   trace?: Trace;

@@ -55,6 +55,7 @@ describe("loadConfigFile", () => {
       wright: { timeoutSec: 900, passEnv: ["ANTHROPIC_API_KEY"] },
       report: {},
       bench: { sonar: false },
+      git: { identity: { name: "Sternway", email: "sternway@users.noreply.github.com" } },
     });
   });
 

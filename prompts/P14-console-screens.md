@@ -35,4 +35,21 @@ Build this now. You are on Linux (Node 22), on the current branch, which already
 - SonarQube: no S4036, S2871, S5852 or S3516; no duplicated blocks; no nested template literals; cognitive complexity under 15.
 - Change only `console/`, `scripts/`, `.github/workflows/pages.yml`, and `package.json`/`package-lock.json` (devDependencies and scripts only).
 
+## Additions (21 Dec)
+A first attempt at P14 was cut off part-way. Its partial screens are already in `console/src/` (for example Morning.tsx, Fix.tsx, Lines.tsx and the App.tsx route changes). **Finish and fix them. Don't rewrite them from scratch.** Read them first, keep what is sound, and make them correct and tested.
+
+Also build these:
+
+7. **Landing page:** `/#/` for a first-time visitor. The Morning screen moves to `/#/morning`.
+   - **Content:** one-line promise ("When a fix lands, Sternway proves which release lines still ship the bug, then backports it overnight, gated by SonarQube"), a short three-step "how a night works", and the crew of nine agents as a compact diagram (Harbormaster → Tracer → Surveyor → Pilot → Wright (Tirion) → Assayer → Registrar → Herald → Purser).
+   - **Live numbers** from the data files: the latest night, the fixes checked, the lines affected and backported, and the bench agreement. Show a numeral only when the data has it; never invent one.
+   - **Links:** the repo, the latest night and the bench.
+   - Follow DESIGN.md: no hero gradients, no stock illustrations, no emoji. Type, spacing and one accent.
+8. **Backport debt:** a screen at `/#/debt` that reads `console/public/data/audit.json`.
+   - **Data:** `scripts/console-data.ts` writes `audit.json` from the newest `runs/audit-*/audit.json` (the P15 output format: `{ generatedAt, repo, since, lines[], fixes: [{ pr, title, mergedAt, line, status: "backported"|"affected-not-backported"|"not-affected"|"unknown", evidence, backportRef? }] }`). Validate it with zod.
+   - **Screen:** one table, fix × line. "Affected, never backported" is the headline count, shown first. Each cell links to its evidence. Filter by status.
+   - **When there is no audit yet:** a quiet empty state that says how to run `sternway audit`.
+   - Add the screen to the sidebar and the command menu.
+9. **Sample data banner:** when the console is built with `--fixtures`, every screen shows a slim, persistent "Sample data, not a real night" banner, so no fixture can be mistaken for a real run.
+
 Plan first, then build. When done, list every file you changed and the test totals.

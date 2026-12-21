@@ -38,3 +38,8 @@ wright:
 #   issueNumber: 1                     # the pinned "Sternway nightly" issue; one morning comment per night
 # bench:
 #   sonar: false                       # BackportBench: push sternway/bench-<id> and read its gate (else gate_ok: not_checked)
+# git:
+#   identity:                          # who Sternway's commits are by; set per git command through its environment, never
+#     name: "Sternway"                 # in a git config file, so no global user.name/user.email is needed. A cherry-pick
+#     email: "sternway@users.noreply.github.com"  # keeps the fix's author and only sets the committer.
+#                                      # STERNWAY_GIT_NAME / STERNWAY_GIT_EMAIL override it.

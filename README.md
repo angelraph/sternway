@@ -97,7 +97,9 @@ Prerequisites:
 - A GitHub token with repo scope on the patient fork (contents, pull requests, issues).
 - A `.sternway.yml` on the patient repo's default branch; start from [.sternway.example.yml](.sternway.example.yml).
 
-Environment, from [.env.example](.env.example): `GITHUB_TOKEN`, `SONAR_TOKEN`, `PATIENT_REPO`, `OMEGA_LIVE_MODEL`, `ANTHROPIC_API_KEY`, `TIRION_SETTINGS_PATH`, `TIRION_PATH`. Optional: `STERNWAY_CONFIG` (a local `.sternway.yml`), `STERNWAY_SOURCE_REPO`, `OMEGA_PATH`.
+Environment, from [.env.example](.env.example): `GITHUB_TOKEN`, `SONAR_TOKEN`, `PATIENT_REPO`, `OMEGA_LIVE_MODEL`, `ANTHROPIC_API_KEY`, `TIRION_SETTINGS_PATH`, `TIRION_PATH`. Optional: `STERNWAY_CONFIG` (a local `.sternway.yml`), `STERNWAY_SOURCE_REPO`, `OMEGA_PATH`, `STERNWAY_GIT_NAME` / `STERNWAY_GIT_EMAIL`.
+
+No global git identity is needed: every git command that creates a commit gets one in its own environment (`GIT_AUTHOR_*` / `GIT_COMMITTER_*`), from `STERNWAY_GIT_NAME` / `STERNWAY_GIT_EMAIL`, else `.sternway.yml`'s `git.identity`, else `Sternway <sternway@users.noreply.github.com>`. A cherry-pick keeps the fix's author and only sets the committer. Sternway writes no git config file.
 
 ```sh
 npm ci

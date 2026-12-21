@@ -2,6 +2,7 @@
 import { readFile } from "node:fs/promises";
 import { parse as parseYaml } from "yaml";
 import { z } from "zod";
+import { DEFAULT_GIT_IDENTITY, type GitIdentity } from "./adapters/git-identity.js";
 import type { LineName } from "./types.js";
 
 /**
@@ -49,6 +50,11 @@ export interface SternwayConfig {
   report: { issueNumber?: number | undefined };
   /** BackportBench: sonar pushes sternway/bench-<id> to the patient fork and reads its gate; off, gate_ok is "not_checked". */
   bench: { sonar: boolean };
+  /**
+   * The identity Sternway's commits carry, set per git command through its environment (never in a git config file).
+   * STERNWAY_GIT_NAME / STERNWAY_GIT_EMAIL override it.
+   */
+  git: { identity: GitIdentity };
 }
 
 /** A line name becomes part of a cell id and a branch name (SPEC section 8), so it must fit [\w.]+. */
@@ -159,6 +165,13 @@ export const configSchema = z.strictObject({
     .prefault({}),
   report: z.strictObject({ issueNumber: positiveInt.optional() }).prefault({}),
   bench: z.strictObject({ sonar: z.boolean().default(false) }).prefault({}),
+  git: z
+    .strictObject({
+      identity: z
+        .strictObject({ name: nonEmpty.default(DEFAULT_GIT_IDENTITY.name), email: nonEmpty.default(DEFAULT_GIT_IDENTITY.email) })
+        .prefault({}),
+    })
+    .prefault({}),
 })
   .superRefine((config, ctx) => {
     const known = new Set([config.source, ...config.lines]);

@@ -206,6 +206,8 @@ describe("runTirion under an Omega supervisor", () => {
       expect(env.SONAR_TOKEN).toBeUndefined();
       // inheritEnv: false: a variable that is set in Sternway's process but not named never reaches Tirion
       expect(env.STERNWAY_UNLISTED).toBeUndefined();
+      // the identity of Tirion's commit is set in its sandbox, so it needs no global git identity
+      expect(env).toMatchObject({ GIT_AUTHOR_NAME: "Sternway", GIT_AUTHOR_EMAIL: "sternway@users.noreply.github.com", GIT_COMMITTER_NAME: "Sternway" });
     } finally {
       process.env = saved;
     }

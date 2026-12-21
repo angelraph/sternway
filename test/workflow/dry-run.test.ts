@@ -20,7 +20,7 @@ import {
 } from "../../src/workflow/dry-run.js";
 import { createExposureRepo, type ExposureRepo } from "../fixtures/exposure-repo.js";
 import { makeTempDir, removeTempDir } from "../helpers/child.js";
-import { git } from "../helpers/git-repo.js";
+import { git, withoutGlobalGitConfig } from "../helpers/git-repo.js";
 
 let root: string;
 let fixture: ExposureRepo;
@@ -146,6 +146,16 @@ describe("runDryRun", { timeout: 120_000 }, () => {
     expect(summary).toContain("sw-1-2.x (2.x at");
     expect(summary).toContain(`end: dry_run at verify: ${DRY_RUN_VERIFY}`);
     expect(summary).toContain("trace: origin unknown (NO_GOOD_TAG)");
+  });
+
+  it("picks with no global git identity (empty HOME and global config), committing as Sternway", async () => {
+    const { client, writes } = recordingClient(fixture.fixSha);
+    const stateRoot = join(root, "state-no-identity");
+    const result = await withoutGlobalGitConfig(join(root, "empty-home"), () => runDryRun({ pr: 1, line: "2.x", stateRoot }, deps(fixture.dir, client)));
+    expect(writes).toEqual([]);
+    expect(result.cells).toEqual([expect.objectContaining({ id: "sw-1-2.x", pick: expect.objectContaining({ result: "clean" }), outcome: "dry_run", step: "verify" })]);
+    const picked = join(stateRoot, "worktrees", "sw-1-2.x");
+    expect(await git(picked, "log", "-1", "--format=%cn <%ce>")).toBe("Sternway <sternway@users.noreply.github.com>");
   });
 
   it("reads the fix from git history when the rate limit is hit, says so, and keeps to one line", async () => {

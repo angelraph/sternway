@@ -13,8 +13,10 @@ import { promisify } from "node:util";
 import type { TirionCommand } from "../../src/adapters/tirion.js";
 import type { BenchCase } from "../../src/bench/cases.js";
 import type { BenchRunInput } from "../../src/bench/replay.js";
+import { gitExecutablePath } from "../../src/adapters/git-identity.js";
 import { shellQuote } from "../../src/crew/surveyor.js";
-import { fakeTirion, gitExecutablePath } from "./wright-repo.js";
+import { TEST_GIT_IDENTITY_ENV } from "../helpers/git-repo.js";
+import { fakeTirion } from "./wright-repo.js";
 
 const run = promisify(execFile);
 
@@ -24,7 +26,8 @@ export const RESOLUTION = "impl = (s) => s.trim();\n";
 export const MISSING_SHA = "0123456789abcdef0123456789abcdef01234567";
 
 export async function gitAt(dir: string, args: string[], when?: string): Promise<string> {
-  const env = when === undefined ? process.env : { ...process.env, GIT_AUTHOR_DATE: when, GIT_COMMITTER_DATE: when };
+  const dates = when === undefined ? {} : { GIT_AUTHOR_DATE: when, GIT_COMMITTER_DATE: when };
+  const env = { ...process.env, ...TEST_GIT_IDENTITY_ENV, ...dates };
   return (await run(gitExecutablePath(), args, { cwd: dir, env })).stdout.trim();
 }
 
@@ -32,8 +35,6 @@ export async function initDatedRepo(dir: string): Promise<void> {
   await mkdir(dir, { recursive: true });
   await gitAt(dir, ["init", "-q", "-b", "main"]);
   for (const [key, value] of [
-    ["user.email", "test@example.com"],
-    ["user.name", "Test"],
     ["core.autocrlf", "false"],
     ["commit.gpgsign", "false"],
   ]) {
@@ -116,8 +117,6 @@ export async function createBenchRepo(root: string): Promise<BenchRepo> {
   const clone = join(root, "state", "clones", "patient");
   await mkdir(dirname(clone), { recursive: true });
   await gitAt(root, ["clone", "-q", source, clone]);
-  await gitAt(clone, ["config", "user.email", "test@example.com"]);
-  await gitAt(clone, ["config", "user.name", "Test"]);
   await gitAt(clone, ["config", "core.autocrlf", "false"]);
 
   const cases: BenchCase[] = [

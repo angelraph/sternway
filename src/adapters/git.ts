@@ -4,6 +4,7 @@ import { dirname, join, resolve } from "node:path";
 import { simpleGit, type SimpleGit } from "simple-git";
 import { assertBenchSonarPush, assertLocalBranch, assertSternwayBranch, branchForCell } from "../policy/branch-guard.js";
 import type { CellId, LineName } from "../types.js";
+import { committerEnv, gitWithIdentity, resolveGitIdentity, type GitIdentity } from "./git-identity.js";
 
 export interface WorktreeRef {
   path: string;
@@ -156,19 +157,22 @@ export async function abortCherryPick(worktree: string): Promise<void> {
 export interface CherryPickOptions {
   /** "diff3" writes the common ancestor into each conflict, so hunks carry `base`. Default: git's own setting. */
   conflictStyle?: "diff3";
+  /** The committer, set in the pick's own environment; the author stays the original one. Default: resolveGitIdentity(). */
+  committer?: GitIdentity;
 }
 
 /**
  * `git cherry-pick -x <sha>` (with `-m 1` for a merge commit). On a conflict the pick stays
  * stopped so the files can be resolved; the result says so (clean: false) and the caller must
  * either commit the resolution or call abortCherryPick. Any other failure is aborted and rethrown.
+ * The committer identity goes into the environment of the pick alone, so no global git identity is needed.
  */
 export async function cherryPick(worktree: string, sha: string, options: CherryPickOptions = {}): Promise<CherryPickResult> {
   const parents = (await git(worktree).raw(["rev-list", "--parents", "-n", "1", sha])).trim().split(/\s+/);
   const style = options.conflictStyle === undefined ? [] : ["-c", `merge.conflictStyle=${options.conflictStyle}`];
   const args = [...style, "cherry-pick", "-x", ...(parents.length > 2 ? ["-m", "1"] : []), sha];
   try {
-    await git(worktree).raw(args);
+    await gitWithIdentity(worktree, args, committerEnv(options.committer ?? resolveGitIdentity()));
   } catch (error) {
     const files = await conflictedFiles(worktree);
     if (files.length === 0) {

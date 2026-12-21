@@ -38,7 +38,7 @@ export interface BenchRunInput {
   benchDir: string;
   /** tracebench/: its newest summary is kept in RESULTS.md. */
   traceDir: string;
-  config: Pick<SternwayConfig, "tests" | "budget" | "sensitivePaths" | "pilot" | "wright" | "sonar" | "bench"> & Partial<Pick<SternwayConfig, "lineOverrides">>;
+  config: Pick<SternwayConfig, "tests" | "budget" | "sensitivePaths" | "pilot" | "wright" | "sonar" | "bench"> & Partial<Pick<SternwayConfig, "lineOverrides" | "git">>;
   repoRef: RepoRef;
   remote?: string;
   /** results/<date>; defaults to the unfinished run's date, else today. */

@@ -1,7 +1,7 @@
 // A conflicted cell ready for the Wright: the Pilot's 5.x semantic conflict, an admission record and a fake tirion.
-import { existsSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
-import { delimiter, isAbsolute, join } from "node:path";
+import { join } from "node:path";
+import { gitExecutablePath } from "../../src/adapters/git-identity.js";
 import type { TirionCommand } from "../../src/adapters/tirion.js";
 import { DEFAULT_TEST_GLOBS } from "../../src/config.js";
 import { runPilot } from "../../src/crew/pilot.js";
@@ -25,22 +25,6 @@ export interface WrightFixture {
   checkpoints: CheckpointStore;
   runLog: RunLog;
   input: WrightInput;
-}
-
-let cachedGitPath: string | undefined;
-
-/** git's absolute path, found once in the test process so the fake tirion never resolves it through PATH. */
-export function gitExecutablePath(): string {
-  if (cachedGitPath !== undefined) return cachedGitPath;
-  const names = process.platform === "win32" ? ["git.exe"] : ["git"];
-  for (const dir of (process.env.PATH ?? "").split(delimiter)) {
-    if (dir === "" || !isAbsolute(dir)) continue;
-    for (const name of names) {
-      const candidate = join(dir, name);
-      if (existsSync(candidate)) return (cachedGitPath = candidate);
-    }
-  }
-  throw new Error("git not found on PATH");
 }
 
 export function fakeTirion(mode: string, ...extra: string[]): TirionCommand {
