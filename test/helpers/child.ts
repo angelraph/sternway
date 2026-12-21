@@ -1,5 +1,5 @@
 // Spawns a TypeScript fixture with plain node and kills it hard (SIGKILL / TerminateProcess).
-import { spawn, type ChildProcess } from "node:child_process";
+import { execFile, spawn, type ChildProcess } from "node:child_process";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -18,6 +18,25 @@ export async function makeTempDir(prefix: string): Promise<string> {
 
 export async function removeTempDir(dir: string): Promise<void> {
   await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
+}
+
+export interface ChildRun {
+  code: number | null;
+  stdout: string;
+  stderr: string;
+}
+
+/** Runs a TypeScript file with plain node (the same hooks as the fixtures) to the end; a non-zero exit is a result, not an error. */
+export function runTypeScript(path: string, args: readonly string[], timeoutMs = 20_000): Promise<ChildRun> {
+  return new Promise((resolve, reject) => {
+    execFile(process.execPath, ["--no-warnings", "--import", hooks, path, ...args], { timeout: timeoutMs, encoding: "utf8" }, (error, stdout, stderr) => {
+      if (error !== null && typeof error.code !== "number") {
+        reject(error);
+        return;
+      }
+      resolve({ code: error === null ? 0 : (error.code as number), stdout, stderr });
+    });
+  });
 }
 
 /** Starts the fixture and resolves once its stdout contains `marker`. */

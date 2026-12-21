@@ -59,6 +59,12 @@ describe("Sonar allowlist", () => {
     ["DELETE", "api/issues/search"],
     ["GET", "api/qualitygates/select"],
     ["GET", "api/qualitygates/create"],
+    ["GET", "api/qualitygates/update"],
+    ["POST", "api/qualitygates/create"],
+    ["POST", "api/qualitygates/update"],
+    ["POST", "api/qualitygates/select"],
+    ["POST", "api/issues/search"],
+    ["PUT", "api/ce/activity"],
     ["GET", "api/settings/set"],
     ["GET", "api/ce/activity/../../qualitygates/select"],
   ])("refuses %s %s before any request", async (method, path) => {

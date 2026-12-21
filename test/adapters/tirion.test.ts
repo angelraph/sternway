@@ -196,6 +196,7 @@ describe("runTirion under an Omega supervisor", () => {
     process.env.GITHUB_TOKEN = "gh-secret";
     process.env.SONAR_TOKEN = "sonar-secret";
     process.env.STERNWAY_TEST_KEY = "provider";
+    process.env.STERNWAY_UNLISTED = "not-inherited";
     try {
       const out = join(dir, "env.json");
       await runTirion(options(node(`require('fs').writeFileSync(${JSON.stringify(out)}, JSON.stringify(process.env))`), { passEnv: ["STERNWAY_TEST_KEY", "GITHUB_TOKEN"] }), { supervisor });
@@ -203,6 +204,8 @@ describe("runTirion under an Omega supervisor", () => {
       expect(env.STERNWAY_TEST_KEY).toBe("provider");
       expect(env.GITHUB_TOKEN).toBeUndefined();
       expect(env.SONAR_TOKEN).toBeUndefined();
+      // inheritEnv: false: a variable that is set in Sternway's process but not named never reaches Tirion
+      expect(env.STERNWAY_UNLISTED).toBeUndefined();
     } finally {
       process.env = saved;
     }

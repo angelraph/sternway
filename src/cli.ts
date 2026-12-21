@@ -5,6 +5,7 @@ import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { resolveTirionCommand, type TirionCommand } from "./adapters/tirion.js";
 import { createBenchHandler } from "./bench/command.js";
+import { COMMAND_HELP, USAGE, isHelpTopic, type HelpTopic } from "./cli-help.js";
 import { admitWorker, omegaCliAdmissionRunner, resolveOmegaCommand, type AdmissionRunner } from "./crew/admission.js";
 import type { LineName } from "./types.js";
 import { RunLog } from "./durability/runlog.js";
@@ -23,31 +24,11 @@ export type Command =
   | BenchCommand
   | { kind: "report"; night?: string }
   | { kind: "admit" }
-  | { kind: "help" };
+  | { kind: "help"; topic?: HelpTopic };
 
 export type CommandKind = Command["kind"];
 
-export const USAGE = `Usage: sternway <command>
-
-Commands:
-  night [--hours H] [--every M]
-                            run the overnight scheduler loop (flags override
-                            schedule.nightHours and schedule.passEveryMin)
-  once --pr N [--line L]    run one fix (optionally one line) end to end
-  bench [--split report|dev|all] [--only ID]
-                            run BackportBench over bench/cases.json (default
-                            split: report)
-  bench trace [--only ID]   run TraceBench over tracebench/cases.json
-  bench pick --repo O/N --line L [--source B] [--hand 15] [--bot 5] [--none 5]
-             [--dev 5] [--force]
-                            build bench/cases.json from the GitHub API
-  bench pick-advisories --repo O/N [--package P] [--source B] [--controls 5]
-             [--force]      build tracebench/cases.json from the advisories
-  report [--night YYYY-MM-DD]
-                            rebuild the morning report for a night (default:
-                            the last one); never posts a second comment
-  admit                     admit Tirion as a delegated code worker
-`;
+export { COMMAND_HELP, USAGE, type HelpTopic } from "./cli-help.js";
 
 export class UsageError extends Error {
   override readonly name = "UsageError";
@@ -60,6 +41,7 @@ const LINE_ARG_PATTERN = /^[\w.]+$/;
 const SPLITS = new Set(["report", "dev", "all"]);
 const NIGHT_ID_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const HELP_FLAGS = new Set(["help", "--help", "-h"]);
+const COMMAND_HELP_FLAGS = new Set(["--help", "-h"]);
 
 function strictParse(command: string, args: string[], options: Record<string, { type: "string" }>) {
   try {
@@ -208,11 +190,31 @@ function parseReport(args: string[]): Command {
   return { kind: "report", night: values.night };
 }
 
+/** `help`, `help night`, `help bench pick`: the general usage or one command's. */
+function parseHelp(rest: readonly string[]): Command {
+  if (rest.length === 0) return { kind: "help" };
+  const topic = rest.join(" ");
+  if (!isHelpTopic(topic)) throw new UsageError(`help: no command "${topic}"`);
+  return { kind: "help", topic };
+}
+
+/** The help topic of `<command> ... --help`: a bench subcommand when one is named, else the command. */
+function commandHelpTopic(name: string, rest: readonly string[]): HelpTopic | undefined {
+  if (!rest.some((arg) => COMMAND_HELP_FLAGS.has(arg))) return undefined;
+  const [first] = rest;
+  const topic = name === "bench" && first !== undefined && BENCH_SUBCOMMANDS.has(first) ? `bench ${first}` : name;
+  return isHelpTopic(topic) ? topic : undefined;
+}
+
 /** Parses CLI arguments (without the node and script paths) into a command. */
 export function parseCommand(argv: readonly string[]): Command {
   const [name, ...rest] = argv;
   if (name === undefined || HELP_FLAGS.has(name)) {
-    return { kind: "help" };
+    return name === "help" ? parseHelp(rest) : { kind: "help" };
+  }
+  const topic = commandHelpTopic(name, rest);
+  if (topic !== undefined) {
+    return { kind: "help", topic };
   }
   if (name === "once") {
     return parseOnce(rest);
@@ -262,7 +264,7 @@ export async function main(
     throw error;
   }
   if (command.kind === "help") {
-    io.out(USAGE);
+    io.out(command.topic === undefined ? USAGE : COMMAND_HELP[command.topic]);
     return 0;
   }
   const handler = handlers[command.kind];

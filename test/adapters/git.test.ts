@@ -113,6 +113,8 @@ describe("git adapter", { timeout: 30_000 }, () => {
     const wt = await ensureWorktree(repo, "sw-7-5.x", "5.x", "5.x", state);
     await expect(push(wt.path, "main")).rejects.toBeInstanceOf(BranchGuardError);
     await expect(push(wt.path, "5.x", "no-such-remote")).rejects.toBeInstanceOf(BranchGuardError);
+    await expect(push(wt.path, "feature/x", "no-such-remote")).rejects.toBeInstanceOf(BranchGuardError);
+    await expect(push(wt.path, "sternway/bench-b-1", "no-such-remote")).rejects.toBeInstanceOf(BranchGuardError);
     expect(await branchExists(repo, "origin", "main")).toBe(false);
   });
 

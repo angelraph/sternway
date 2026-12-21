@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { describe, expect, it, vi } from "vitest";
-import { USAGE, UsageError, createNightHandler, createReportHandler, isEntryPoint, main, parseCommand, type NightCommandDeps } from "../src/cli.js";
+import { COMMAND_HELP, USAGE, UsageError, createNightHandler, createReportHandler, isEntryPoint, main, parseCommand, type NightCommandDeps } from "../src/cli.js";
 import type { runHarbormaster } from "../src/crew/harbormaster.js";
 import { parseJsonLines } from "../src/durability/fsutil.js";
 import type { NightLogLine } from "../src/types.js";
@@ -68,6 +68,36 @@ describe("parseCommand", () => {
     expect(parseCommand(argv)).toEqual({ kind: "help" });
   });
 
+  it.each([
+    [["night", "--help"], "night"],
+    [["once", "--pr", "1", "-h"], "once"],
+    [["report", "--help"], "report"],
+    [["admit", "--help"], "admit"],
+    [["bench", "--help"], "bench"],
+    [["bench", "--split", "dev", "--help"], "bench"],
+    [["bench", "trace", "--help"], "bench trace"],
+    [["bench", "pick", "-h"], "bench pick"],
+    [["bench", "pick-advisories", "--help"], "bench pick-advisories"],
+    [["help", "bench", "pick"], "bench pick"],
+    [["help", "night"], "night"],
+  ])("treats %j as the help of %s", (argv, topic) => {
+    expect(parseCommand(argv)).toEqual({ kind: "help", topic });
+  });
+
+  it("refuses help for a command that does not exist", () => {
+    expect(() => parseCommand(["help", "deploy"])).toThrow('help: no command "deploy"');
+    expect(() => parseCommand(["deploy", "--help"])).toThrow('unknown command "deploy"');
+  });
+
+  it("documents usage and exit codes for every command", () => {
+    expect(USAGE).toContain("Exit codes:");
+    for (const [topic, text] of Object.entries(COMMAND_HELP)) {
+      expect(text.startsWith(`Usage: sternway ${topic}`)).toBe(true);
+      expect(text).toContain("Exit codes:");
+      expect(text).toContain("  2  ");
+    }
+  });
+
   it("parses report --night YYYY-MM-DD", () => {
     expect(parseCommand(["report", "--night", "2026-12-21"])).toEqual({ kind: "report", night: "2026-12-21" });
   });
@@ -123,6 +153,12 @@ describe("main", () => {
     const io = captureIo();
     await expect(main([], {}, io)).resolves.toBe(0);
     expect(io.out).toHaveBeenCalledWith(USAGE);
+  });
+
+  it("prints one command's help and exits 0", async () => {
+    const io = captureIo();
+    await expect(main(["bench", "trace", "--help"], {}, io)).resolves.toBe(0);
+    expect(io.out).toHaveBeenCalledWith(COMMAND_HELP["bench trace"]);
   });
 
   it("exits 2 with usage on a usage error", async () => {
