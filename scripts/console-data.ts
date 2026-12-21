@@ -8,13 +8,15 @@ const pr = z.int().positive();
 const cell = text.regex(/^sw-[1-9]\d*-.+$/);
 const exposure = z.enum(["affected", "not_affected", "unknown"]);
 const event = z.union([z.string().regex(/^step\..+$/), z.enum([
-  "night.start", "night.end", "process.started", "process.resumed", "process.stopping", "lock.takeover",
+  "night.start", "night.end", "process.started", "process.killed", "process.resumed", "process.stopping", "lock.takeover",
   "pass.started", "pass.heartbeat", "pass.finished", "pass.late", "pass.error", "cell.error", "admission.missing",
   "line.health", "purser.model", "purser.comment", "purser.written", "purser.error", "bench.case", "bench.finished",
   "harbormaster.scan", "tracer.probe", "pilot.pick", "pilot.refuse", "assayer.wait", "herald.written", "herald.skipped",
 ])]);
 
 // Project only public facts. Never copy arbitrary payloads (stderr, local paths, error details) to Pages.
+const github = z.url({ protocol: /^https$/, hostname: /^github\.com$/ });
+const condition = z.object({ metric: text, status: text });
 const entry = z.object({
   night: text, ts: z.iso.datetime({ offset: true }), pass: count, event,
   cell: cell.optional(), step: text.optional(),
@@ -23,6 +25,11 @@ const entry = z.object({
     pr: pr.optional(), number: pr.optional(), line: text.optional(), cell: cell.optional(), fromStep: text.optional(),
     newCells: z.union([cell.array(), count]).optional(), refused: pr.array().optional(), exposure: exposure.optional(),
     status: text.optional(), code: text.optional(), failedConditions: count.optional(), costUsd: z.number().optional(),
+    sha: text.optional(), origin: text.optional(), introducedIn: text.optional(), probes: count.optional(),
+    verdict: text.optional(), author: text.optional(), commits: pr.optional(), position: count.optional(),
+    exit: z.int().nullable().optional(), sessionId: text.nullish(), durationMs: count.optional(),
+    tests: text.optional(), greenExit: z.int().nullish(), headSha: text.optional(), conflictClass: text.optional(),
+    draft: z.boolean().optional(), url: github.optional().catch(undefined), conditions: condition.array().optional(),
     reason: z.string().transform(value => value.split(":", 1)[0]).optional(),
   }).optional(),
 }).transform(({ data, ...line }) => {
@@ -108,6 +115,34 @@ function indexCell(id: string, fixes: Set<number>, lines: Set<string>) {
   lines.add(line);
 }
 
+const evidence = z.object({ cellId: cell, baseSha: text, classification: exposure, exitCode: z.int().nullable(),
+  // Do not publish arbitrary shell fragments, environment assignments or absolute paths.
+  command: z.string().regex(/^(?:npm (?:test|run \w+)|npx tap|node --test)(?: [\w.-][\w./-]*)*$/).optional().catch(undefined),
+});
+const lineFacts = z.object({ verdict: text, exposure: exposure.optional(), evidence: text.array(),
+  range: z.object({ introduced: text, fixed: text, confirmed: z.boolean() }).optional(),
+  unreleased: z.boolean().optional(), backport: text.optional(), note: text.optional() });
+const osv = z.object({ schema_version: text, id: text, summary: text, details: text, modified: text, published: text,
+  affected: z.array(z.object({ package: z.object({ ecosystem: text, name: text }), ranges: z.array(z.object({
+    type: text, events: z.array(z.object({ introduced: text.optional(), fixed: text.optional() })),
+    database_specific: z.object({ line: text, confirmed: z.boolean(), unreleased: z.boolean() }),
+  })).optional() })), references: z.array(z.object({ type: text, url: text })),
+  database_specific: z.object({ sternway: z.object({ version: text, affectedVersions: text,
+    origin: z.object({ sha: text.optional(), pr: pr.optional(), title: text.optional(), introducedIn: text.optional(),
+      unknown: z.boolean().optional(), reason: text.optional() }),
+    bisect: z.object({ good: text.optional(), bad: text.optional(), probes: count, skips: count, log: text.optional() }),
+    lines: z.record(text, lineFacts), unreleased: text.array(), evidence: text.array(), confirmed: z.boolean(),
+  }) }).optional(),
+});
+
+function artifacts(dir: string) {
+  const proofs = globSync("evidence/*/expose.json", { cwd: dir }).map(name => parse(join(dir, name), evidence));
+  const advisories = globSync("advisories/*.osv.json", { cwd: dir }).map(name => ({
+    fix: Number(basename(name, ".osv.json")), record: parse(join(dir, name), osv),
+  }));
+  return { proofs, advisories };
+}
+
 function readNight(file: string) {
   const date = basename(dirname(file));
   const schema = entry.refine(value => value.night === date, "night does not match folder");
@@ -130,18 +165,27 @@ function readNight(file: string) {
     for (const number of data.refused ?? []) fixes.add(number);
     if (data.line) lines.add(data.line);
   }
-  return { date, fixes: [...fixes], lines: [...lines], events };
+  return { date, fixes: [...fixes], lines: [...lines], events, ...artifacts(dirname(file)) };
 }
 
-export function buildData(root: string) {
-  const runs = globSync("runs/*/night.jsonl", { cwd: root }).map(file => readNight(join(root, file)))
+export type Run = NonNullable<ReturnType<typeof readNight>>;
+function nights(root: string) {
+  return globSync("runs/*/night.jsonl", { cwd: root }).map(file => readNight(join(root, file)))
     .filter(run => run !== undefined).sort((a, b) => b.date.localeCompare(a.date));
+}
+
+export function buildData(root: string, fixtures = false) {
+  const real = nights(root);
+  const sample = fixtures && !real.length;
+  const source = sample ? join(import.meta.dirname, "../console/fixtures") : root;
+  const runs = sample ? nights(source) : real;
+  const results = readBench(root);
   const index = {
-    nights: runs.map(({ events, ...night }) => ({ ...night, events: events.length,
+    nights: runs.map(({ date, fixes, lines, events }) => ({ date, fixes, lines, ...(sample && { sample }), events: events.length,
       resumes: events.filter(row => row.event === "process.resumed").length })),
     fixes: [...new Set(runs.flatMap(run => run.fixes))].sort((a, b) => b - a),
     lines: [...new Set(runs.flatMap(run => run.lines))].sort((a, b) => a.localeCompare(b)),
-    bench: readBench(root),
+    bench: sample && !results.length ? readBench(source) : results,
   };
   const out = join(root, "console/public/data");
   mkdirSync(out, { recursive: true });
@@ -155,4 +199,10 @@ export function buildData(root: string) {
 }
 
 export type ConsoleData = ReturnType<typeof buildData>;
-if (import.meta.main) buildData(process.cwd());
+if (import.meta.main) {
+  buildData(process.cwd(), process.argv.includes("--fixtures"));
+  if (process.argv.includes("--build")) {
+    const { build } = await import("vite");
+    await build({ root: "console", base: "./" });
+  }
+}

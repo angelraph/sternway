@@ -21,6 +21,14 @@ async function log(...rows: unknown[]) {
 }
 
 describe("public console data", () => {
+  it("only uses sample nights and benchmarks when requested and real nights are absent", async () => {
+    const sample = buildData(root, true);
+    expect(sample.nights[0]).toMatchObject({ sample: true, resumes: 1 });
+    expect(sample.bench).toHaveLength(2);
+    await log({ ...event, data: { pr: 45 } });
+    expect(buildData(root, true)).toMatchObject({ fixes: [45], bench: [] });
+  });
+
   it("writes empty indexes and drops stale night files", async () => {
     buildData(root);
     await writeFile(output("night-old"), "[]");

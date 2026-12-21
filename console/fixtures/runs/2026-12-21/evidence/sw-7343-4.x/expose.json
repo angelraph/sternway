@@ -1,0 +1,1 @@
+{"cellId":"sw-7343-4.x","baseSha":"c2de07a","classification":"not_affected","command":"npx tap test/http2.test.js","exitCode":0}

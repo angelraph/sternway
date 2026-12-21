@@ -1,0 +1,108 @@
+import { useLayoutEffect, useRef, useState } from "react";
+import { animate } from "motion/mini";
+import type { Run } from "../../scripts/console-data.js";
+import { cells, conditions, duration, evidence, type Cell, type Entry } from "./report.js";
+import { Gate, Status, useReduced } from "./shared.js";
+import s from "./screens.module.css";
+
+// Commit indices in a recorded range are one-based. Older logs only have the verdicts.
+function cuts(probes: Entry[], width: number) {
+  let low = 0;
+  let high = width;
+  const segments = [];
+  for (const { data, ts } of probes) {
+    if (data.verdict !== "good" && data.verdict !== "bad") continue;
+    const pivot = data.position ?? Math.floor((low + high) / 2);
+    if (pivot <= low || pivot >= high) continue;
+    const good = data.verdict === "good";
+    segments.push({ ts, left: good ? low : pivot, width: good ? pivot - low : high - pivot, good });
+    if (good) low = pivot;
+    else high = pivot;
+  }
+  return { segments, low, high };
+}
+
+function Bisect({ probes, commits, found }: { probes: Entry[]; commits: number | undefined; found: boolean }) {
+  const [iteration, replay] = useState(0);
+  const reduced = useReduced();
+  const ref = useRef<HTMLDivElement>(null);
+  const exact = commits && probes.every(row => row.data.position != null);
+  const width = exact ? commits : 320;
+  const { segments, low, high } = cuts(probes, width);
+  useLayoutEffect(() => {
+    if (!ref.current?.animate || reduced) return;
+    const animations = [...ref.current.children].map((part, index) => animate(part,
+      { opacity: [0, 1], transform: ["scaleX(0)", "scaleX(1)"] }, { duration: 0.22, delay: index * 0.22 }));
+    return () => animations.forEach(animation => animation.cancel());
+  }, [iteration, reduced]);
+  if (!probes.length) return <p>No probe sequence recorded.</p>;
+  return <div className={s.action}>
+    <div className={s.scroll}><div className={s.strip} style={{ width }} ref={ref} aria-hidden="true">
+      {segments.map(part => <i key={part.ts} style={{ left: part.left, width: part.width, transformOrigin: part.good ? "left" : "right" }} />)}
+      {found && <b style={{ left: low, width: Math.max(1, high - low) }} />}
+    </div></div>
+    <code>{exact ? `${width} commits` : "Schematic range"} · {probes.length} probes</code>
+    {!reduced && <button onClick={() => replay(iteration + 1)}>↻ Replay bisect</button>}
+  </div>;
+}
+
+function Origin({ run, fix }: { run: Run; fix: number }) {
+  const rows = run.events.filter(row => row.data.pr === fix);
+  const bisect = rows.findLast(row => row.data.origin)?.data;
+  const probes = rows.filter(row => row.event === "tracer.probe");
+  const origin = run.events.find(row => row.step === "attribute" && row.data.sha === bisect?.origin)?.data;
+  const author = origin?.author;
+  const found = Boolean(bisect?.origin && bisect.origin !== "unknown");
+  return <><h2>Origin</h2>
+    {found ? <div className={s.panel}>
+      {author && <><b className={s.avatar} aria-hidden="true">{author.slice(0, 1).toUpperCase()}</b>{author}</>}
+      Introduced by {origin?.pr && <a href={origin.url}><code>#{origin.pr}</code></a>}
+      <code>{bisect?.origin} · {origin?.introducedIn ?? "Version unknown"} · {bisect?.probes ?? probes.length} probes</code>
+    </div> : <p>⬚ Origin unknown</p>}
+    <h2>Bisect</h2><Bisect probes={probes} commits={rows.find(row => row.data.commits)?.data.commits} found={found} />
+  </>;
+}
+
+function LineProof({ item }: { item: Cell }) {
+  const { rows, draft, gate } = item;
+  const conflict = rows.find(row => row.data.conflictClass)?.data.conflictClass;
+  const attempt = rows.findLast(row => row.event === "step.attempt") ?? rows.findLast(row => row.data.sessionId);
+  const start = rows.findLast(row => row.step === "resolve" && row.event === "step.start");
+  const elapsed = attempt?.data.durationMs ?? (attempt && start && Date.parse(attempt.ts) - Date.parse(start.ts));
+  const proof = rows.findLast(row => row.data.tests)?.data;
+  return <tr><th scope="row"><code>{item.line}</code><Status state={item.state} /></th>
+    <td><code>{evidence(item)}</code><br />{conflict?.replaceAll("_", " ") ?? "No conflict recorded"}</td>
+    <td><code>{attempt?.data.sessionId ?? "No session"}<br />{elapsed !== undefined && duration(elapsed)}
+      {attempt?.data.costUsd != null && <> · ${attempt.data.costUsd.toFixed(2)}</>}</code></td>
+    <td>{proof?.tests === "red_to_green" ? "■ Red → ◧ Green" : proof?.tests ?? "⬚ Unverified"}
+      <br /><code>{proof?.headSha}</code></td>
+    <td><Gate gate={gate} /><br />{conditions(gate)}</td>
+    <td>{draft ? <a href={draft.url}><code>#{draft.number}</code> →</a> : "—"}</td></tr>;
+}
+
+function Advisory({ record }: { record: Run["advisories"][number]["record"] }) {
+  const [message, setMessage] = useState("");
+  const json = JSON.stringify(record, null, 2);
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(json);
+      setMessage("✓ Copied");
+    } catch {
+      setMessage("⊘ Copy unavailable. Select the JSON manually.");
+    }
+  }
+  return <><div className={s.action}>{record.summary}<span role="status">{message}</span>
+    <button className={s.button} onClick={() => void copy()}>Copy JSON</button></div>
+    <pre tabIndex={0}><code>{json}</code></pre></>;
+}
+
+export function Fix({ run, fix }: { run: Run; fix: number }) {
+  const list = cells(run).filter(item => item.fix === fix);
+  const record = run.advisories.find(item => item.fix === fix)?.record;
+  return <><Origin run={run} fix={fix} />
+    <h2>Release evidence</h2>{list.length ? <div className={s.scroll}><table aria-label="Release evidence"><thead><tr>
+      {["Line", "Exposure / conflict", "Tirion", "Proof", "SonarQube", "Draft"].map(name => <th key={name} scope="col">{name}</th>)}
+    </tr></thead><tbody>{list.map(item => <LineProof key={item.id} item={item} />)}</tbody></table></div> : <p>No line evidence recorded.</p>}
+    <h2>OSV advisory</h2>{record ? <Advisory record={record} /> : <p>No advisory published.</p>}
+  </>;
+}
