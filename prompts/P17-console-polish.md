@@ -22,6 +22,17 @@ Sentry (Releases):
 
 ## Part A: the shell, the pages, speed and mobile
 
+Fix these two first. They are real findings on main:
+- **SonarQube S6845, twice:** "`tabIndex` should only be declared on interactive elements", in console/src/Fix.tsx line 98 and console/src/Timeline.tsx line 129. If the element is a scrollable region, give it a proper landmark role (`role="region"` with an `aria-label`) and drop the `tabIndex`; if the user acts on it, make it a real button or link. Keep keyboard access.
+- **Lighthouse performance 0.81 on index.html** (needs 0.95). The whole console ships as one 342 kB script (111 kB gzip) and loads it before first paint. The landing page's first load must stay under 70 kB of gzipped JavaScript:
+  - split the routes;
+  - load the committed data as a separate JSON file after first paint (not bundled into the script);
+  - self-host and preload the fonts;
+  - keep nothing render-blocking;
+  - avoid layout shift (set image and chart sizes, reserve skeleton space).
+
+  Print the gzipped size of each chunk after `npm run console:build`.
+
 1. Two layouts in one app.
    - Public pages use a top navigation (logo, How it works, Trust, Verify, Docs, FAQ, Changelog, and a filled "Open console" button) and a footer with every link, the repository, the licence and "Built with Tirion, runs on Omega, gated by SonarQube".
    - Console pages (Morning, Nights, Fix, Lines, Backport debt, Bench, Advisories) keep the sidebar.
