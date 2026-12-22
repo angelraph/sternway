@@ -137,6 +137,29 @@ describe("runPilot", { timeout: 60_000 }, () => {
     expect(await lastLogFor("sw-2-2.x")).toMatchObject({ event: "pilot.pick", data: { result: "conflict", conflictClass: "mechanical", decidedBy: "rule1" } });
   });
 
+  it("ends the cell as PICK_EMPTY when the fix's change is already on the line, with a clean worktree", async () => {
+    const classifier = mustNotAsk();
+    const journal = new Journal(join(root, "state-empty"));
+    const cell: Cell = { ...pilotCell(fixture, "2.x", 30), baseSha: fixture.fixes["2.x"].sha };
+    const result = await runPilot(pilotInput(cell, classifier, { journal, stateRoot: join(root, "state-empty") }));
+
+    const detail = "the fix's change is already on 2.x, but its test fails there; needs a person";
+    expect(result).toMatchObject({ pick: "empty", files: [], next: "none", reused: false });
+    expect(result.verdict).toBeUndefined();
+    expect(result.cell.status).toBe("needs_human");
+    expect(result.cell.refusal).toEqual({ code: "PICK_EMPTY", detail });
+    expect(classifier.requests).toEqual([]);
+    expect(await cherryPickInProgress(result.worktreePath)).toBe(false);
+    expect(await git(result.worktreePath, "rev-parse", "HEAD")).toBe(fixture.fixes["2.x"].sha);
+    expect(await git(result.worktreePath, "status", "--porcelain", "--untracked-files=all")).toBe("");
+    expect(await lastLogFor("sw-30-2.x")).toMatchObject({ event: "pilot.refuse", agent: "Pilot", step: "pick", data: { code: "PICK_EMPTY", detail } });
+    expect((await journal.entries()).map((entry) => [entry.key, entry.phase])).toEqual([
+      ["pilot.pick:sw-30-2.x", "intent"],
+      ["pilot.pick:sw-30-2.x", "done"],
+    ]);
+    expect(await journal.pendingIntents()).toEqual([]);
+  });
+
   it("refuses FEATURE_ABSENT when the line deleted a file the fix changes", async () => {
     const classifier = mustNotAsk();
     const result = await runPilot(pilotInput(pilotCell(fixture, "3.x", 3), classifier));

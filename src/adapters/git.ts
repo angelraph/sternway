@@ -27,6 +27,8 @@ export interface CherryPickResult {
   hunks: Record<string, ConflictHunk[]>;
   /** HEAD after a clean pick. */
   headSha?: string;
+  /** True when the pick stopped because its result is empty (the change is already on the branch); it was aborted. */
+  empty?: true;
 }
 
 export type PushResult = "pushed" | "skipped";
@@ -154,6 +156,12 @@ export async function abortCherryPick(worktree: string): Promise<void> {
   }
 }
 
+/** A pick stopped with nothing unmerged and nothing staged: git's "The previous cherry-pick is now empty". */
+async function pickIsEmpty(worktree: string): Promise<boolean> {
+  if (!(await cherryPickInProgress(worktree))) return false;
+  return nonEmptyLines(await git(worktree).raw(["diff", "--cached", "--name-only"])).length === 0;
+}
+
 export interface CherryPickOptions {
   /** "diff3" writes the common ancestor into each conflict, so hunks carry `base`. Default: git's own setting. */
   conflictStyle?: "diff3";
@@ -164,7 +172,8 @@ export interface CherryPickOptions {
 /**
  * `git cherry-pick -x <sha>` (with `-m 1` for a merge commit). On a conflict the pick stays
  * stopped so the files can be resolved; the result says so (clean: false) and the caller must
- * either commit the resolution or call abortCherryPick. Any other failure is aborted and rethrown.
+ * either commit the resolution or call abortCherryPick. A pick that stops because its result is empty
+ * (the change is already there) is aborted and returned as `empty: true`. Any other failure is aborted and rethrown.
  * The committer identity goes into the environment of the pick alone, so no global git identity is needed.
  */
 export async function cherryPick(worktree: string, sha: string, options: CherryPickOptions = {}): Promise<CherryPickResult> {
@@ -176,7 +185,9 @@ export async function cherryPick(worktree: string, sha: string, options: CherryP
   } catch (error) {
     const files = await conflictedFiles(worktree);
     if (files.length === 0) {
+      const empty = await pickIsEmpty(worktree);
       await abortCherryPick(worktree);
+      if (empty) return { clean: false, empty: true, conflictedFiles: [], hunks: {} };
       throw error;
     }
     const hunks: Record<string, ConflictHunk[]> = {};

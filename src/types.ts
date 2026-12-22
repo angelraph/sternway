@@ -55,6 +55,8 @@ export type RefusalCode =
   | "TIRION_TIMEOUT"
   | "SUITE_BROKEN"
   | "NO_TEST_IN_FIX"
+  /** The cherry-pick is empty: the fix's change is already on the line, yet its test fails there. */
+  | "PICK_EMPTY"
   /** Tirion is not admitted as an Omega code worker (`sternway admit` has not passed). */
   | "WORKER_NOT_ADMITTED"
   /** Tirion kept failing (exit 1 twice, exit 75 past its retries, a usage error, or no resolved commit). */

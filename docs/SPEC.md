@@ -82,6 +82,8 @@ tirion --prompt @<worktree>/.sternway/task.md \
 3. The PR has a `security` label or touches `SECURITY.md`/auth paths in `.sternway.yml#sensitivePaths` → `refuse` / `SECURITY_SENSITIVE`.
 4. Otherwise ask the small model to pick `mechanical` or `semantic` with a one-line reason. The model can never return `refuse`; only rules refuse.
 
+Before any rule runs, a cherry-pick that stops because its result is empty (the fix's change is already on the line) is aborted, so the worktree is clean. The cell ends as `needs_human` with `PICK_EMPTY` and the detail "the fix's change is already on <line>, but its test fails there; needs a person". Later passes do not retry it, and the morning report lists it as refused for a person to decide.
+
 ## 5a. Workflow `trace-fix` (one per fix, before its cells)
 
 Purpose: find the commit that **introduced** the bug, then turn it into released-version ranges.
@@ -138,7 +140,7 @@ type CellStatus = "queued" | "running" | "backported" | "not_affected" | "refuse
 type RefusalCode =
   | "NOT_AFFECTED" | "EXPOSURE_UNKNOWN" | "FEATURE_ABSENT" | "SECURITY_SENSITIVE"
   | "GATE_FAILED_TWICE" | "DIFF_OVER_BUDGET" | "TIRION_TIMEOUT" | "SUITE_BROKEN" | "NO_TEST_IN_FIX"
-  | "WORKER_NOT_ADMITTED" | "TIRION_FAILED";
+  | "PICK_EMPTY" | "WORKER_NOT_ADMITTED" | "TIRION_FAILED";
 
 interface Cell {
   id: CellId; fix: Fix; line: LineName; baseSha: string;

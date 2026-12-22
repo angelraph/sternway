@@ -176,11 +176,20 @@ function isWorkflowStep(event: NightLogLine, phase: "start" | "done" | "skip"): 
   return event.event === `step.${phase}` && event.data?.workflow === WORKFLOW_ID && typeof event.step === "string" && event.cell !== undefined;
 }
 
+const REFUSAL_EVENTS: ReadonlySet<string> = new Set(["cell.error", "pilot.refuse", "step.refused"]);
+
+/** An event that ends the cell's run: an error that ended it, a refusal, or a step that said the workflow ends. */
+function isRunEnd(event: NightLogLine): boolean {
+  if (REFUSAL_EVENTS.has(event.event)) return true;
+  return isWorkflowStep(event, "done") && event.data?.next === "end";
+}
+
 function trackStep(event: NightLogLine, open: Map<string, string>, sessions: Map<string, string>): void {
   const cell = event.cell;
   if (cell === undefined) return;
   if (isWorkflowStep(event, "start") && event.step !== undefined) open.set(cell, event.step);
   else if ((isWorkflowStep(event, "done") || isWorkflowStep(event, "skip")) && open.get(cell) === event.step) open.delete(cell);
+  else if (isRunEnd(event)) open.delete(cell); // that run is over: a later start is a new attempt, not a resume
   const session = event.data?.sessionId;
   if (event.agent === "Wright" && typeof session === "string") sessions.set(cell, session);
 }

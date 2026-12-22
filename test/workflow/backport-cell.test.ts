@@ -8,6 +8,7 @@ import { CheckpointStore } from "../../src/durability/checkpoint.js";
 import { parseJsonLines } from "../../src/durability/fsutil.js";
 import { Journal } from "../../src/durability/journal.js";
 import { RunLog } from "../../src/durability/runlog.js";
+import { cherryPickInProgress } from "../../src/adapters/git.js";
 import type { Cell, NightLogLine } from "../../src/types.js";
 import {
   BACKPORT_CELL_STEPS,
@@ -193,6 +194,23 @@ describe("runBackportCell", { timeout: 120_000 }, () => {
     const untested = { ...queuedCell(fx, 36, "2.x"), fix: { ...queuedCell(fx, 36, "2.x").fix, testFiles: [] } };
     expect(await runBackportCell(cellInput(fx, untested), deps(untested))).toMatchObject({ outcome: "ended", step: "prepare", cell: { status: "needs_human", refusal: { code: "NO_TEST_IN_FIX" } } });
     expect([unknown, sensitive, untested].flatMap(createsFor)).toEqual([]);
+  });
+
+  it("ends a cell whose pick is empty as needs_human, and does not try it again on the next pass", async () => {
+    // The line already has the fix's change: its base is the fix itself. Expose was done, as on the real night.
+    const cell: Cell = { ...queuedCell(fx, 41, "2.x"), baseSha: fx.fixSha, status: "running", exposure: "affected" };
+    await checkpoints().save({ cell, lastDoneStep: "expose", savedAt: "2026-12-22T00:00:00.000Z" });
+
+    const first = await runBackportCell(cellInput(fx, cell), deps(cell));
+    expect(first).toMatchObject({ outcome: "ended", step: "pick", cell: { status: "needs_human", refusal: { code: "PICK_EMPTY" } } });
+    expect(first.reason).toContain("the fix's change is already on 2.x, but its test fails there; needs a person");
+    expect(await cherryPickInProgress(join(fx.stateRoot, "worktrees", cell.id))).toBe(false);
+    expect((await checkpoints().load(cell.id))?.cell.status).toBe("needs_human");
+
+    expect(await runBackportCell(cellInput(fx, cell), deps(cell))).toMatchObject({ outcome: "terminal", cell: { status: "needs_human" } });
+    expect(await workflowEvents(cell, "step.start")).toEqual(["pick"]);
+    expect((await events(cell)).filter((line) => line.event === "cell.error")).toEqual([]);
+    expect(createsFor(cell)).toEqual([]);
   });
 
   it("starts no step once the process is stopping, and ends the run as waiting", async () => {

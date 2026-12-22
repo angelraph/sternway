@@ -27,6 +27,7 @@ sonar:
   projectKey: "<patient-project-key>"
   # analysisTimeoutSec: 600            # how long the Assayer waits for the analysis of a head SHA per pass
   # pollSec: 15
+  # gateOn: pull_request               # where the gate is read: "pull_request" (default; the Assayer opens the draft PR first) or "branch"
 schedule: { passEveryMin: 20, nightHours: 7 }   # maxCellsPerPass: 6 (open cells advanced per pass)
 pilot:
   classifierModel: "anthropic:claude-haiku-4-5"   # small model for rule 4 only; key from ANTHROPIC_API_KEY

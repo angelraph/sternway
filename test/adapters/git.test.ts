@@ -104,11 +104,22 @@ describe("git adapter", { timeout: 30_000 }, () => {
     expect(await readFile(join(repo, ".git", "config"), "utf8")).not.toMatch(/^\s*(\[user\]|name\s*=|email\s*=)/m);
   });
 
-  it("aborts and rethrows a failed pick that has no conflicted files", async () => {
+  it("aborts and rethrows a failed pick that has no conflicted files and is not empty", async () => {
     const wt = await ensureWorktree(repo, "sw-5-5.x", "5.x", "5.x", state);
-    await cherryPick(wt.path, cleanFix);
+    await writeFile(join(wt.path, "b.txt"), "in the way\n"); // an untracked file the pick would overwrite
     await expect(cherryPick(wt.path, cleanFix)).rejects.toThrow();
     expect(await cherryPickInProgress(wt.path)).toBe(false);
+    expect(await readFile(join(wt.path, "b.txt"), "utf8")).toBe("in the way\n");
+  });
+
+  it("aborts a pick whose result is empty and reports it, leaving the branch where it was", async () => {
+    const wt = await ensureWorktree(repo, "sw-11-5.x", "5.x", "5.x", state);
+    await cherryPick(wt.path, cleanFix);
+    const head = await git(wt.path, "rev-parse", "HEAD");
+    expect(await cherryPick(wt.path, cleanFix)).toEqual({ clean: false, empty: true, conflictedFiles: [], hunks: {} });
+    expect(await cherryPickInProgress(wt.path)).toBe(false);
+    expect(await git(wt.path, "rev-parse", "HEAD")).toBe(head);
+    expect(await git(wt.path, "status", "--porcelain")).toBe("");
   });
 
   it("pushes with a lease, then skips when the remote already has HEAD", async () => {

@@ -174,6 +174,64 @@ describe("the checks one by one", () => {
     expect(checkResume(again, undefined).problems.join()).toContain("ran expose again after it had finished");
   });
 
+  describe("resume: only a cell in flight at the kill must resume", () => {
+    const KILL = [at(nightEvents(), 0)];
+    const cellEvent = (min: number, event: string, rest: Partial<NightLogLine> = {}): NightLogLine => ({
+      ts: new Date(Date.parse("2026-12-21T01:00:00.000Z") + min * 60_000).toISOString(),
+      night: NIGHT,
+      pass: 1,
+      event: event as NightLogLine["event"],
+      cell: CELL,
+      ...rest,
+    });
+    const stepEvent = (min: number, name: string, phase: "start" | "done", data: Record<string, unknown> = {}): NightLogLine =>
+      cellEvent(min, `step.${phase}`, { step: name, data: { workflow: "backport-cell", ...data } });
+    const started = (min: number): NightLogLine[] => {
+      const ts = cellEvent(min, "x").ts;
+      return [
+        { ts, night: NIGHT, pass: 2, event: "process.started", data: { pid: 9, command: "night" } },
+        { ts, night: NIGHT, pass: 2, event: "process.resumed", data: { night: NIGHT, pass: 2 } },
+      ];
+    };
+    const run = (...events: NightLogLine[]): string[] => checkResume([...KILL, ...events], undefined).problems;
+
+    it("passes a cell whose last run ended in cell.error before the kill", () => {
+      expect(
+        run(stepEvent(1, "pick", "start"), cellEvent(2, "cell.error", { data: { message: "boom" } }), ...started(10), stepEvent(11, "pick", "start")),
+      ).toEqual([]);
+    });
+
+    it("passes a cell whose last run ended with a refusal or an end step before the kill", () => {
+      const ended = [stepEvent(1, "pick", "start"), stepEvent(2, "pick", "done", { next: "end" })];
+      expect(run(...ended, ...started(10), stepEvent(11, "pick", "start"))).toEqual([]);
+      const refused = [stepEvent(1, "pick", "start"), cellEvent(2, "pilot.refuse", { agent: "Pilot", step: "pick" })];
+      expect(run(...refused, ...started(10), stepEvent(11, "pick", "start"))).toEqual([]);
+    });
+
+    it("fails a cell killed in the middle of a step that starts again without process.resumed", () => {
+      const problems = run(stepEvent(1, "pick", "start"), ...started(10), stepEvent(11, "pick", "start"));
+      expect(problems.join()).toContain(`${CELL} started pick again without process.resumed`);
+    });
+
+    it("passes a cell killed mid-step that resumes from the same step", () => {
+      const resumed = cellEvent(10.5, "process.resumed", { data: { cell: CELL, fromStep: "pick" } });
+      expect(run(stepEvent(1, "pick", "start"), ...started(10), resumed, stepEvent(11, "pick", "start"))).toEqual([]);
+    });
+
+    it("fails a finished step that runs again after a resume", () => {
+      const resumed = cellEvent(10.5, "process.resumed", { data: { cell: CELL, fromStep: "resolve" } });
+      const events = [
+        stepEvent(1, "expose", "start"),
+        stepEvent(2, "expose", "done", { next: "continue" }),
+        stepEvent(3, "resolve", "start"),
+        ...started(10),
+        resumed,
+        stepEvent(11, "expose", "start"),
+      ];
+      expect(run(...events).join()).toContain(`${CELL} ran expose again after it had finished`);
+    });
+  });
+
   it("journal: a side effect started again after it was done", () => {
     const base = { ts: "2026-12-20T22:00:00.000Z", key: "pr:sw-1", kind: "pr" };
     const entries = [{ ...base, phase: "intent" }, { ...base, phase: "done" }, { ...base, phase: "intent" }] as JournalEntry[];

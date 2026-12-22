@@ -355,7 +355,8 @@ export interface PilotInput {
 export interface PilotOutput {
   /** The cell with `pick` (and, for a refusal, `status` and `refusal`) recorded. */
   cell: Cell;
-  pick: "clean" | "conflict";
+  /** "empty": the fix's change is already on the line; the cell is refused PICK_EMPTY and nothing was picked. */
+  pick: "clean" | "conflict" | "empty";
   /** Set for a conflict. */
   verdict?: PilotVerdict;
   /** Conflicted files (empty for a clean pick). */
@@ -419,6 +420,14 @@ export async function runPilot(input: PilotInput): Promise<PilotOutput> {
     const sha = result.headSha ?? (await resolveCommit(wt, "HEAD"));
     await input.journal?.recordDone(key, { result: "clean", sha });
     return recordClean(sha, false);
+  }
+
+  if (result.empty === true) {
+    await input.journal?.recordDone(key, { result: "empty" });
+    const detail = `the fix's change is already on ${cell.line}, but its test fails there; needs a person`;
+    const refused: Cell = { ...cell, status: "needs_human", refusal: { code: "PICK_EMPTY", detail }, updatedAt: now().toISOString() };
+    await runLog.log({ event: "pilot.refuse", pass, cell: cell.id, agent: "Pilot", step: "pick", data: { code: "PICK_EMPTY", detail, files: [] } });
+    return { cell: refused, pick: "empty", files: [], next: "none", worktreePath: wt, reused: false };
   }
 
   const files = result.conflictedFiles;
