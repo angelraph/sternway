@@ -143,7 +143,8 @@ export interface Cell {
    */
   wright?: { sessionId?: string; attempts: number; costUsd?: number; exitCode?: number; commitSha?: string; subagentSessionId?: string };
   verify?: VerifyRecord;
-  pr?: { number: number; url: string; draft: true };
+  /** early: the Assayer opened this draft PR to read the gate on it; the Registrar still updates its body once. */
+  pr?: { number: number; url: string; draft: true; early?: true };
   /** The Registrar's Omega delegated-work receipts and the patch release gate. */
   omega?: OmegaReceipts;
   refusal?: { code: RefusalCode; detail: string };
@@ -205,6 +206,6 @@ export interface NightLogLine {
   cell?: CellId;
   agent?: AgentName;
   step?: string;
-  event: SystemEvent | `step.${string}` | "harbormaster.scan" | "tracer.probe" | "pilot.pick" | "pilot.refuse" | "assayer.wait" | "herald.written" | "herald.skipped";
+  event: SystemEvent | `step.${string}` | "harbormaster.scan" | "tracer.probe" | "pilot.pick" | "pilot.refuse" | "assayer.wait" | "pr.opened" | "herald.written" | "herald.skipped";
   data?: Record<string, unknown>;
 }

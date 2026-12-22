@@ -229,13 +229,25 @@ describe("runBackportCell", { timeout: 120_000 }, () => {
     expect(waiting).toMatchObject({ outcome: "waiting", step: "verify", cell: { status: "queued" } });
     expect(waiting.reason).toContain("no analysis");
     expect((await checkpoints().load(cell.id))?.cell.status).toBe("queued");
-    expect(createsFor(cell)).toEqual([]);
+    // gateOn pull_request: the draft PR is open before the gate is read, and the wait leaves it in place.
+    expect(createsFor(cell)).toHaveLength(1);
+    expect((await checkpoints().load(cell.id))?.cell.pr).toMatchObject({ draft: true, early: true });
 
     const done = await runBackportCell(cellInput(fx, cell), deps(cell, { runner }));
     expect(done).toMatchObject({ outcome: "registered", cell: { status: "backported" } });
     expect(done.resumedFrom).toBeUndefined();
     expect(await workflowEvents(cell, "step.skip")).toEqual(["prepare", "expose", "pick", "resolve"]);
     expect(commands).toHaveLength(3); // expose, green and suite once each; the second pass only read the gate
+    expect(createsFor(cell)).toHaveLength(1); // the Registrar updated the early PR instead of opening another
+    expect(done.cell.pr).toMatchObject({ draft: true });
+    expect(done.cell.pr?.early).toBeUndefined();
+  });
+
+  it("opens no PR in a dry run", async () => {
+    const cell = queuedCell(fx, 39, "2.x");
+    const out = await runBackportCell({ ...cellInput(fx, cell), dryRun: true }, deps(cell));
+    expect(out).toMatchObject({ outcome: "dry_run", step: "verify" });
+    expect(createsFor(cell)).toEqual([]);
   });
 
   it("THE PLUG TEST: a SIGKILL during resolve resumes there, with Tirion's session, and opens one PR", { timeout: PLUG_TEST_TIMEOUT_MS }, async () => {

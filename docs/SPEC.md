@@ -188,6 +188,7 @@ package: { ecosystem: npm, name: fastify }
 sonar:
   organization: "<org>"
   projectKey: "<patient-project-key>"
+  gateOn: pull_request                 # default; "branch" reads the gate of the pushed branch (a paid SonarQube Cloud feature)
 schedule: { passEveryMin: 20, nightHours: 7, maxCellsPerPass: 6 }
 pilot:
   classifierModel: "anthropic:claude-haiku-4-5"   # Pilot rule 4 only; provider key from the environment
@@ -195,6 +196,8 @@ pilot:
 ```
 
 `tests.setup` runs in a checkout before any test there (Surveyor, every Tracer probe, the Assayer's red, green and suite runs, both benches). It is skipped when `node_modules/.sternway-setup.json` records the same hash of the setup command, `package.json` and any lockfile; a mismatched install first removes `node_modules`, which is kept out of git through `info/exclude`. A failed setup is never red: Surveyor and Assayer report exposure unknown / `EXPOSURE_UNKNOWN` with its last 40 lines, and a Tracer probe counts as a bisect skip. Each setup logs `test.setup` (duration, cached or not). A test run that fails because a module is missing (`MODULE_NOT_FOUND`, `ERR_MODULE_NOT_FOUND`), the test file is not on the checkout, or a `SyntaxError` while loading is exposure unknown, never affected. `docs/patient/fastify.sternway.yml` is the ready config for the patient fork. `sternway once --pr N [--line L] --dry-run [--state DIR]` runs trace, expose, pick and resolve in a scratch clone and publishes nothing.
+
+`sonar.gateOn` says where the Assayer reads the gate. `pull_request` (the default) is for plans without branch results: after red to green, a passing suite and the push, the Assayer opens the draft PR of `sternway/<cellId>` (idempotency key `registrar:<cellId>`, journal intent and done, `pr.opened` in the run log), checkpoints `cell.pr`, and reads the gate of that PR. The Registrar later updates the same PR with the final gate. `branch` reads the gate of the pushed branch and opens no PR in `verify`. A replay and a dry run never open a PR.
 
 ## 8. Trust policy (enforced in code, tested)
 
@@ -215,7 +218,7 @@ pilot:
 | Gate of a PR | SonarQube Cloud `GET /api/qualitygates/project_status?projectKey=&pullRequest=` |
 | Gate of a line | `GET /api/qualitygates/project_status?projectKey=&branch=5.x` |
 | Issues on a PR | `GET /api/issues/search?componentKeys=&pullRequest=&resolved=false` |
-| Analysis of a commit | `GET /api/ce/activity?component=&type=REPORT` → wait until the task for `headSha` is `SUCCESS` |
+| Analysis of a commit | `GET /api/project_pull_requests/list?project=` (entry with `key` equal to the PR number) or `GET /api/project_branches/list?project=` (entry with `name` equal to the branch) → wait until that entry's `commit.sha` equals `headSha` |
 
 Sonar analysis of the patient fork runs from a GitHub Actions workflow (`sonarqube-scan-action`) on `pull_request` and `push` to `main` and lines. Sternway only **reads** results.
 

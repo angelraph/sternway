@@ -210,7 +210,7 @@ describe("dry-run guards and summary", () => {
   it("refuses every write the crew could reach", async () => {
     await expect(DRY_RUN_GITHUB.createOrUpdateDraftPr({ owner: "a", repo: "b" }, { head: "sternway/x", base: "5.x", title: "t", body: "b" }, "k")).rejects.toThrow(/dry run/);
     await expect(DRY_RUN_OMEGA(["delegated-work"])).rejects.toThrow(/Omega/);
-    await expect(DRY_RUN_SONAR.waitForAnalysis("p", "sha", 1, 1)).rejects.toThrow(/SonarQube/);
+    await expect(DRY_RUN_SONAR.waitForAnalysis("p", "sha", { branch: "b" }, 1, 1)).rejects.toThrow(/SonarQube/);
     await expect(DRY_RUN_SONAR.projectStatus("p", { branch: "b" })).rejects.toThrow(/dry run/);
     await expect(DRY_RUN_SONAR.issues("p", { branch: "b" })).rejects.toThrow(/dry run/);
   });

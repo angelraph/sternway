@@ -54,5 +54,7 @@ Sternway's reports, PR bodies, docs and screens are read by maintainers at the s
 | `src/policy/` | the trust rules |
 | `src/advisory/`, `src/report/` | OSV advisories and the morning report |
 | `src/bench/` | BackportBench and TraceBench |
+| `src/audit/` | `sternway audit`: which merged fixes still ship broken on each line, with no model calls |
+| `src/verify/` | `sternway verify`: checks offline that a committed night happened as claimed |
 | `console/` | the Night Console, a static site built from `runs/` |
 | `runs/` | committed nights: the run log, the morning report, evidence, advisories |

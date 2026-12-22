@@ -3,6 +3,7 @@
 // the branch head: a resumed verify of the same head never re-runs a stored step, pushes twice or waits again.
 import { readFile } from "node:fs/promises";
 import { checkoutBranch, checkoutDetached, checkoutFiles, currentBranch, push, resolveCommit, restoreWorktree, type PushResult } from "../adapters/git.js";
+import type { GitHubAdapter, RepoRef } from "../adapters/github.js";
 import { SonarRefusedError, type SonarClient, type SonarIssue, type SonarTarget } from "../adapters/sonarcloud.js";
 import type { SternwayConfig } from "../config.js";
 import type { CheckpointStore } from "../durability/checkpoint.js";
@@ -10,7 +11,8 @@ import { writeFileAtomic } from "../durability/fsutil.js";
 import type { Journal } from "../durability/journal.js";
 import type { RunLog } from "../durability/runlog.js";
 import { cellBranch } from "../policy/branch-guard.js";
-import type { Cell, Exposure, RefusalCode, SonarGate, SonarIssueRecord, TestFailure, TestVerdict, VerifyRecord } from "../types.js";
+import type { Cell, Exposure, RefusalCode, SonarGate, SonarIssueRecord, TestFailure, TestVerdict, Trace, VerifyRecord } from "../types.js";
+import { DEFAULT_SONAR_URL, buildPrBody, prTitle, readAdvisory, sonarViewUrl } from "./registrar.js";
 import { SETUP_TAIL_LINES, ensureDependencies, type SetupLogger, type SetupResult } from "./setup.js";
 import {
   EXPOSE_FILE,
@@ -50,6 +52,11 @@ export interface AssayerInput {
   /** The draft PR of this branch, when one exists: the gate is then read for the PR. */
   pullRequest?: number;
   remote?: string;
+  /** The patient repo: where the draft PR is opened when sonar.gateOn is "pull_request". */
+  repo: RepoRef;
+  /** The fix's trace and the SonarQube host, for the early PR body (the Registrar builds the final one the same way). */
+  trace?: Trace;
+  sonarBaseUrl?: string;
   /**
    * false in a BackportBench replay: red->green and the suite only; the branch is not pushed and no Sonar gate is
    * read (the bench reads it itself, only when bench.sonar is enabled). Default true.
@@ -62,6 +69,8 @@ export interface AssayerDeps {
   journal: Journal;
   runLog: RunLog;
   sonar: SonarReader;
+  /** Opens the early draft PR (gateOn "pull_request"); the adapter refuses any head outside sternway/*. */
+  github: Pick<GitHubAdapter, "createOrUpdateDraftPr">;
   runner?: CommandRunner;
   /** Logs each dependency setup (test.setup). */
   setupLog?: SetupLogger;
@@ -122,7 +131,7 @@ export type GateRead = { kind: "gate"; gate: SonarGate } | { kind: "waiting"; re
 export async function readSonarGate(sonar: SonarReader, config: SternwayConfig["sonar"], head: string, target: SonarTarget): Promise<GateRead> {
   const { projectKey, analysisTimeoutSec, pollSec } = config;
   try {
-    await sonar.waitForAnalysis(projectKey, head, analysisTimeoutSec, pollSec);
+    await sonar.waitForAnalysis(projectKey, head, target, analysisTimeoutSec, pollSec);
     const status = await sonar.projectStatus(projectKey, target);
     if (status.status !== "OK" && status.status !== "ERROR") return { kind: "waiting", reason: `the quality gate of ${head} has no result (status ${status.status})` };
     const issues = await sonar.issues(projectKey, target);
@@ -261,7 +270,7 @@ export async function runAssayer(input: AssayerInput, deps: AssayerDeps): Promis
   const wt = input.worktreePath;
   const branch = cellBranch(input.cell);
   const stored = await deps.checkpoints.load(input.cell.id);
-  let cell: Cell = stored?.cell.verify === undefined ? input.cell : { ...input.cell, verify: stored.cell.verify };
+  let cell: Cell = { ...input.cell, ...(stored?.cell.verify === undefined ? {} : { verify: stored.cell.verify }), ...(stored?.cell.pr === undefined ? {} : { pr: stored.cell.pr }) };
   let lastDoneStep = stored?.lastDoneStep ?? "resolve";
 
   // Leftovers of an interrupted run (a red run stops detached at the base) are discarded first.
@@ -279,7 +288,7 @@ export async function runAssayer(input: AssayerInput, deps: AssayerDeps): Promis
     await deps.checkpoints.save({ cell, lastDoneStep, savedAt: cell.updatedAt });
   };
   const log = (event: string, data: Record<string, unknown>) =>
-    deps.runLog.log({ event: event === "assayer.wait" ? event : `step.${event}`, pass, cell: cell.id, agent: "Assayer", step: "verify", data: { headSha: head, ...data } });
+    deps.runLog.log({ event: event === "assayer.wait" || event === "pr.opened" ? event : `step.${event}`, pass, cell: cell.id, agent: "Assayer", step: "verify", data: { headSha: head, ...data } });
   const output = (result: AssayerOutput["result"], extra: Partial<AssayerOutput> = {}): AssayerOutput => {
     const out: AssayerOutput = { result, cell, headSha: head, ...extra };
     if (record.tests !== undefined) out.tests = record.tests;
@@ -310,6 +319,27 @@ export async function runAssayer(input: AssayerInput, deps: AssayerDeps): Promis
     const exit = setup.timedOut ? "timed out" : `exit ${String(setup.exitCode)}`;
     const detail = `tests.setup \`${setup.command}\` failed before the ${before} (${exit}); its last ${SETUP_TAIL_LINES} lines are in ${path}`;
     return refuse("EXPOSURE_UNKNOWN", detail, { setup: path });
+  };
+
+  /**
+   * The draft PR of the branch, through the journal like the push. A kill between intent and done leaves no PR
+   * behind the next call cannot find: the adapter looks the head up first and updates what it finds.
+   */
+  const openDraftPr = async (): Promise<{ number: number; url: string; action: string }> => {
+    const key = `assayer.pr:${cell.id}`;
+    await deps.journal.recordIntent(key, "assayer.pr", { cell: cell.id, branch, base: cell.line, sha: head });
+    const advisory = await readAdvisory(input.runDir, cell.fix.pr);
+    const body = buildPrBody({
+      cell,
+      repo: input.repo,
+      exposeEvidencePath: evidencePathFor(input.runDir, cell.id, EXPOSE_FILE),
+      sonarUrl: sonarViewUrl(input.config.sonar.projectKey, undefined, input.sonarBaseUrl ?? DEFAULT_SONAR_URL),
+      ...(input.trace === undefined ? {} : { trace: input.trace }),
+      ...(advisory === undefined ? {} : { advisory }),
+    });
+    const pr = await deps.github.createOrUpdateDraftPr(input.repo, { head: branch, base: cell.line, title: prTitle(cell), body }, `registrar:${cell.id}`);
+    await deps.journal.recordDone(key, { number: pr.number, url: pr.url, action: pr.action });
+    return pr;
   };
 
   // 1. red -> green
@@ -386,6 +416,13 @@ export async function runAssayer(input: AssayerInput, deps: AssayerDeps): Promis
   // 4. the Sonar gate of the head SHA; a stored result for it means no new wait
   let gate = record.sonar?.analysedSha === head ? record.sonar : undefined;
   if (gate === undefined) {
+    // The free plan has no branch results: the draft PR is opened first, only now that red->green, the suite and the push are done.
+    if (input.config.sonar.gateOn === "pull_request" && cell.pr === undefined && input.pullRequest === undefined) {
+      const opened = await openDraftPr();
+      cell = { ...cell, pr: { number: opened.number, url: opened.url, draft: true, early: true } };
+      await save();
+      await log("pr.opened", { number: opened.number, url: opened.url, action: opened.action });
+    }
     const target = sonarTargetFor(cell, input.pullRequest ?? cell.pr?.number);
     const read = await readSonarGate(deps.sonar, input.config.sonar, head, target);
     if (read.kind === "waiting") {

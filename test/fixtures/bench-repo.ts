@@ -150,7 +150,7 @@ export function benchConfig(sonar = false): BenchRunInput["config"] {
     sensitivePaths: [],
     pilot: { classifierModel: "test:none", classifierTimeoutSec: 5 },
     wright: { timeoutSec: 60, passEnv: [] },
-    sonar: { organization: "o", projectKey: "p", analysisTimeoutSec: 30, pollSec: 10 },
+    sonar: { organization: "o", projectKey: "p", analysisTimeoutSec: 30, pollSec: 10, gateOn: "pull_request" },
     bench: { sonar },
   };
 }

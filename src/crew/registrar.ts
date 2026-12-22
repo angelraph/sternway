@@ -94,7 +94,7 @@ function advisorySection(advisory: PrBodyInput["advisory"]): string[] {
 }
 
 /** The Herald's summary for the fix when runs/<night>/advisories/<pr>.md exists. */
-async function readAdvisory(runDir: string, pr: number): Promise<PrBodyInput["advisory"]> {
+export async function readAdvisory(runDir: string, pr: number): Promise<PrBodyInput["advisory"]> {
   try {
     const summary = await readFile(advisoryPaths(runDir, pr).md, "utf8");
     return { summary, osvPath: advisoryRelativePath(runDir, pr) };
@@ -125,7 +125,7 @@ export function buildPrBody(input: PrBodyInput): string {
     "",
     "## SonarQube",
     "",
-    "Quality gate: " + (sonar?.status ?? "not read") + " for the analysis of `" + (sonar?.analysedSha ?? "unknown") + "`. " + input.sonarUrl,
+    sonar === undefined ? "Quality gate: not read yet. " + input.sonarUrl : "Quality gate: " + sonar.status + " for the analysis of `" + sonar.analysedSha + "`. " + input.sonarUrl,
     "",
     "## Tirion",
     "",
@@ -259,7 +259,7 @@ export async function runRegistrar(input: RegistrarInput, deps: RegistrarDeps): 
 
   // 1. exactly one draft PR: the adapter looks the head up first, so a crash after create never opens a second one
   let action: DraftPrResult["action"] | undefined;
-  if (cell.pr === undefined) {
+  if (cell.pr === undefined || cell.pr.early === true) {
     const advisory = await readAdvisory(input.runDir, cell.fix.pr);
     const body = buildPrBody({
       cell,

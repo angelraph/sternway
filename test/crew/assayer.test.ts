@@ -2,7 +2,7 @@ import { readFile, writeFile, mkdir, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { remoteSha } from "../../src/adapters/git.js";
-import { SonarClient } from "../../src/adapters/sonarcloud.js";
+import { SonarClient, type SonarTarget } from "../../src/adapters/sonarcloud.js";
 import {
   failedConditions,
   issueRecord,
@@ -18,6 +18,7 @@ import { CheckpointStore } from "../../src/durability/checkpoint.js";
 import { Journal } from "../../src/durability/journal.js";
 import { RunLog } from "../../src/durability/runlog.js";
 import { makeCell } from "../fixtures/cell.js";
+import { FileGitHub } from "../fixtures/fake-github.js";
 import { BROKEN_SUITE, NIGHT, TESTS, createAssayerRepo, prepareCell, wrightRetryCommit, type AssayerRepo, type PreparedCell } from "../fixtures/assayer-repo.js";
 import { makeTempDir, removeTempDir } from "../helpers/child.js";
 import { git } from "../helpers/git-repo.js";
@@ -54,13 +55,21 @@ function fakeSonar(options: FakeSonarOptions): { client: SonarClient; calls: URL
   const calls: URL[] = [];
   let gateCalls = 0;
   let time = 0;
+  let waiting: SonarTarget | undefined;
   const reply = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
   const fetchFn = async (input: string | URL | Request): Promise<Response> => {
     const url = new URL(input instanceof Request ? input.url : input);
     calls.push(url);
     if (options.unreachable === true) throw new TypeError("fetch failed");
-    if (url.pathname === "/api/ce/activity") {
-      return reply({ tasks: (options.analysed ?? []).map((sha) => ({ id: `t-${sha}`, status: "SUCCESS", revision: sha })) });
+    // The list endpoints carry no target in the query, so answer for the target waitForAnalysis was given.
+    const analysisDate = "2025-12-22T00:00:00+0000";
+    if (url.pathname === "/api/project_pull_requests/list") {
+      const key = waiting !== undefined && "pullRequest" in waiting ? waiting.pullRequest : "";
+      return reply({ pullRequests: (options.analysed ?? []).map((sha) => ({ key, analysisDate, commit: { sha } })) });
+    }
+    if (url.pathname === "/api/project_branches/list") {
+      const name = waiting !== undefined && "branch" in waiting ? waiting.branch : "";
+      return reply({ branches: (options.analysed ?? []).map((sha) => ({ name, analysisDate, commit: { sha } })) });
     }
     if (url.pathname === "/api/qualitygates/project_status") {
       const gates = options.gates ?? [{ status: "OK" }];
@@ -78,15 +87,38 @@ function fakeSonar(options: FakeSonarOptions): { client: SonarClient; calls: URL
       time += ms;
     },
   });
+  const wait = client.waitForAnalysis.bind(client);
+  client.waitForAnalysis = async (projectKey, sha, target, timeoutSec, pollSec) => {
+    waiting = target;
+    return wait(projectKey, sha, target, timeoutSec, pollSec);
+  };
   return { client, calls };
 }
 
+/** The calls that name their target in the query; the list endpoints take the project only. */
+const isGateRead = (url: URL): boolean => url.pathname === "/api/qualitygates/project_status" || url.pathname === "/api/issues/search";
+
 // ---------------------------------------------------------------- harness
 
-const sonarConfig = { organization: "o", projectKey: "p", analysisTimeoutSec: 30, pollSec: 10 };
+const sonarConfig = { organization: "o", projectKey: "p", analysisTimeoutSec: 30, pollSec: 10, gateOn: "branch" as const };
+const prSonarConfig = { ...sonarConfig, gateOn: "pull_request" as const };
+const REPO = { owner: "acme", repo: "patient" };
 
 function makeInput(prepared: PreparedCell, extra: Partial<AssayerInput> = {}): AssayerInput {
-  return { cell: prepared.cell, worktreePath: prepared.worktreePath, runDir: fx.runDir, config: { tests: TESTS, sonar: sonarConfig }, ...extra };
+  return { cell: prepared.cell, worktreePath: prepared.worktreePath, runDir: fx.runDir, repo: REPO, config: { tests: TESTS, sonar: sonarConfig }, ...extra };
+}
+
+/** The input of a cell whose gate is read on its draft PR. */
+function makePrInput(prepared: PreparedCell, extra: Partial<AssayerInput> = {}): AssayerInput {
+  return makeInput(prepared, { config: { tests: TESTS, sonar: prSonarConfig }, ...extra });
+}
+
+const fakeGithub = () => new FileGitHub(fx.root);
+
+function createsFor(prepared: PreparedCell): Record<string, unknown>[] {
+  return fakeGithub()
+    .createCalls()
+    .filter((call) => call.head === `sternway/${prepared.cell.id}`);
 }
 
 function counting(): { runner: CommandRunner; commands: string[] } {
@@ -105,7 +137,7 @@ const journal = () => new Journal(fx.stateRoot);
 const runLog = () => new RunLog(join(root, "runs"), { night: NIGHT });
 
 function makeDeps(sonar: SonarClient, extra: Partial<AssayerDeps> = {}): AssayerDeps {
-  return { checkpoints: checkpoints(), journal: journal(), runLog: runLog(), sonar, ...extra };
+  return { checkpoints: checkpoints(), journal: journal(), runLog: runLog(), sonar, github: fakeGithub().adapter(fx.stateRoot), ...extra };
 }
 
 async function pushEntries(cellId: string): Promise<{ phase: string; data?: Record<string, unknown> }[]> {
@@ -174,7 +206,7 @@ describe("runAssayer", { timeout: 90_000 }, () => {
     expect(out).toMatchObject({ result: "passed", tests: "red_to_green", sonar: { target: { pullRequest: "42" } } });
     expect(commands).toHaveLength(3);
     expect((await readVerify(out.cell.verify?.evidencePath)).red).toMatchObject({ source: "run", classification: "affected", reason: { rule: "assertion" } });
-    for (const url of sonar.calls.filter((call) => call.pathname !== "/api/ce/activity")) {
+    for (const url of sonar.calls.filter(isGateRead)) {
       expect(url.searchParams.get("pullRequest")).toBe("42");
       expect(url.searchParams.has("branch")).toBe(false);
     }
@@ -337,6 +369,117 @@ describe("runAssayer", { timeout: 90_000 }, () => {
     expect(again).toMatchObject({ result: "passed", sonar: { status: "OK", analysedSha: prepared.head } });
     expect(silent.calls).toEqual([]);
     expect(commands).toHaveLength(2);
+  });
+
+  it("gateOn pull_request: opens one draft PR after the push, then reads the gate for the PR", async () => {
+    const prepared = await prepareCell(fx, 71, "clean", true);
+    const sonar = fakeSonar({ analysed: [prepared.head], gates: [OK_GATE] });
+
+    const out = await runAssayer(makePrInput(prepared), makeDeps(sonar.client));
+
+    expect(out).toMatchObject({ result: "passed", push: "pushed" });
+    const [create, ...more] = createsFor(prepared);
+    expect(more).toEqual([]);
+    expect(create).toMatchObject({ head: branchOf(prepared), base: "2.x", draft: true, title: `[2.x] ${prepared.cell.fix.title} (backport of #${prepared.cell.fix.pr})` });
+    expect(String(create?.body)).toContain("Quality gate: not read yet.");
+    expect(String(create?.body)).toContain("<!-- sternway:gh.pr:registrar:" + prepared.cell.id + " -->");
+    const number = out.cell.pr?.number;
+    expect(out.cell.pr).toMatchObject({ draft: true, early: true });
+    expect(out.sonar?.target).toEqual({ pullRequest: String(number) });
+    for (const url of sonar.calls.filter(isGateRead)) expect(url.searchParams.get("pullRequest")).toBe(String(number));
+    const saved = await checkpoints().load(prepared.cell.id);
+    expect(saved?.cell.pr?.number).toBe(number);
+    expect(await readFile(runLog().jsonlPath, "utf8")).toContain('"event":"pr.opened"');
+    const entries = (await journal().entries()).filter((entry) => entry.key === `assayer.pr:${prepared.cell.id}`);
+    expect(entries.map((entry) => entry.phase)).toEqual(["intent", "done"]);
+  });
+
+  it("gateOn pull_request: a PR opened before the push sequence finished is checkpointed before the gate wait, and a second pass opens nothing", async () => {
+    const prepared = await prepareCell(fx, 72, "clean", true);
+    const first = await runAssayer(makePrInput(prepared), makeDeps(fakeSonar({ unreachable: true }).client));
+    expect(first).toMatchObject({ result: "waiting", cell: { pr: { draft: true } } });
+    expect((await checkpoints().load(prepared.cell.id))?.cell.pr?.number).toBe(first.cell.pr?.number);
+
+    const second = await runAssayer(makePrInput(prepared), makeDeps(fakeSonar({ analysed: [prepared.head], gates: [OK_GATE] }).client));
+    expect(second).toMatchObject({ result: "passed", sonar: { target: { pullRequest: String(first.cell.pr?.number) } } });
+    expect(createsFor(prepared)).toHaveLength(1);
+  });
+
+  it("gateOn pull_request: a kill between the PR intent and done opens no second PR", async () => {
+    const prepared = await prepareCell(fx, 73, "clean", true);
+    const real = fakeGithub().adapter(fx.stateRoot);
+    const killed: AssayerDeps["github"] = {
+      createOrUpdateDraftPr: async (...args) => {
+        await real.createOrUpdateDraftPr(...args);
+        throw new Error("killed before the journal's done");
+      },
+    };
+    await expect(runAssayer(makePrInput(prepared), makeDeps(fakeSonar({}).client, { github: killed }))).rejects.toThrow("killed");
+    expect(createsFor(prepared)).toHaveLength(1);
+    expect((await checkpoints().load(prepared.cell.id))?.cell.pr).toBeUndefined();
+    const phases = (await journal().entries()).filter((entry) => entry.key === `assayer.pr:${prepared.cell.id}`).map((entry) => entry.phase);
+    expect(phases).toEqual(["intent"]);
+
+    const out = await runAssayer(makePrInput(prepared), makeDeps(fakeSonar({ analysed: [prepared.head], gates: [OK_GATE] }).client));
+    expect(out).toMatchObject({ result: "passed", cell: { pr: { draft: true } } });
+    expect(createsFor(prepared)).toHaveLength(1);
+    expect(fakeGithub().read().calls.filter((call) => call.method === "pulls.update" && call.params.pull_number === out.cell.pr?.number)).toHaveLength(1);
+  });
+
+  it("gateOn pull_request: the PR opens only after the push, as a draft from the cell's branch", async () => {
+    const prepared = await prepareCell(fx, 79, "clean", true);
+    const real = fakeGithub().adapter(fx.stateRoot);
+    const seen: { remote: string | undefined; draft: boolean | undefined }[] = [];
+    const github: AssayerDeps["github"] = {
+      createOrUpdateDraftPr: async (...args) => {
+        const pr = await real.createOrUpdateDraftPr(...args);
+        seen.push({ remote: await remoteSha(fx.dir, "origin", branchOf(prepared)), draft: pr.draft });
+        return pr;
+      },
+    };
+    const out = await runAssayer(makePrInput(prepared), makeDeps(fakeSonar({ analysed: [prepared.head], gates: [OK_GATE] }).client, { github }));
+    expect(out.result).toBe("passed");
+    expect(seen).toEqual([{ remote: prepared.head, draft: true }]);
+    expect(out.cell.pr?.draft).toBe(true);
+    // The adapter refuses any head outside sternway/*, so the early PR cannot come from another branch.
+    await expect(real.createOrUpdateDraftPr(REPO, { head: "main", base: "2.x", title: "t", body: "b" }, "k")).rejects.toThrow();
+  });
+
+  it("gateOn pull_request: a cell that already has a PR opens nothing new", async () => {
+    const prepared = await prepareCell(fx, 74, "clean", true);
+    const cell = { ...prepared.cell, pr: { number: 555, url: "https://github.com/acme/patient/pull/555", draft: true as const } };
+    const sonar = fakeSonar({ analysed: [prepared.head], gates: [OK_GATE] });
+    const out = await runAssayer(makePrInput({ ...prepared, cell }), makeDeps(sonar.client));
+    expect(out).toMatchObject({ result: "passed", sonar: { target: { pullRequest: "555" } } });
+    expect(createsFor(prepared)).toEqual([]);
+  });
+
+  it("gateOn branch: no PR from the Assayer, the gate is read for the branch", async () => {
+    const prepared = await prepareCell(fx, 75, "clean", true);
+    const sonar = fakeSonar({ analysed: [prepared.head], gates: [OK_GATE] });
+    const out = await runAssayer(makeInput(prepared), makeDeps(sonar.client));
+    expect(out).toMatchObject({ result: "passed", sonar: { target: { branch: branchOf(prepared) } } });
+    expect(out.cell.pr).toBeUndefined();
+    expect(createsFor(prepared)).toEqual([]);
+  });
+
+  it("gateOn pull_request: opens no PR when the fix's tests stay red or the suite fails", async () => {
+    const unfixed = await prepareCell(fx, 76, "unfixed", true);
+    expect(await runAssayer(makePrInput(unfixed), makeDeps(fakeSonar({}).client))).toMatchObject({ result: "retry", tests: "still_red" });
+    expect(createsFor(unfixed)).toEqual([]);
+
+    const broken = await prepareCell(fx, 77, "clean", true);
+    const input = makePrInput(broken, { config: { tests: { ...TESTS, suite: BROKEN_SUITE }, sonar: prSonarConfig } });
+    expect(await runAssayer(input, makeDeps(fakeSonar({}).client))).toMatchObject({ result: "refused", refusal: { code: "SUITE_BROKEN" } });
+    expect(createsFor(broken)).toEqual([]);
+  });
+
+  it("gateOn pull_request: a replay (publish false) opens no PR", async () => {
+    const prepared = await prepareCell(fx, 78, "clean", true);
+    const out = await runAssayer(makePrInput(prepared, { publish: false }), makeDeps(fakeSonar({}).client));
+    expect(out).toMatchObject({ result: "passed" });
+    expect(out.cell.pr).toBeUndefined();
+    expect(createsFor(prepared)).toEqual([]);
   });
 
   it("refuses EXPOSURE_UNKNOWN when the stored exposure for the base is not red", async () => {

@@ -38,8 +38,12 @@ export interface SternwayConfig {
   sensitivePaths: string[];
   trace: { maxTags: number; maxProbes: number; tagPattern: string };
   package: { ecosystem: "npm"; name: string };
-  /** analysisTimeoutSec bounds the Assayer's wait for the analysis of a head SHA; pollSec is the poll interval. */
-  sonar: { organization: string; projectKey: string; analysisTimeoutSec: number; pollSec: number };
+  /**
+   * analysisTimeoutSec bounds the Assayer's wait for the analysis of a head SHA; pollSec is the poll interval.
+   * gateOn: where the gate is read. "pull_request" opens the draft PR before the read (the free plan has no branch
+   * results); "branch" reads the gate of the pushed branch.
+   */
+  sonar: { organization: string; projectKey: string; analysisTimeoutSec: number; pollSec: number; gateOn: SonarGateOn };
   /** maxCellsPerPass: how many open cells one pass advances (each by one backport-cell run). */
   schedule: { passEveryMin: number; nightHours: number; maxCellsPerPass: number };
   /** The Pilot's conflict classifier (rule 4). Its provider key is read only from the environment. */
@@ -56,6 +60,8 @@ export interface SternwayConfig {
    */
   git: { identity: GitIdentity };
 }
+
+export type SonarGateOn = "pull_request" | "branch";
 
 /** A line name becomes part of a cell id and a branch name (SPEC section 8), so it must fit [\w.]+. */
 export const LINE_NAME_PATTERN = /^[\w.]+$/;
@@ -136,6 +142,7 @@ export const configSchema = z.strictObject({
     projectKey: nonEmpty,
     analysisTimeoutSec: positiveInt.default(600),
     pollSec: positiveInt.default(15),
+    gateOn: z.enum(["pull_request", "branch"]).default("pull_request"),
   }),
   schedule: z
     .strictObject({

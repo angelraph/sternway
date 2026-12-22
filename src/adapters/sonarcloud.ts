@@ -20,8 +20,8 @@ export interface SonarProjectStatus {
 export const SONAR_ALLOWED_PATHS: ReadonlySet<string> = new Set([
   "api/qualitygates/project_status",
   "api/issues/search",
-  "api/ce/activity",
-  "api/ce/task",
+  "api/project_pull_requests/list",
+  "api/project_branches/list",
 ]);
 
 export class SonarRefusedError extends Error {
@@ -51,15 +51,21 @@ export interface SonarClientOptions {
   now?: () => number;
 }
 
-interface CeTask {
-  id: string;
-  status: string;
-  revision?: string;
-  errorMessage?: string;
+/** The analysis of a head: when SonarQube recorded it and the commit it analysed. */
+export interface SonarAnalysis {
+  date: string;
+  revision: string;
 }
 
 const ISSUE_PAGE_SIZE = 500;
-const FINISHED_FAILED = new Set(["FAILED", "CANCELED"]);
+
+/** An entry of api/project_pull_requests/list (key) or api/project_branches/list (name). */
+interface SonarListEntry {
+  key?: string;
+  name?: string;
+  analysisDate?: string;
+  commit?: { sha?: string };
+}
 
 /** Throws before any request when the method is not GET or the path is not allowlisted. */
 export function assertAllowed(method: string, path: string): void {
@@ -139,34 +145,38 @@ export class SonarClient {
   }
 
   /**
-   * Polls api/ce/activity until the analysis of `sha` finishes. Resolves with the task on
-   * SUCCESS; rejects on FAILED/CANCELED or when `timeoutSec` passes.
+   * Polls the PR list (for a pullRequest target, matching `key`) or the branch list (for a branch
+   * target, matching `name`) until that entry's commit.sha is `sha`. No entry yet, or an entry with
+   * another commit, keeps polling. Rejects with SonarAnalysisError when `timeoutSec` passes, and
+   * with the HTTP error on any failure. api/project_analyses/search is not used: SonarQube Cloud
+   * ignores its pullRequest and branch parameters.
    */
-  async waitForAnalysis(projectKey: string, sha: string, timeoutSec: number, pollSec: number): Promise<CeTask> {
+  async waitForAnalysis(projectKey: string, sha: string, target: SonarTarget, timeoutSec: number, pollSec: number): Promise<SonarAnalysis> {
     const deadline = this.now() + timeoutSec * 1000;
     for (;;) {
-      const task = await this.findTask(projectKey, sha);
-      if (task?.status === "SUCCESS") return task;
-      if (task !== undefined && FINISHED_FAILED.has(task.status)) {
-        throw new SonarAnalysisError(`analysis of ${sha} ${task.status}${task.errorMessage === undefined ? "" : `: ${task.errorMessage}`}`);
-      }
+      const analysis = await this.findAnalysis(projectKey, sha, target);
+      if (analysis !== undefined) return analysis;
       const remaining = deadline - this.now();
       if (remaining <= 0) throw new SonarAnalysisError(`timed out after ${timeoutSec}s waiting for the analysis of ${sha}`);
       await this.sleep(Math.min(pollSec * 1000, remaining));
     }
   }
 
-  private async findTask(projectKey: string, sha: string): Promise<CeTask | undefined> {
-    const { tasks } = await this.request<{ tasks: CeTask[] }>("GET", "api/ce/activity", {
-      component: projectKey,
-      type: "REPORT",
-      status: "PENDING,IN_PROGRESS,SUCCESS,FAILED,CANCELED",
-      ps: "20",
-    });
-    for (const task of tasks) {
-      const revision = task.revision ?? (await this.request<{ task: CeTask }>("GET", "api/ce/task", { id: task.id })).task.revision;
-      if (revision === sha) return task;
+  private async findAnalysis(projectKey: string, sha: string, target: SonarTarget): Promise<SonarAnalysis | undefined> {
+    const params = { project: projectKey };
+    let entries: SonarListEntry[];
+    let isEntry: (entry: SonarListEntry) => boolean;
+    if ("pullRequest" in target) {
+      const data = await this.request<{ pullRequests?: SonarListEntry[] }>("GET", "api/project_pull_requests/list", params);
+      entries = data.pullRequests ?? [];
+      isEntry = (entry) => entry.key === target.pullRequest;
+    } else {
+      const data = await this.request<{ branches?: SonarListEntry[] }>("GET", "api/project_branches/list", params);
+      entries = data.branches ?? [];
+      isEntry = (entry) => entry.name === target.branch;
     }
-    return undefined;
+    const found = entries.find(isEntry);
+    if (found?.commit?.sha !== sha) return undefined;
+    return { date: found.analysisDate ?? "", revision: sha };
   }
 }

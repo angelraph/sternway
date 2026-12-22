@@ -71,7 +71,7 @@ export function cellConfig(): BackportCellInput["config"] {
     sensitivePaths: [],
     pilot: { classifierModel: "test:none", classifierTimeoutSec: 5 },
     wright: { timeoutSec: 60, passEnv: [] },
-    sonar: { organization: "o", projectKey: "p", analysisTimeoutSec: 30, pollSec: 10 },
+    sonar: { organization: "o", projectKey: "p", analysisTimeoutSec: 30, pollSec: 10, gateOn: "pull_request" },
   };
 }
 
@@ -92,7 +92,7 @@ export function scriptedSonar(script: ("OK" | "ERROR" | "WAIT")[]): SonarReader 
       current = script[Math.min(index++, script.length - 1)] ?? "OK";
       reads.push(sha);
       if (current === "WAIT") throw new Error(`no analysis of ${sha} yet`);
-      return { id: `t-${sha}`, status: "SUCCESS", revision: sha };
+      return { date: "2025-12-22T00:00:00+0000", revision: sha };
     },
     projectStatus: async () =>
       current === "ERROR" ? { status: "ERROR", conditions: [{ metricKey: "new_coverage", status: "ERROR", actualValue: "50", errorThreshold: "80" }] } : { status: "OK", conditions: [] },

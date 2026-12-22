@@ -34,6 +34,7 @@ package: { ecosystem: npm, name: fastify }
 sonar:
   organization: "angelraph"
   projectKey: "angelraph_fastify"
+  gateOn: "pull_request"                # the free plan has no branch results: the Assayer opens the draft PR, then reads its gate
 schedule: { passEveryMin: 20, nightHours: 7 }
 pilot:
   classifierModel: "ollama:qwen2.5:3b"   # local Ollama on the VPS (127.0.0.1:11434): no API key, no per-token cost

@@ -4,6 +4,7 @@ import {
   SonarClient,
   SonarHttpError,
   SonarRefusedError,
+  SONAR_ALLOWED_PATHS,
   assertAllowed,
 } from "../../src/adapters/sonarcloud.js";
 
@@ -39,13 +40,33 @@ function fakeClock(): { now: () => number; sleep: (ms: number) => Promise<void>;
   };
 }
 
-/** api/ce/activity returns `statuses` in turn (the last one repeats); tasks without revision use api/ce/task. */
-function analysisResponder(statuses: { status: string; errorMessage?: string }[]): Responder {
+interface ListEntry {
+  /** The PR number (as a string) or the branch name. */
+  id: string;
+  sha: string;
+  date?: string;
+}
+
+interface ListReply {
+  status?: number;
+  entries?: ListEntry[];
+}
+
+/**
+ * api/project_pull_requests/list and api/project_branches/list answer with `replies` in turn (the last
+ * one repeats). A PR entry has `key`, a branch entry `name`; both carry `analysisDate` and `commit.sha`.
+ */
+function listResponder(replies: ListReply[]): Responder {
   let poll = 0;
   return (url) => {
-    if (url.pathname === "/api/ce/task") return { body: { task: { id: url.searchParams.get("id"), revision: "head" } } };
-    const current = statuses[Math.min(poll++, statuses.length - 1)];
-    return { body: { tasks: [{ id: "old", status: "SUCCESS", revision: "other" }, { id: "t1", ...current }] } };
+    const current = replies[Math.min(poll++, replies.length - 1)] ?? {};
+    const isPrList = url.pathname === "/api/project_pull_requests/list";
+    const entries = (current.entries ?? []).map(({ id, sha, date }) => ({
+      ...(isPrList ? { key: id } : { name: id }),
+      analysisDate: date ?? "2025-12-22T00:00:00+0000",
+      commit: { sha },
+    }));
+    return { status: current.status ?? 200, body: isPrList ? { pullRequests: entries } : { branches: entries } };
   };
 }
 
@@ -64,7 +85,13 @@ describe("Sonar allowlist", () => {
     ["POST", "api/qualitygates/update"],
     ["POST", "api/qualitygates/select"],
     ["POST", "api/issues/search"],
-    ["PUT", "api/ce/activity"],
+    ["PUT", "api/project_pull_requests/list"],
+    ["POST", "api/project_branches/list"],
+    ["GET", "api/project_analyses/search"],
+    ["GET", "/api/project_analyses/search"],
+    ["GET", "api/ce/activity"],
+    ["GET", "api/ce/task"],
+    ["GET", "/api/ce/activity"],
     ["GET", "api/settings/set"],
     ["GET", "api/ce/activity/../../qualitygates/select"],
   ])("refuses %s %s before any request", async (method, path) => {
@@ -75,8 +102,19 @@ describe("Sonar allowlist", () => {
   });
 
   it("allows the read-only endpoints with GET, with or without a leading slash", () => {
-    expect(() => assertAllowed("get", "/api/ce/task")).not.toThrow();
+    expect(() => assertAllowed("get", "/api/project_pull_requests/list")).not.toThrow();
+    expect(() => assertAllowed("GET", "api/project_branches/list")).not.toThrow();
     expect(() => assertAllowed("GET", "api/issues/search")).not.toThrow();
+    expect(() => assertAllowed("GET", "api/qualitygates/project_status")).not.toThrow();
+  });
+
+  it("lists exactly the four read-only endpoints", () => {
+    expect([...SONAR_ALLOWED_PATHS].sort((a, b) => a.localeCompare(b))).toEqual([
+      "api/issues/search",
+      "api/project_branches/list",
+      "api/project_pull_requests/list",
+      "api/qualitygates/project_status",
+    ]);
   });
 });
 
@@ -136,37 +174,79 @@ describe("SonarClient reads", () => {
 });
 
 describe("SonarClient.waitForAnalysis", () => {
-  it("polls until the analysis of the SHA succeeds", async () => {
+  const BRANCH = { branch: "sternway/sw-1-5.x" };
+
+  it("resolves with the date and revision of the PR entry whose key and commit match", async () => {
     const clock = fakeClock();
-    const { fetch, calls } = fakeFetch(analysisResponder([{ status: "PENDING" }, { status: "IN_PROGRESS" }, { status: "SUCCESS" }]));
+    const entries = [
+      { id: "6", sha: "head" },
+      { id: "7", sha: "head", date: "2025-12-22T01:02:03+0000" },
+    ];
+    const { fetch, calls } = fakeFetch(listResponder([{ entries }]));
     const client = new SonarClient({ fetch, token: "t", ...clock });
 
-    await expect(client.waitForAnalysis("p", "head", 60, 5)).resolves.toMatchObject({ id: "t1", status: "SUCCESS" });
-    expect(clock.slept).toEqual([5000, 5000]);
-    expect(calls.some((call) => call.url.pathname === "/api/ce/task")).toBe(true);
+    await expect(client.waitForAnalysis("p", "head", { pullRequest: "7" }, 60, 5)).resolves.toEqual({ date: "2025-12-22T01:02:03+0000", revision: "head" });
+    expect(clock.slept).toEqual([]);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.url.pathname).toBe("/api/project_pull_requests/list");
+    expect(calls[0]?.url.searchParams.get("project")).toBe("p");
+    expect(calls[0]?.url.searchParams.has("pullRequest")).toBe(false);
   });
 
-  it.each([
-    [{ status: "FAILED", errorMessage: "boom" }, /head FAILED: boom/],
-    [{ status: "CANCELED" }, /head CANCELED$/],
-  ])("rejects when the analysis ends %o", async (final, message) => {
-    const { fetch } = fakeFetch(analysisResponder([final]));
+  it("resolves with the branch entry whose name and commit match", async () => {
+    const { fetch, calls } = fakeFetch(listResponder([{ entries: [{ id: "main", sha: "other" }, { id: BRANCH.branch, sha: "head" }] }]));
     const client = new SonarClient({ fetch, token: "t", ...fakeClock() });
-    await expect(client.waitForAnalysis("p", "head", 60, 5)).rejects.toThrow(message);
+
+    await expect(client.waitForAnalysis("p", "head", BRANCH, 60, 5)).resolves.toEqual({ date: "2025-12-22T00:00:00+0000", revision: "head" });
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.url.pathname).toBe("/api/project_branches/list");
+    expect(calls[0]?.url.searchParams.get("project")).toBe("p");
+  });
+
+  it("keeps polling while the entry is missing or has another commit, then resolves", async () => {
+    const clock = fakeClock();
+    const replies = [
+      { entries: [] },
+      { entries: [{ id: "8", sha: "head" }] },
+      { entries: [{ id: "7", sha: "older" }] },
+      { entries: [{ id: "7", sha: "head" }] },
+    ];
+    const { fetch, calls } = fakeFetch(listResponder(replies));
+    const client = new SonarClient({ fetch, token: "t", ...clock });
+
+    await expect(client.waitForAnalysis("p", "head", { pullRequest: "7" }, 60, 5)).resolves.toMatchObject({ revision: "head" });
+    expect(clock.slept).toEqual([5000, 5000, 5000]);
+    expect(calls).toHaveLength(4);
+  });
+
+  it("keeps polling a branch whose entry has another commit until the timeout", async () => {
+    const { fetch } = fakeFetch(listResponder([{ entries: [{ id: BRANCH.branch, sha: "older" }] }]));
+    const error: unknown = await new SonarClient({ fetch, token: "t", ...fakeClock() }).waitForAnalysis("p", "head", BRANCH, 12, 5).catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(SonarAnalysisError);
+  });
+
+  it.each([401, 404, 500])("rejects at once on HTTP %i", async (status) => {
+    const clock = fakeClock();
+    const { fetch, calls } = fakeFetch(listResponder([{ status }]));
+    const error: unknown = await new SonarClient({ fetch, token: "t", ...clock }).waitForAnalysis("p", "head", BRANCH, 60, 5).catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(SonarHttpError);
+    expect((error as SonarHttpError).status).toBe(status);
+    expect(calls).toHaveLength(1);
+    expect(clock.slept).toEqual([]);
   });
 
   it("rejects on timeout, never sleeping past the deadline", async () => {
     const clock = fakeClock();
-    const { fetch } = fakeFetch(() => ({ body: { tasks: [] } }));
+    const { fetch } = fakeFetch(() => ({ body: { pullRequests: [], branches: [] } }));
     const client = new SonarClient({ fetch, token: "t", ...clock });
-    const error: unknown = await client.waitForAnalysis("p", "head", 12, 5).catch((caught: unknown) => caught);
+    const error: unknown = await client.waitForAnalysis("p", "head", BRANCH, 12, 5).catch((caught: unknown) => caught);
     expect(error).toBeInstanceOf(SonarAnalysisError);
     expect(String(error)).toMatch(/timed out after 12s/);
     expect(clock.slept).toEqual([5000, 5000, 2000]);
   });
 
   it("uses the real clock by default", async () => {
-    const { fetch } = fakeFetch(() => ({ body: { tasks: [] } }));
-    await expect(new SonarClient({ fetch, token: "t" }).waitForAnalysis("p", "head", 0.02, 0.005)).rejects.toThrow(/timed out/);
+    const { fetch } = fakeFetch(() => ({ body: { branches: [] } }));
+    await expect(new SonarClient({ fetch, token: "t" }).waitForAnalysis("p", "head", BRANCH, 0.02, 0.005)).rejects.toThrow(/timed out/);
   });
 });
