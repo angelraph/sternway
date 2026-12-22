@@ -6,7 +6,7 @@ import { NIGHT, writeNightFixture } from "../test/fixtures/purser-night.js";
 import { benchSummary, traceSummary } from "../src/bench/results.js";
 import { scoreCase } from "../src/bench/score.js";
 import type { AuditFile, AuditRow } from "../src/audit/audit.js";
-import { buildData } from "./console-data.js";
+import { buildData, latestNight } from "./console-data.js";
 
 let root: string;
 const event = { night: NIGHT, ts: "2026-12-21T18:45:00Z", pass: 1, event: "step.done" };
@@ -124,6 +124,61 @@ describe("public console data", () => {
     "names the offending file and physical line for %j", bad => {
       return log(event, bad).then(() => expect(() => buildData(root)).toThrow(/night\.jsonl:2:/));
     });
+
+  it("builds a log with test.setup lines and publishes none of their fields or counts", async () => {
+    const setup = { ...event, event: "test.setup", agent: "Tracer", step: "probe", data: { cwd: "/root/secret-run/clone",
+      command: "npm install --ignore-scripts", cached: false, ok: true, durationMs: 38490, exitCode: 0, timedOut: false } };
+    await log(setup, { ...event, event: "night.start" }, setup);
+    const data = buildData(root);
+    expect(data.nights[0]).toMatchObject({ date: NIGHT, events: 1 });
+    const raw = await readFile(output(`night-${NIGHT}`), "utf8");
+    expect(JSON.parse(raw).events).toHaveLength(1);
+    expect(raw).not.toMatch(/test\.setup|secret-run|npm install|durationMs|cached/);
+  });
+
+  it("shows the Assayer opening a draft pull request with its number and github.com URL", async () => {
+    const url = "https://github.com/acme/patient/pull/12";
+    await log({ ...event, event: "pr.opened", cell: "sw-7-5.x", agent: "Assayer", step: "verify",
+      data: { headSha: "abc1234", number: 12, url, action: "created" } });
+    buildData(root);
+    expect(JSON.parse(await readFile(output(`night-${NIGHT}`), "utf8")).events).toEqual([
+      expect.objectContaining({ event: "pr.opened", agent: "Assayer", data: expect.objectContaining({ number: 12, url }) }),
+    ]);
+  });
+
+  describe("the featured night", () => {
+    async function run(date: string, hours: number) {
+      const dir = join(root, "runs", date);
+      await mkdir(dir, { recursive: true });
+      const startedAt = `${date}T22:00:00.000Z`;
+      const endsAt = new Date(Date.parse(startedAt) + hours * 3_600_000).toISOString();
+      await writeFile(join(dir, "night.jsonl"), JSON.stringify({ night: date, ts: startedAt, pass: 0, event: "night.start",
+        data: { startedAt, endsAt, passEveryMin: 20 } }));
+    }
+
+    it("skips a newer short run, and indexes both with the short one marked", async () => {
+      await run("2026-12-21", 6);
+      await run("2026-12-22", 1);
+      expect(latestNight(root)).toBe("2026-12-21");
+      expect(buildData(root).nights).toMatchObject([{ date: "2026-12-22", hours: 1, short: true }, { date: "2026-12-21", hours: 6 }]);
+      expect(buildData(root).nights[1]).not.toHaveProperty("short");
+    });
+
+    it("features the nightHours of the start event when it has one", async () => {
+      await run("2026-12-21", 8);
+      const dir = join(root, "runs/2026-12-22");
+      await mkdir(dir, { recursive: true });
+      await writeFile(join(dir, "night.jsonl"), JSON.stringify({ night: "2026-12-22", ts: "2026-12-22T22:00:00Z", pass: 0,
+        event: "night.start", data: { nightHours: 2 } }));
+      expect(latestNight(root)).toBe("2026-12-21");
+    });
+
+    it("features the newest short run when there is no full night", async () => {
+      await run("2026-12-21", 2);
+      await run("2026-12-22", 1);
+      expect(latestNight(root)).toBe("2026-12-22");
+    });
+  });
 
   it("validates standalone replay logs without creating a fictitious night", async () => {
     const night = `bench-${NIGHT}`;

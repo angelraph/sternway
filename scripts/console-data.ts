@@ -14,6 +14,7 @@ const event = z.union([z.string().regex(/^step\..+$/), z.enum([
   "pass.started", "pass.heartbeat", "pass.finished", "pass.late", "pass.error", "cell.error", "admission.missing",
   "line.health", "purser.model", "purser.comment", "purser.written", "purser.error", "bench.case", "bench.finished",
   "harbormaster.scan", "tracer.probe", "pilot.pick", "pilot.refuse", "assayer.wait", "herald.written", "herald.skipped",
+  "test.setup", "pr.opened",
 ])]);
 
 // Project only public facts. Never copy arbitrary payloads (stderr, local paths, error details) to Pages.
@@ -152,7 +153,8 @@ function readNight(file: string) {
   if (rows.at(-1) === "") rows.pop();
   const standalone = date.startsWith("bench-");
   z.iso.date().parse(standalone ? date.slice(6) : date, { error: () => `${file}:1` });
-  const events = rows.map((raw, index) => parse(file, schema, raw, index + 1));
+  // test.setup is a setup record (install command, cwd, cache hit). It is validated, then kept off Pages and out of the counts.
+  const events = rows.map((raw, index) => parse(file, schema, raw, index + 1)).filter(row => row.event !== "test.setup");
   // Bench commands outside a night still write a log, but do not create a morning report.
   if (standalone) return undefined;
   const fixes = new Set<number>();
@@ -167,7 +169,8 @@ function readNight(file: string) {
     for (const number of data.refused ?? []) fixes.add(number);
     if (data.line) lines.add(data.line);
   }
-  return { date, fixes: [...fixes], lines: [...lines], events, ...artifacts(dirname(file)) };
+  const hours = scheduledHours(rows);
+  return { date, fixes: [...fixes], lines: [...lines], events, ...(hours !== undefined && { hours }), ...artifacts(dirname(file)) };
 }
 
 // The P15 `sternway audit` output. Evidence is a path relative to the audit folder; refuse anything else.
@@ -194,6 +197,29 @@ function readAudit(root: string, prefix: string) {
 }
 
 export type Run = NonNullable<ReturnType<typeof readNight>>;
+
+/** A night is full when it was scheduled for at least this many hours. Shorter logs are runs, not nights. */
+export const FULL_NIGHT_HOURS = 6;
+const scheduled = z.object({ startedAt: z.iso.datetime({ offset: true }), endsAt: z.iso.datetime({ offset: true }) })
+  .partial().extend({ nightHours: z.number().positive().optional() });
+
+/** The scheduled length, in hours, from the first night.start row of a log. Unknown when the row carries no times. */
+function scheduledHours(rows: string[]) {
+  for (const raw of rows) {
+    let row: { event?: unknown; data?: unknown };
+    try {
+      row = JSON.parse(raw) as typeof row;
+    } catch {
+      continue;
+    }
+    if (row.event !== "night.start") continue;
+    const { startedAt, endsAt, nightHours } = scheduled.catch({}).parse(row.data);
+    if (nightHours !== undefined) return nightHours;
+    return startedAt && endsAt ? (Date.parse(endsAt) - Date.parse(startedAt)) / 3_600_000 : undefined;
+  }
+  return undefined;
+}
+
 function nights(root: string) {
   return globSync("runs/*/night.jsonl", { cwd: root }).map(file => readNight(join(root, file)))
     .filter(run => run !== undefined).sort((a, b) => b.date.localeCompare(a.date));
@@ -207,8 +233,11 @@ export function buildData(root: string, fixtures = false) {
   const results = readBench(root);
   const audited = readAudit(root, "");
   const index = {
-    nights: runs.map(({ date, fixes, lines, events }) => ({ date, fixes, lines, ...(sample && { sample }), events: events.length,
-      resumes: events.filter(row => row.event === "process.resumed").length })),
+    // `hours` is the scheduled length; `short` marks a run under a full night, which the console never features.
+    nights: runs.map(({ date, fixes, lines, events, hours }) => ({ date, fixes, lines, ...(sample && { sample }), events: events.length,
+      resumes: events.filter(row => row.event === "process.resumed").length,
+      ...(hours !== undefined && { hours: Math.round(hours * 10) / 10 }),
+      ...(hours !== undefined && hours < FULL_NIGHT_HOURS && { short: true as const }) })),
     fixes: [...new Set(runs.flatMap(run => run.fixes))].sort((a, b) => b - a),
     lines: [...new Set(runs.flatMap(run => run.lines))].sort((a, b) => a.localeCompare(b)),
     bench: sample && !results.length ? readBench(source) : results,
@@ -330,10 +359,18 @@ interface Verified {
 /** `sternway verify` (src/verify/verify.ts). The build loads it through Vite; tests pass it in directly. */
 export type Verifier = (dir: string) => Promise<Verified>;
 
-/** The newest committed night under runs/ (never the fixtures), as the verify command would pick it. */
+/**
+ * The newest full night under runs/ (never the fixtures): the first log scheduled for 6 hours or more. A log whose
+ * start carries no times counts as full. When there is no full night, the newest one.
+ */
 export function latestNight(root: string) {
-  return globSync("runs/*/night.jsonl", { cwd: root }).map(file => basename(dirname(file)))
-    .filter(name => z.iso.date().safeParse(name).success).sort((a, b) => b.localeCompare(a))[0];
+  const names = globSync("runs/*/night.jsonl", { cwd: root }).map(file => basename(dirname(file)))
+    .filter(name => z.iso.date().safeParse(name).success).sort((a, b) => b.localeCompare(a));
+  const full = names.find(name => {
+    const hours = scheduledHours(readFileSync(join(root, "runs", name, "night.jsonl"), "utf8").split(/\r?\n/));
+    return hours === undefined || hours >= FULL_NIGHT_HOURS;
+  });
+  return full ?? names[0];
 }
 
 export async function verifyLatest(root: string, verify: Verifier) {
@@ -378,6 +415,31 @@ export function chunkSizes(dist: string, bundle: Chunk[]) {
 
 export const LANDING_BUDGET = 70 * 1024;
 
+interface ManifestItem { file: string; src?: string; isEntry?: boolean; imports?: string[] }
+
+/** The scripts of a Vite manifest, in the shape chunkSizes reads. Manifest imports are keys, chunks name files. */
+export function manifestChunks(manifest: Record<string, ManifestItem>): Chunk[] {
+  return Object.values(manifest).filter(item => item.file.endsWith(".js")).map(item => ({
+    type: "chunk" as const, fileName: item.file, isEntry: item.isEntry === true, facadeModuleId: item.src ?? null,
+    imports: (item.imports ?? []).flatMap(key => manifest[key]?.file ?? []),
+  }));
+}
+
+/**
+ * Builds the console in a fresh node process, after the data is written. The data script's own process has loaded
+ * src/verify through Vite, which leaves NODE_ENV=development behind. The node binary is started by its absolute path
+ * (Sonar S4036).
+ */
+export function buildConsole(root: string) {
+  const vite = join(import.meta.dirname, "../node_modules/vite/bin/vite.js");
+  execFileSync(process.execPath, [vite, "build", "--config", join(import.meta.dirname, "../console/vite.config.ts"), "--manifest"],
+    // Loading src/verify through Vite sets NODE_ENV=development here, and a child would inherit it and bundle React's dev build.
+    { cwd: root, stdio: "inherit", env: { ...process.env, NODE_ENV: "production" } });
+  const dist = join(root, "console/dist");
+  const manifest = JSON.parse(readFileSync(join(dist, ".vite/manifest.json"), "utf8")) as Record<string, ManifestItem>;
+  return chunkSizes(dist, manifestChunks(manifest));
+}
+
 if (import.meta.main) {
   const root = process.cwd();
   buildData(root, process.argv.includes("--fixtures"));
@@ -389,10 +451,7 @@ if (import.meta.main) {
   }
   writeSite(root, readSite(root, verified));
   if (process.argv.includes("--build")) {
-    const { build } = await import("vite");
-    const result = await build({ configFile: join(import.meta.dirname, "../console/vite.config.ts") });
-    const output = (Array.isArray(result) ? result : [result]).flatMap(item => "output" in item ? item.output : []);
-    const { chunks, landing } = chunkSizes(join(root, "console/dist"), output);
+    const { chunks, landing } = buildConsole(root);
     const kb = (bytes: number) => `${(bytes / 1024).toFixed(1)} kB`;
     console.log("\nGzipped JavaScript per chunk:");
     for (const [name, bytes] of chunks) console.log(`  ${kb(bytes).padStart(9)}  ${name}`);

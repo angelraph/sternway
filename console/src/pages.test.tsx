@@ -143,7 +143,7 @@ describe("Changelog", () => {
     render(<Changelog />);
     const ids = within(screen.getByRole("list", { name: "Build log, newest first" })).getAllByRole("listitem")
       .map(item => item.querySelector("code")?.textContent);
-    expect(ids[0]).toBe("P23");
+    expect(ids[0]).toBe("P26");
     expect(ids.at(-1)).toBe("P1");
     expect(new Set(ids).size).toBe(ids.length);
     for (const entry of site.changelog) {
@@ -162,6 +162,16 @@ describe("Nights and Advisories", () => {
     expect(first.getByRole("link").getAttribute("href")).toBe(`#/night/${fixtures.data.nights[0]?.date}`);
     expect(first.getAllByRole("cell")[2]?.textContent).toBe(String(fixtures.data.nights[0]?.resumes));
     expect(first.getAllByRole("cell")[4]?.textContent).toMatch(/^\d+ passed · \d+ failed$/);
+  });
+
+  it("marks a short run next to its date and still lists it", () => {
+    const [night] = fixtures.data.nights;
+    const nights = [{ ...night, date: "2026-12-22", short: true as const, hours: 1 }, { ...night, date: "2026-12-21", hours: 6 }];
+    render(<Nights data={{ ...fixtures.data, nights: nights as typeof fixtures.data.nights }} runs={fixtures.runs} />);
+    const rows = within(screen.getByRole("table", { name: "Every night, newest first" })).getAllByRole("row").slice(1);
+    expect(rows).toHaveLength(2);
+    expect(within(rows[0] as HTMLElement).getByText("short run, 1 h")).toBeTruthy();
+    expect(within(rows[1] as HTMLElement).queryByText(/short run/)).toBeNull();
   });
 
   it("shows every OSV draft with its affected range per line and a link to its JSON", () => {

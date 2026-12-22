@@ -99,7 +99,7 @@ function describe(row: Row) {
 }
 
 function isEffect(row: Row) {
-  return ["step.pushed", "step.push", "step.pr"].includes(row.event);
+  return ["step.pushed", "step.push", "step.pr", "pr.opened"].includes(row.event);
 }
 
 const Tracks = memo(function Tracks({ night, count, reduced }: { night: Night; count: number; reduced: boolean }) {

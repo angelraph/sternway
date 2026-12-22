@@ -1,6 +1,7 @@
 import { useState, type CSSProperties } from "react";
 import type { ConsoleData, Run } from "../../scripts/console-data.js";
 import { clock, evidence } from "./evidence.js";
+import { featuredNight } from "./featured.js";
 import { cells, plural, proven, repository, type Cell, type Entry } from "./report.js";
 import { Hint, Status, useReduced } from "./shared.js";
 import { checks, command } from "./Verify.js";
@@ -13,7 +14,7 @@ import summary from "./summary.module.css";
 
 /** The one-line bar linking to the latest night's morning report. */
 export function Announcement({ data, run }: { data: ConsoleData; run: Run | undefined }) {
-  const night = data.nights[0];
+  const night = featuredNight(data.nights);
   if (!night) return <p className={summary.announce}>No nights recorded yet. The first published run will fill this page.</p>;
   const lines = run && `, ${plural(cells(run).filter(proven).length, "line")} proven`;
   return <a className={summary.announce} href="#/morning">
@@ -60,7 +61,7 @@ function HeroMatrix({ run }: { run: Run }) {
 
 /** The hero picture: the real exposure matrix of the latest night, in a framed window. */
 export function HeroWindow({ data, run }: { data: ConsoleData; run: Run | undefined }) {
-  const night = data.nights[0];
+  const night = featuredNight(data.nights);
   let body = <p className={l.empty}>The first committed night will appear here.</p>;
   if (run) body = <HeroMatrix run={run} />;
   else if (night) body = <p className={l.empty}>This night's log is not published.</p>;
@@ -124,6 +125,7 @@ const sentences: Record<string, (row: Entry, where: string) => string> = {
   "step.pushed": (_, where) => `Pushed the branch${where}.`,
   "step.gate": (row, where) => `The SonarQube gate ${row.data.status === "OK" ? "passed" : "failed"}${where}.`,
   "step.pr": (row, where) => `Opened a draft pull request${row.data.number ? " #" + row.data.number : ""}${where}.`,
+  "pr.opened": (row, where) => `Opened a draft pull request${row.data.number ? " #" + row.data.number : ""}${where}.`,
   "herald.written": row => `Drafted an OSV advisory${row.data.pr ? " for #" + row.data.pr : ""}.`,
   "line.health": (row, where) => `Checked the SonarQube gate${where}: ${row.data.status === "OK" ? "passed" : "failed"}.`,
   "step.start": (row, where) => `Started ${row.step ?? "a step"}${where}.`,
@@ -195,7 +197,7 @@ function Debt({ audit }: { audit: NonNullable<ConsoleData["audit"]> }) {
 
 /** Everything below the product window. */
 export function LandingMore({ data, runs }: { data: ConsoleData; runs: Run[] }) {
-  const run = runs.find(item => item.date === data.nights[0]?.date);
+  const run = runs.find(item => item.date === featuredNight(data.nights)?.date);
   return <>
     {data.nights.length > 0 && <ul className={l.proof} aria-label="Totals across committed nights">
       {totals(data, runs).map(text => <li key={text}>{text}</li>)}

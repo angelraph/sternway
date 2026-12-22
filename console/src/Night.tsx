@@ -1,4 +1,5 @@
 import type { ConsoleData, Run } from "../../scripts/console-data.js";
+import { featuredNight } from "./featured.js";
 import { Morning } from "./Morning.js";
 import { nightLink, NotFound } from "./NotFound.js";
 import { Timeline } from "./Timeline.js";
@@ -28,7 +29,7 @@ function NightView({ morning, night, run }: { morning: boolean; night: Night | u
 
 /** `#/morning`: the latest night's report, or what is known when its log is not published. */
 export function MorningPage({ data, runs }: { data: ConsoleData; runs: Run[] }) {
-  const night = data.nights[0];
+  const night = featuredNight(data.nights);
   const run = runs.find(item => item.date === night?.date);
   if (run) return <Morning run={run} />;
   return <NightView morning night={night} run={undefined} />;

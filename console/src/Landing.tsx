@@ -1,5 +1,6 @@
 import { lazy, Suspense } from "react";
 import type { ConsoleData, Run } from "../../scripts/console-data.js";
+import { featuredNight } from "./featured.js";
 import type { PageProps } from "./routes.js";
 import s from "./summary.module.css";
 
@@ -15,7 +16,7 @@ export const LandingPage = ({ data, runs }: PageProps) => <Landing data={data} r
 
 /** `#/`: the front door. The first screen is the product working: the latest night's matrix in a framed window. */
 export function Landing({ data, runs }: { data: ConsoleData | undefined; runs: Run[] }) {
-  const run = runs.find(item => item.date === data?.nights[0]?.date);
+  const run = runs.find(item => item.date === featuredNight(data?.nights ?? [])?.date);
   const frame = <div className={s.window} />;
   const bar = <p className={s.announce} aria-hidden="true" />;
   return <>

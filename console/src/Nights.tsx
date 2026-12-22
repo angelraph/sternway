@@ -30,7 +30,8 @@ export function Nights({ data, runs }: { data: ConsoleData; runs: Run[] }) {
       </tr></thead><tbody>{data.nights.map(night => {
         const facts = summary(runs.find(run => run.date === night.date));
         return <tr key={night.date}>
-          <th scope="row"><a href={`#/night/${night.date}`}><code>{night.date}</code> →</a></th>
+          <th scope="row"><a href={`#/night/${night.date}`}><code>{night.date}</code> →</a>
+            {night.short && <small> short run, {night.hours} h</small>}</th>
           <td><code>{facts?.length ?? "Not recorded"}</code></td>
           <td><code>{facts?.crashes ?? "Not recorded"}</code></td>
           <td><code>{night.resumes}</code></td>

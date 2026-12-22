@@ -1,6 +1,7 @@
 import { lazy, startTransition, Suspense, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import type { Run } from "../../scripts/console-data.js";
 import { clock, duration, evidence } from "./evidence.js";
+import { featuredNight } from "./featured.js";
 import { cells, type Cell, type Entry } from "./report.js";
 import type { PageProps } from "./routes.js";
 import { Hint, Status, useNarrow, useReduced } from "./shared.js";
@@ -15,7 +16,7 @@ const Unpublished = lazy(() => import("./Night.js").then(m => ({ default: m.Morn
 
 export function MorningRoute({ data, runs }: PageProps) {
   if (!data) return <PageSkeleton path="#/morning" />;
-  const run = runs.find(item => item.date === data.nights[0]?.date);
+  const run = runs.find(item => item.date === featuredNight(data.nights)?.date);
   if (run) return <Morning run={run} />;
   return <Suspense fallback={<Skeleton />}><Unpublished data={data} runs={runs} /></Suspense>;
 }
