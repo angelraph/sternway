@@ -1,0 +1,11 @@
+{
+  "cellId": "sw-6842-5.x",
+  "line": "5.x",
+  "pr": 6842,
+  "fixMergeSha": "ce41dc0fbb4ed75e9a42f3972ac896333f6a7396",
+  "lineSha": "b1f27e6d56ebc83afeffd4aa9af98da427bd365b",
+  "via": "cherry-pick",
+  "ref": "377ce24e4223b1e61120f25d04ac0d9511087fc6",
+  "subject": "fix(types): allow socket path strings in addresses (#6842)",
+  "at": "2026-12-21T22:18:33.856Z"
+}

@@ -1,0 +1,24 @@
+{
+  "id": "ghsa-mq6c-fh97-4gwv",
+  "kind": "advisory",
+  "advisoryId": "GHSA-mq6c-fh97-4gwv",
+  "fixPr": 627,
+  "fixCommit": "fabd2a011f2ffbb877394abe699f549513ffbd76",
+  "lines": [
+    {
+      "line": "0.x",
+      "advisoryRange": "<= 0.37.0",
+      "patchedVersions": "0.38.0",
+      "sternway": {},
+      "probes": {},
+      "verdict": "unknown",
+      "extra": [],
+      "excluded": [],
+      "reason": "origin unknown: NO_GOOD_TAG"
+    }
+  ],
+  "status": "ran",
+  "origin": "unknown",
+  "reason": "NO_GOOD_TAG",
+  "verdict": "unknown"
+}

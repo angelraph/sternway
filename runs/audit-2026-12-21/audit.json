@@ -1,0 +1,476 @@
+{
+  "generatedAt": "2026-12-21T22:45:51.698Z",
+  "repo": "angelraph/fastify",
+  "since": "2025-06-01",
+  "sinceIso": "2025-06-01T00:00:00.000Z",
+  "lines": [
+    "5.x",
+    "4.x"
+  ],
+  "fixesFrom": "git",
+  "notes": [
+    "fixes come from the clone's history: squash-merge subjects ending in \"(#N)\", selected by title prefix (labels are not visible there)"
+  ],
+  "fixes": [
+    {
+      "pr": 6965,
+      "title": "fix: callNotFound should run not-found preHandler regardless of registration order (#6965)",
+      "mergedAt": "2026-08-23T16:04:18+08:00",
+      "line": "5.x",
+      "status": "affected-not-backported",
+      "evidence": "evidence/sw-6965-5.x/expose.json",
+      "reason": "assertion: code: 'ERR_ASSERTION'"
+    },
+    {
+      "pr": 6965,
+      "title": "fix: callNotFound should run not-found preHandler regardless of registration order (#6965)",
+      "mergedAt": "2026-08-23T16:04:18+08:00",
+      "line": "4.x",
+      "status": "affected-not-backported",
+      "evidence": "evidence/sw-6965-4.x/expose.json",
+      "reason": "assertion: code: 'ERR_ASSERTION'"
+    },
+    {
+      "pr": 6901,
+      "title": "fix(types): custom logger instance not assignable to FastifyInstance (#6901)",
+      "mergedAt": "2026-09-24T06:27:51+02:00",
+      "line": "5.x",
+      "status": "unknown",
+      "evidence": "evidence/sw-6901-5.x/no-test.json",
+      "reason": "NO_TEST_IN_FIX: PR #6901 changes no file matching test/**/*.test.js, test/**/*.test.mjs, test/**/*.test.cjs"
+    },
+    {
+      "pr": 6901,
+      "title": "fix(types): custom logger instance not assignable to FastifyInstance (#6901)",
+      "mergedAt": "2026-09-24T06:27:51+02:00",
+      "line": "4.x",
+      "status": "unknown",
+      "evidence": "evidence/sw-6901-4.x/no-test.json",
+      "reason": "NO_TEST_IN_FIX: PR #6901 changes no file matching test/**/*.test.js, test/**/*.test.mjs, test/**/*.test.cjs"
+    },
+    {
+      "pr": 6975,
+      "title": "fix(types): restore this context in route shorthand hooks (#6975)",
+      "mergedAt": "2026-09-25T12:04:48+02:00",
+      "line": "5.x",
+      "status": "unknown",
+      "evidence": "evidence/sw-6975-5.x/no-test.json",
+      "reason": "NO_TEST_IN_FIX: PR #6975 changes no file matching test/**/*.test.js, test/**/*.test.mjs, test/**/*.test.cjs"
+    },
+    {
+      "pr": 6975,
+      "title": "fix(types): restore this context in route shorthand hooks (#6975)",
+      "mergedAt": "2026-09-25T12:04:48+02:00",
+      "line": "4.x",
+      "status": "unknown",
+      "evidence": "evidence/sw-6975-4.x/no-test.json",
+      "reason": "NO_TEST_IN_FIX: PR #6975 changes no file matching test/**/*.test.js, test/**/*.test.mjs, test/**/*.test.cjs"
+    },
+    {
+      "pr": 7001,
+      "title": "fix: omit absent compileSerializationSchema metadata instead of passing null (#7001)",
+      "mergedAt": "2026-09-26T18:32:08+02:00",
+      "line": "5.x",
+      "status": "affected-not-backported",
+      "evidence": "evidence/sw-7001-5.x/expose.json",
+      "reason": "tap_not_ok: not ok 4 - Reply\\#compileSerializationSchema omits absent metadata instead of passing null"
+    },
+    {
+      "pr": 7001,
+      "title": "fix: omit absent compileSerializationSchema metadata instead of passing null (#7001)",
+      "mergedAt": "2026-09-26T18:32:08+02:00",
+      "line": "4.x",
+      "status": "affected-not-backported",
+      "evidence": "evidence/sw-7001-4.x/expose.json",
+      "reason": "tap_not_ok: not ok 4 - Reply\\#compileSerializationSchema omits absent metadata instead of passing null"
+    },
+    {
+      "pr": 6929,
+      "title": "fix: remove error when HTTP QUERY request has empty body (#6929)",
+      "mergedAt": "2026-09-27T09:35:02+02:00",
+      "line": "5.x",
+      "status": "affected-not-backported",
+      "evidence": "evidence/sw-6929-5.x/expose.json",
+      "reason": "assertion: code: 'ERR_ASSERTION'"
+    },
+    {
+      "pr": 6929,
+      "title": "fix: remove error when HTTP QUERY request has empty body (#6929)",
+      "mergedAt": "2026-09-27T09:35:02+02:00",
+      "line": "4.x",
+      "status": "affected-not-backported",
+      "evidence": "evidence/sw-6929-4.x/expose.json",
+      "reason": "assertion: code: 'ERR_ASSERTION'"
+    },
+    {
+      "pr": 7054,
+      "title": "fix: resolve reply.mediaType from raw response headers (#7054)",
+      "mergedAt": "2026-09-29T11:40:52+02:00",
+      "line": "5.x",
+      "status": "affected-not-backported",
+      "evidence": "evidence/sw-7054-5.x/expose.json",
+      "reason": "assertion: code: 'ERR_ASSERTION'"
+    },
+    {
+      "pr": 7054,
+      "title": "fix: resolve reply.mediaType from raw response headers (#7054)",
+      "mergedAt": "2026-09-29T11:40:52+02:00",
+      "line": "4.x",
+      "status": "unknown",
+      "evidence": "evidence/sw-7054-4.x/expose.json",
+      "reason": "module_not_found: # Error: Cannot find module '../../lib/log-controller'"
+    },
+    {
+      "pr": 7068,
+      "title": "fix: copy a set-cookie array passed to reply.header instead of storing it (#7068)",
+      "mergedAt": "2026-10-08T07:00:20-07:00",
+      "line": "5.x",
+      "status": "affected-not-backported",
+      "evidence": "evidence/sw-7068-5.x/expose.json",
+      "reason": "assertion: code: 'ERR_ASSERTION'"
+    },
+    {
+      "pr": 7068,
+      "title": "fix: copy a set-cookie array passed to reply.header instead of storing it (#7068)",
+      "mergedAt": "2026-10-08T07:00:20-07:00",
+      "line": "4.x",
+      "status": "unknown",
+      "evidence": "evidence/sw-7068-4.x/expose.json",
+      "reason": "module_not_found: # Error: Cannot find module '../../lib/log-controller'"
+    },
+    {
+      "pr": 6953,
+      "title": "fix(reply): send stream trailers after the stream actually finishes (#6953)",
+      "mergedAt": "2026-10-14T08:28:39+00:00",
+      "line": "5.x",
+      "status": "backported",
+      "evidence": "evidence/sw-6953-5.x/backport.json",
+      "backportRef": "64595706d49a886f36c2b6b2c3623a5230a5e12d",
+      "backportVia": "cherry-pick"
+    },
+    {
+      "pr": 6953,
+      "title": "fix(reply): send stream trailers after the stream actually finishes (#6953)",
+      "mergedAt": "2026-10-14T08:28:39+00:00",
+      "line": "4.x",
+      "status": "affected-not-backported",
+      "evidence": "evidence/sw-6953-4.x/expose.json",
+      "reason": "assertion: code: 'ERR_ASSERTION'"
+    },
+    {
+      "pr": 7089,
+      "title": "fix: clamp error statusCode between 400 and 599 with 500 fallback (#7089)",
+      "mergedAt": "2026-10-15T11:31:35+02:00",
+      "line": "5.x",
+      "status": "backported",
+      "evidence": "evidence/sw-7089-5.x/backport.json",
+      "backportRef": "35c8494c097511ff45a5d241d0089ff9fae0fe6c",
+      "backportVia": "cherry-pick"
+    },
+    {
+      "pr": 7089,
+      "title": "fix: clamp error statusCode between 400 and 599 with 500 fallback (#7089)",
+      "mergedAt": "2026-10-15T11:31:35+02:00",
+      "line": "4.x",
+      "status": "affected-not-backported",
+      "evidence": "evidence/sw-7089-4.x/expose.json",
+      "reason": "assertion: code: 'ERR_ASSERTION'"
+    },
+    {
+      "pr": 7118,
+      "title": "fix: contain synchronous throws from custom content type parsers (#7118)",
+      "mergedAt": "2026-10-15T13:10:00+02:00",
+      "line": "5.x",
+      "status": "backported",
+      "evidence": "evidence/sw-7118-5.x/backport.json",
+      "backportRef": "6cd2882c84eddff2a3b2707bf6cfca53a45c5a98",
+      "backportVia": "cherry-pick"
+    },
+    {
+      "pr": 7118,
+      "title": "fix: contain synchronous throws from custom content type parsers (#7118)",
+      "mergedAt": "2026-10-15T13:10:00+02:00",
+      "line": "4.x",
+      "status": "affected-not-backported",
+      "evidence": "evidence/sw-7118-4.x/expose.json",
+      "reason": "assertion: code: 'ERR_ASSERTION'"
+    },
+    {
+      "pr": 6842,
+      "title": "fix(types): allow socket path strings in addresses (#6842)",
+      "mergedAt": "2026-10-21T17:30:47-07:00",
+      "line": "5.x",
+      "status": "backported",
+      "evidence": "evidence/sw-6842-5.x/backport.json",
+      "backportRef": "377ce24e4223b1e61120f25d04ac0d9511087fc6",
+      "backportVia": "cherry-pick"
+    },
+    {
+      "pr": 6842,
+      "title": "fix(types): allow socket path strings in addresses (#6842)",
+      "mergedAt": "2026-10-21T17:30:47-07:00",
+      "line": "4.x",
+      "status": "unknown",
+      "evidence": "evidence/sw-6842-4.x/no-test.json",
+      "reason": "NO_TEST_IN_FIX: PR #6842 changes no file matching test/**/*.test.js, test/**/*.test.mjs, test/**/*.test.cjs"
+    },
+    {
+      "pr": 7124,
+      "title": "fix(decorators): evaluate instance getters once in getDecorator (#7124)",
+      "mergedAt": "2026-10-24T18:28:02+02:00",
+      "line": "5.x",
+      "status": "not-affected",
+      "evidence": "evidence/sw-7124-5.x/expose.json",
+      "reason": "exit_zero: exit code 0"
+    },
+    {
+      "pr": 7124,
+      "title": "fix(decorators): evaluate instance getters once in getDecorator (#7124)",
+      "mergedAt": "2026-10-24T18:28:02+02:00",
+      "line": "4.x",
+      "status": "affected-not-backported",
+      "evidence": "evidence/sw-7124-4.x/expose.json",
+      "reason": "assertion: + 'ERR_ASSERTION'"
+    },
+    {
+      "pr": 7183,
+      "title": "fix(validation): case-normalize header schemas with a registered $id (#7183)",
+      "mergedAt": "2026-11-06T01:47:41-07:00",
+      "line": "5.x",
+      "status": "backported",
+      "evidence": "evidence/sw-7183-5.x/backport.json",
+      "backportRef": "bfdf530c5bc3bf01e74dd86d6a9d216170daa07a",
+      "backportVia": "cherry-pick"
+    },
+    {
+      "pr": 7183,
+      "title": "fix(validation): case-normalize header schemas with a registered $id (#7183)",
+      "mergedAt": "2026-11-06T01:47:41-07:00",
+      "line": "4.x",
+      "status": "affected-not-backported",
+      "evidence": "evidence/sw-7183-4.x/expose.json",
+      "reason": "assertion: code: 'ERR_ASSERTION'"
+    },
+    {
+      "pr": 7233,
+      "title": "fix: use \"URI Too Long\" as the error label for FST_ERR_MAX_PARAM_LENGTH (#7233)",
+      "mergedAt": "2026-11-21T15:58:04+03:00",
+      "line": "5.x",
+      "status": "affected-not-backported",
+      "evidence": "evidence/sw-7233-5.x/expose.json",
+      "reason": "assertion: code: 'ERR_ASSERTION'"
+    },
+    {
+      "pr": 7233,
+      "title": "fix: use \"URI Too Long\" as the error label for FST_ERR_MAX_PARAM_LENGTH (#7233)",
+      "mergedAt": "2026-11-21T15:58:04+03:00",
+      "line": "4.x",
+      "status": "affected-not-backported",
+      "evidence": "evidence/sw-7233-4.x/expose.json",
+      "reason": "assertion: code: 'ERR_ASSERTION'"
+    },
+    {
+      "pr": 7243,
+      "title": "fix(logger): route all internal log lines through LogController (#7243)",
+      "mergedAt": "2026-11-23T14:11:38+01:00",
+      "line": "5.x",
+      "status": "backported",
+      "evidence": "evidence/sw-7243-5.x/backport.json",
+      "backportRef": "dd1a1136730cf27d3b15facadc6d9f089c30f748",
+      "backportVia": "cherry-pick"
+    },
+    {
+      "pr": 7243,
+      "title": "fix(logger): route all internal log lines through LogController (#7243)",
+      "mergedAt": "2026-11-23T14:11:38+01:00",
+      "line": "4.x",
+      "status": "unknown",
+      "evidence": "evidence/sw-7243-4.x/expose.json",
+      "reason": "module_not_found: # Error: Cannot find module '../../lib/logger-factory'"
+    },
+    {
+      "pr": 7217,
+      "title": "fix: reject a handlerTimeout above the Node.js timer limit (#7217)",
+      "mergedAt": "2026-11-24T11:37:31+01:00",
+      "line": "5.x",
+      "status": "not-affected",
+      "evidence": "evidence/sw-7217-5.x/expose.json",
+      "reason": "exit_zero: exit code 0"
+    },
+    {
+      "pr": 7217,
+      "title": "fix: reject a handlerTimeout above the Node.js timer limit (#7217)",
+      "mergedAt": "2026-11-24T11:37:31+01:00",
+      "line": "4.x",
+      "status": "unknown",
+      "evidence": "evidence/sw-7217-4.x/expose.json",
+      "reason": "timeout: test command timed out"
+    },
+    {
+      "pr": 7250,
+      "title": "fix: configure the router with the validated boolean router options (#7250)",
+      "mergedAt": "2026-11-26T16:23:17+01:00",
+      "line": "5.x",
+      "status": "affected-not-backported",
+      "evidence": "evidence/sw-7250-5.x/expose.json",
+      "reason": "assertion: code: 'ERR_ASSERTION'"
+    },
+    {
+      "pr": 7250,
+      "title": "fix: configure the router with the validated boolean router options (#7250)",
+      "mergedAt": "2026-11-26T16:23:17+01:00",
+      "line": "4.x",
+      "status": "affected-not-backported",
+      "evidence": "evidence/sw-7250-4.x/expose.json",
+      "reason": "assertion: code: 'ERR_ASSERTION'"
+    },
+    {
+      "pr": 7270,
+      "title": "fix(server): do not crash when the interface list cannot be enumerated (#7270)",
+      "mergedAt": "2026-11-28T17:06:36+01:00",
+      "line": "5.x",
+      "status": "backported",
+      "evidence": "evidence/sw-7270-5.x/backport.json",
+      "backportRef": "04052f09b0caec68262da524228a43a7b11384f0",
+      "backportVia": "cherry-pick"
+    },
+    {
+      "pr": 7270,
+      "title": "fix(server): do not crash when the interface list cannot be enumerated (#7270)",
+      "mergedAt": "2026-11-28T17:06:36+01:00",
+      "line": "4.x",
+      "status": "affected-not-backported",
+      "evidence": "evidence/sw-7270-4.x/expose.json",
+      "reason": "tap_not_ok: not ok 1 - listen works without arguments"
+    },
+    {
+      "pr": 6990,
+      "title": "fix: key the serialization cache by httpStatus and contentType (#6990)",
+      "mergedAt": "2026-12-04T10:42:13+01:00",
+      "line": "5.x",
+      "status": "backported",
+      "evidence": "evidence/sw-6990-5.x/backport.json",
+      "backportRef": "5bc73261b794f1bb710a34cef305e5c35351101b",
+      "backportVia": "cherry-pick"
+    },
+    {
+      "pr": 6990,
+      "title": "fix: key the serialization cache by httpStatus and contentType (#6990)",
+      "mergedAt": "2026-12-04T10:42:13+01:00",
+      "line": "4.x",
+      "status": "affected-not-backported",
+      "evidence": "evidence/sw-6990-4.x/expose.json",
+      "reason": "assertion: code: 'ERR_ASSERTION'"
+    },
+    {
+      "pr": 7295,
+      "title": "fix(content-type): reject malformed parameter sections (#7295)",
+      "mergedAt": "2026-12-09T16:36:11+01:00",
+      "line": "5.x",
+      "status": "backported",
+      "evidence": "evidence/sw-7295-5.x/backport.json",
+      "backportRef": "1fe88e3b54ae8d92302e4ad499341ee8f0450bb6",
+      "backportVia": "cherry-pick"
+    },
+    {
+      "pr": 7295,
+      "title": "fix(content-type): reject malformed parameter sections (#7295)",
+      "mergedAt": "2026-12-09T16:36:11+01:00",
+      "line": "4.x",
+      "status": "unknown",
+      "evidence": "evidence/sw-7295-4.x/expose.json",
+      "reason": "module_not_found: # Error: Cannot find module '../lib/content-type'"
+    },
+    {
+      "pr": 7287,
+      "title": "fix(reply): do not forward hop-by-hop and stale framing headers from a Response (#7287)",
+      "mergedAt": "2026-12-10T21:28:04+01:00",
+      "line": "5.x",
+      "status": "not-affected",
+      "evidence": "evidence/sw-7287-5.x/expose.json",
+      "reason": "exit_zero: exit code 0"
+    },
+    {
+      "pr": 7287,
+      "title": "fix(reply): do not forward hop-by-hop and stale framing headers from a Response (#7287)",
+      "mergedAt": "2026-12-10T21:28:04+01:00",
+      "line": "4.x",
+      "status": "unknown",
+      "evidence": "evidence/sw-7287-4.x/expose.json",
+      "reason": "timeout: test command timed out"
+    },
+    {
+      "pr": 7367,
+      "title": "fix(schema): allow `false` as a body content type schema (#7367)",
+      "mergedAt": "2026-12-13T14:55:17+01:00",
+      "line": "5.x",
+      "status": "affected-not-backported",
+      "evidence": "evidence/sw-7367-5.x/expose.json",
+      "reason": "assertion: code: 'ERR_ASSERTION'"
+    },
+    {
+      "pr": 7367,
+      "title": "fix(schema): allow `false` as a body content type schema (#7367)",
+      "mergedAt": "2026-12-13T14:55:17+01:00",
+      "line": "4.x",
+      "status": "affected-not-backported",
+      "evidence": "evidence/sw-7367-4.x/expose.json",
+      "reason": "assertion: code: 'ERR_ASSERTION'"
+    },
+    {
+      "pr": 7027,
+      "title": "fix: omit response body for 205 and 304 responses (#7027)",
+      "mergedAt": "2026-12-14T10:43:58+01:00",
+      "line": "5.x",
+      "status": "affected-not-backported",
+      "evidence": "evidence/sw-7027-5.x/expose.json",
+      "reason": "assertion: code: 'ERR_ASSERTION'"
+    },
+    {
+      "pr": 7027,
+      "title": "fix: omit response body for 205 and 304 responses (#7027)",
+      "mergedAt": "2026-12-14T10:43:58+01:00",
+      "line": "4.x",
+      "status": "affected-not-backported",
+      "evidence": "evidence/sw-7027-4.x/expose.json",
+      "reason": "assertion: code: 'ERR_ASSERTION'"
+    },
+    {
+      "pr": 7343,
+      "title": "fix(reply): release stream payloads sent after the http2 stream closed (#7343)",
+      "mergedAt": "2026-12-14T21:34:06+01:00",
+      "line": "5.x",
+      "status": "not-affected",
+      "evidence": "evidence/sw-7343-5.x/expose.json",
+      "reason": "exit_zero: exit code 0"
+    },
+    {
+      "pr": 7343,
+      "title": "fix(reply): release stream payloads sent after the http2 stream closed (#7343)",
+      "mergedAt": "2026-12-14T21:34:06+01:00",
+      "line": "4.x",
+      "status": "affected-not-backported",
+      "evidence": "evidence/sw-7343-4.x/expose.json",
+      "reason": "assertion: code: 'ERR_ASSERTION'"
+    },
+    {
+      "pr": 7381,
+      "title": "fix(404): route unknown HTTP/2 methods to the not-found handler (#7381)",
+      "mergedAt": "2026-12-18T10:57:11+01:00",
+      "line": "5.x",
+      "status": "backported",
+      "evidence": "evidence/sw-7381-5.x/backport.json",
+      "backportRef": "b1f27e6d56ebc83afeffd4aa9af98da427bd365b",
+      "backportVia": "cherry-pick"
+    },
+    {
+      "pr": 7381,
+      "title": "fix(404): route unknown HTTP/2 methods to the not-found handler (#7381)",
+      "mergedAt": "2026-12-18T10:57:11+01:00",
+      "line": "4.x",
+      "status": "unknown",
+      "evidence": "evidence/sw-7381-4.x/expose.json",
+      "reason": "module_not_found: # Error: Cannot find module '../../lib/log-controller'"
+    }
+  ]
+}

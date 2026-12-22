@@ -1,0 +1,24 @@
+{
+  "id": "ghsa-jx2c-rxcm-jvmq",
+  "kind": "advisory",
+  "advisoryId": "GHSA-jx2c-rxcm-jvmq",
+  "fixPr": 6414,
+  "fixCommit": "32d7b6add39ddf082d92579a58bea7018c5ac821",
+  "lines": [
+    {
+      "line": "5.x",
+      "advisoryRange": "< 5.7.2",
+      "patchedVersions": ">= 5.7.2",
+      "sternway": {},
+      "probes": {},
+      "verdict": "unknown",
+      "extra": [],
+      "excluded": [],
+      "reason": "origin unknown: TEST_NOT_RED_AT_PARENT"
+    }
+  ],
+  "status": "ran",
+  "origin": "unknown",
+  "reason": "TEST_NOT_RED_AT_PARENT",
+  "verdict": "unknown"
+}

@@ -1,0 +1,24 @@
+{
+  "id": "ghsa-389g-gv7q-r4x8",
+  "kind": "advisory",
+  "advisoryId": "GHSA-389g-gv7q-r4x8",
+  "fixPr": 7104,
+  "fixCommit": "3241fbd2f10a8ca1503533726836b53b6e8775a2",
+  "lines": [
+    {
+      "line": "5.x",
+      "advisoryRange": ">= 5.12.2, < 5.12.6",
+      "patchedVersions": "5.12.6",
+      "sternway": {},
+      "probes": {},
+      "verdict": "unknown",
+      "extra": [],
+      "excluded": [],
+      "reason": "origin unknown: NO_GOOD_TAG"
+    }
+  ],
+  "status": "ran",
+  "origin": "unknown",
+  "reason": "NO_GOOD_TAG",
+  "verdict": "unknown"
+}

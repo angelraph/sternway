@@ -1,0 +1,12 @@
+{
+  "id": "c-7287",
+  "kind": "control",
+  "fixPr": 7287,
+  "fixCommit": "7beeccfb44f6608aeb21e307e29acbb2a80c8504",
+  "lines": [],
+  "status": "ran",
+  "origin": "unknown",
+  "reason": "TEST_NOT_RED_AT_PARENT",
+  "originFiles": [],
+  "controlPassed": false
+}

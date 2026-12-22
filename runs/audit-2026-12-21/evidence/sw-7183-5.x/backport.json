@@ -1,0 +1,11 @@
+{
+  "cellId": "sw-7183-5.x",
+  "line": "5.x",
+  "pr": 7183,
+  "fixMergeSha": "728056175a3ad99e563aac002af30c9f213fd2e2",
+  "lineSha": "b1f27e6d56ebc83afeffd4aa9af98da427bd365b",
+  "via": "cherry-pick",
+  "ref": "bfdf530c5bc3bf01e74dd86d6a9d216170daa07a",
+  "subject": "fix(validation): case-normalize header schemas with a registered $id (#7183)",
+  "at": "2026-12-21T22:18:51.332Z"
+}

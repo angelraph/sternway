@@ -1,0 +1,11 @@
+{
+  "cellId": "sw-7243-5.x",
+  "line": "5.x",
+  "pr": 7243,
+  "fixMergeSha": "eb0875825a3924abc8283cfaaaf8ea7a00cd22a4",
+  "lineSha": "b1f27e6d56ebc83afeffd4aa9af98da427bd365b",
+  "via": "cherry-pick",
+  "ref": "dd1a1136730cf27d3b15facadc6d9f089c30f748",
+  "subject": "fix(logger): route all internal log lines through LogController (#7243)",
+  "at": "2026-12-21T22:19:01.904Z"
+}

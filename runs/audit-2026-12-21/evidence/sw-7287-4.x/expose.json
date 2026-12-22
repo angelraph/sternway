@@ -1,0 +1,40 @@
+{
+  "cellId": "sw-7287-4.x",
+  "line": "4.x",
+  "baseSha": "2d85fee1d317208e0f9c7c9103c4ebb30d7c35e6",
+  "fixMergeSha": "7beeccfb44f6608aeb21e307e29acbb2a80c8504",
+  "testFiles": [
+    {
+      "path": "test/http2/response-hop-by-hop.test.js",
+      "onLine": false,
+      "dirOnLine": true
+    },
+    {
+      "path": "test/web-api.test.js",
+      "onLine": true,
+      "dirOnLine": true
+    }
+  ],
+  "setup": {
+    "command": "npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error",
+    "ok": true,
+    "cached": true,
+    "durationMs": 0
+  },
+  "command": "node --test test/http2/response-hop-by-hop.test.js test/web-api.test.js",
+  "exitCode": null,
+  "timedOut": true,
+  "durationMs": 600127,
+  "classification": "unknown",
+  "reason": {
+    "exposure": "unknown",
+    "rule": "timeout",
+    "match": "test command timed out"
+  },
+  "outputTail": [
+    "TAP version 13",
+    "# (node:431002) UnsupportedWarning: The provided connection header is not valid, the value will be dropped from the header and will never be in use.",
+    "# (Use `node --trace-warnings ...` to show where the warning was created)"
+  ],
+  "at": "2026-12-21T22:39:31.273Z"
+}

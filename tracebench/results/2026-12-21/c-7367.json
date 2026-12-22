@@ -1,0 +1,12 @@
+{
+  "id": "c-7367",
+  "kind": "control",
+  "fixPr": 7367,
+  "fixCommit": "4412a34ce3a0993c2680205fa14c8d85e30c5caa",
+  "lines": [],
+  "status": "ran",
+  "origin": "unknown",
+  "reason": "NO_GOOD_TAG",
+  "originFiles": [],
+  "controlPassed": false
+}

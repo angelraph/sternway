@@ -1,0 +1,11 @@
+{
+  "cellId": "sw-7089-5.x",
+  "line": "5.x",
+  "pr": 7089,
+  "fixMergeSha": "9e9f61a6bf092bbd3cf8d10b792432aa8be085af",
+  "lineSha": "b1f27e6d56ebc83afeffd4aa9af98da427bd365b",
+  "via": "cherry-pick",
+  "ref": "35c8494c097511ff45a5d241d0089ff9fae0fe6c",
+  "subject": "fix: clamp error statusCode between 400 and 599 with 500 fallback (#7089)",
+  "at": "2026-12-21T22:18:25.033Z"
+}

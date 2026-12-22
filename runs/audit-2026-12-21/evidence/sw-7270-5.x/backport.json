@@ -1,0 +1,11 @@
+{
+  "cellId": "sw-7270-5.x",
+  "line": "5.x",
+  "pr": 7270,
+  "fixMergeSha": "c38830f1c658e11d0599ad15cf226f4f7ace7091",
+  "lineSha": "b1f27e6d56ebc83afeffd4aa9af98da427bd365b",
+  "via": "cherry-pick",
+  "ref": "04052f09b0caec68262da524228a43a7b11384f0",
+  "subject": "fix(server): do not crash when the interface list cannot be enumerated (#7270)",
+  "at": "2026-12-21T22:29:17.423Z"
+}

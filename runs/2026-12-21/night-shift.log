@@ -1,0 +1,990 @@
+2026-12-22T04:21:28.915+05:30  system  night.start {"startedAt":"2026-12-21T22:51:28.901Z","endsAt":"2026-12-22T04:51:28.901Z","passEveryMin":20,"nightHours":6}
+2026-12-22T04:21:28.930+05:30  system  process.started {"pid":433304,"command":"night"}
+2026-12-22T04:21:28.950+05:30  system  pass.started
+2026-12-22T04:21:29.817+05:30  Harbormaster  scan harbormaster.scan {"since":"2026-12-21T22:49:58.134Z","scannedAt":"2026-12-21T22:51:29.476Z","prs":[],"newCells":[],"refused":[],"status":"ok"}
+2026-12-22T04:22:11.316+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":38490,"exitCode":0,"timedOut":false}
+2026-12-22T04:22:51.922+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":38192,"exitCode":0,"timedOut":false}
+2026-12-22T04:23:30.415+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":35495,"exitCode":0,"timedOut":false}
+2026-12-22T04:24:12.202+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":39180,"exitCode":0,"timedOut":false}
+2026-12-22T04:24:52.816+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":37171,"exitCode":0,"timedOut":false}
+2026-12-22T04:25:38.572+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":43190,"exitCode":0,"timedOut":false}
+2026-12-22T04:26:22.158+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":40857,"exitCode":0,"timedOut":false}
+2026-12-22T04:27:04.946+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":39773,"exitCode":0,"timedOut":false}
+2026-12-22T04:27:47.780+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":40069,"exitCode":0,"timedOut":false}
+2026-12-22T04:28:30.576+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":40235,"exitCode":0,"timedOut":false}
+2026-12-22T04:29:13.959+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":39626,"exitCode":0,"timedOut":false}
+2026-12-22T04:29:54.508+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":38063,"exitCode":0,"timedOut":false}
+2026-12-22T04:30:54.606+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":57347,"exitCode":0,"timedOut":false}
+2026-12-22T04:31:54.528+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":55195,"exitCode":0,"timedOut":false}
+2026-12-22T04:32:47.514+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":49178,"exitCode":0,"timedOut":false}
+2026-12-22T04:33:39.229+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":48185,"exitCode":0,"timedOut":false}
+2026-12-22T04:34:36.886+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":53049,"exitCode":0,"timedOut":false}
+2026-12-22T04:35:38.567+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":57704,"exitCode":0,"timedOut":false}
+2026-12-22T04:36:39.698+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":56867,"exitCode":0,"timedOut":false}
+2026-12-22T04:37:44.708+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":60305,"exitCode":0,"timedOut":false}
+2026-12-22T04:38:39.482+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":50903,"exitCode":0,"timedOut":false}
+2026-12-22T04:39:31.953+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":48710,"exitCode":0,"timedOut":false}
+2026-12-22T04:40:34.426+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":58554,"exitCode":0,"timedOut":false}
+2026-12-22T04:42:01.195+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":81456,"exitCode":0,"timedOut":false}
+2026-12-22T04:43:16.783+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":68520,"exitCode":0,"timedOut":false}
+2026-12-22T04:44:35.817+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":73234,"exitCode":0,"timedOut":false}
+2026-12-22T04:45:54.647+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":72904,"exitCode":0,"timedOut":false}
+2026-12-22T04:47:17.207+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":77624,"exitCode":0,"timedOut":false}
+2026-12-22T04:48:39.783+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":75173,"exitCode":0,"timedOut":false}
+2026-12-22T04:49:48.828+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":64991,"exitCode":0,"timedOut":false}
+2026-12-22T04:51:17.111+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":82803,"exitCode":0,"timedOut":false}
+2026-12-22T04:52:32.504+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":70119,"exitCode":0,"timedOut":false}
+2026-12-22T04:53:54.791+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":76204,"exitCode":0,"timedOut":false}
+2026-12-22T04:55:25.908+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":85121,"exitCode":0,"timedOut":false}
+2026-12-22T04:56:46.823+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":77091,"exitCode":0,"timedOut":false}
+2026-12-22T04:58:08.058+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":76487,"exitCode":0,"timedOut":false}
+2026-12-22T04:59:07.216+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":54858,"exitCode":0,"timedOut":false}
+2026-12-22T05:00:09.110+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":55326,"exitCode":0,"timedOut":false}
+2026-12-22T05:01:15.856+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":58663,"exitCode":0,"timedOut":false}
+2026-12-22T05:02:19.450+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":56736,"exitCode":0,"timedOut":false}
+2026-12-22T05:03:31.486+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":65314,"exitCode":0,"timedOut":false}
+2026-12-22T05:03:32.632+05:30  Tracer  bounds step.done {"pr":6929,"origin":"unknown","reason":"NO_GOOD_TAG","detail":"the test passes on none of 40 tag(s) tried: v5.11.3 bad (assertion), v5.11.2 bad (assertion), v5.11.1 bad (assertion), v5.11.0 bad (assertion), v5.10.0 bad (assertion), v5.9.0 bad (assertion), v5.8.5 bad (assertion), v5.8.4 bad (assertion), v5.8.3 bad (assertion), v5.8.2 bad (assertion), v5.8.1 bad (assertion), v5.8.0 bad (assertion), v5.7.4 bad (assertion), v5.7.3 bad (assertion), v5.7.2 bad (assertion), v5.7.1 bad (assertion), v5.7.0 bad (assertion), v5.6.2 bad (assertion), v5.6.1 bad (assertion), v5.6.0 bad (assertion), v5.5.0 bad (assertion), v5.4.0 bad (assertion), v5.3.3 bad (assertion), v5.3.2 bad (assertion), v5.3.1 bad (assertion), v5.3.0 bad (assertion), v5.2.2 bad (assertion), v5.2.1 bad (assertion), v5.2.0 bad (assertion), v5.1.0 bad (assertion), v5.0.0 bad (assertion), v4.27.0 bad (assertion), v4.26.2 bad (assertion), v4.26.1 bad (assertion), v4.26.0 bad (assertion), v4.25.2 bad (assertion), v4.25.1 bad (assertion), v4.25.0 bad (assertion), v4.24.3 bad (assertion), v4.24.2 bad (assertion)"}
+2026-12-22T05:04:27.241+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":49175,"exitCode":0,"timedOut":false}
+2026-12-22T05:05:20.785+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":46616,"exitCode":0,"timedOut":false}
+2026-12-22T05:05:37.877+05:30  system  process.started {"pid":448645,"command":"night"}
+2026-12-22T05:05:37.905+05:30  system  process.resumed {"night":"2026-12-21","pass":1}
+2026-12-22T05:05:37.937+05:30  system  lock.takeover {"stalePid":433304,"lock":"state/night.lock"}
+2026-12-22T05:05:37.971+05:30  system  pass.late {"slot":2,"scheduledAt":"2026-12-21T23:11:28.901Z","lateByMs":1449068}
+2026-12-22T05:05:38.011+05:30  system  pass.started
+2026-12-22T05:05:39.421+05:30  Harbormaster  scan harbormaster.scan {"since":"2026-12-21T22:51:29.476Z","scannedAt":"2026-12-21T23:35:38.751Z","prs":[],"newCells":[],"refused":[],"status":"ok"}
+2026-12-22T05:06:29.982+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":47765,"exitCode":0,"timedOut":false}
+2026-12-22T05:07:21.183+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":45991,"exitCode":0,"timedOut":false}
+2026-12-22T05:08:15.315+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":49625,"exitCode":0,"timedOut":false}
+2026-12-22T05:09:08.956+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":49338,"exitCode":0,"timedOut":false}
+2026-12-22T05:09:57.658+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":43709,"exitCode":0,"timedOut":false}
+2026-12-22T05:10:59.198+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":54045,"exitCode":0,"timedOut":false}
+2026-12-22T05:11:47.138+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":39340,"exitCode":0,"timedOut":false}
+2026-12-22T05:12:44.557+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":52406,"exitCode":0,"timedOut":false}
+2026-12-22T05:13:38.403+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":48238,"exitCode":0,"timedOut":false}
+2026-12-22T05:13:40.846+05:30  Tracer  bounds step.done {"pr":6953,"origin":"unknown","reason":"NO_GOOD_TAG","detail":"the test passes on none of 8 tag(s) tried: v5.11.3 bad (assertion), v5.11.2 bad (assertion), v5.11.1 bad (assertion), v5.11.0 bad (assertion), v5.10.0 bad (assertion), v5.9.0 bad (assertion), v5.8.5 bad (assertion), v5.8.4 bad (assertion)"}
+2026-12-22T05:14:26.470+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":41904,"exitCode":0,"timedOut":false}
+2026-12-22T05:15:24.044+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":53541,"exitCode":0,"timedOut":false}
+2026-12-22T05:16:13.648+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":44575,"exitCode":0,"timedOut":false}
+2026-12-22T05:16:57.548+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":38539,"exitCode":0,"timedOut":false}
+2026-12-22T05:17:46.827+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":42419,"exitCode":0,"timedOut":false}
+2026-12-22T05:18:36.970+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":46279,"exitCode":0,"timedOut":false}
+2026-12-22T05:19:26.238+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":45156,"exitCode":0,"timedOut":false}
+2026-12-22T05:20:14.003+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":43671,"exitCode":0,"timedOut":false}
+2026-12-22T05:21:04.317+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":44753,"exitCode":0,"timedOut":false}
+2026-12-22T05:21:05.994+05:30  Tracer  bounds step.done {"pr":6965,"origin":"unknown","reason":"NO_GOOD_TAG","detail":"the test passes on none of 8 tag(s) tried: v5.11.3 bad (assertion), v5.11.2 bad (assertion), v5.11.1 bad (assertion), v5.11.0 bad (assertion), v5.10.0 bad (assertion), v5.9.0 bad (assertion), v5.8.5 bad (assertion), v5.8.4 bad (assertion)"}
+2026-12-22T05:21:45.378+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":36478,"exitCode":0,"timedOut":false}
+2026-12-22T05:22:27.201+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":38615,"exitCode":0,"timedOut":false}
+2026-12-22T05:23:11.926+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":41735,"exitCode":0,"timedOut":false}
+2026-12-22T05:23:52.462+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":37330,"exitCode":0,"timedOut":false}
+2026-12-22T05:24:35.420+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":39639,"exitCode":0,"timedOut":false}
+2026-12-22T05:25:21.954+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":42388,"exitCode":0,"timedOut":false}
+2026-12-22T05:26:04.720+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":39912,"exitCode":0,"timedOut":false}
+2026-12-22T05:26:52.075+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":43585,"exitCode":0,"timedOut":false}
+2026-12-22T05:27:36.825+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":41437,"exitCode":0,"timedOut":false}
+2026-12-22T05:27:37.812+05:30  Tracer  bounds step.done {"pr":6990,"origin":"unknown","reason":"NO_GOOD_TAG","detail":"the test passes on none of 8 tag(s) tried: v5.11.3 bad (assertion), v5.11.2 bad (assertion), v5.11.1 bad (assertion), v5.11.0 bad (assertion), v5.10.0 bad (assertion), v5.9.0 bad (assertion), v5.8.5 bad (assertion), v5.8.4 bad (assertion)"}
+2026-12-22T05:28:22.766+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":41555,"exitCode":0,"timedOut":false}
+2026-12-22T05:29:06.236+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":40222,"exitCode":0,"timedOut":false}
+2026-12-22T05:29:45.988+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":36159,"exitCode":0,"timedOut":false}
+2026-12-22T05:30:43.472+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":54756,"exitCode":0,"timedOut":false}
+2026-12-22T05:31:36.694+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":47247,"exitCode":0,"timedOut":false}
+2026-12-22T05:32:21.591+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":41540,"exitCode":0,"timedOut":false}
+2026-12-22T05:33:05.065+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":40879,"exitCode":0,"timedOut":false}
+2026-12-22T05:33:48.610+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":40903,"exitCode":0,"timedOut":false}
+2026-12-22T05:34:37.093+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":45044,"exitCode":0,"timedOut":false}
+2026-12-22T05:34:38.332+05:30  Tracer  bounds step.done {"pr":7001,"origin":"unknown","reason":"NO_GOOD_TAG","detail":"the test passes on none of 8 tag(s) tried: v5.11.3 bad (tap_not_ok), v5.11.2 bad (tap_not_ok), v5.11.1 bad (tap_not_ok), v5.11.0 bad (tap_not_ok), v5.10.0 bad (tap_not_ok), v5.9.0 bad (tap_not_ok), v5.8.5 bad (tap_not_ok), v5.8.4 bad (tap_not_ok)"}
+2026-12-22T05:35:26.995+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":45614,"exitCode":0,"timedOut":false}
+2026-12-22T05:36:20.156+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":49624,"exitCode":0,"timedOut":false}
+2026-12-22T05:37:07.538+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":44284,"exitCode":0,"timedOut":false}
+2026-12-22T05:37:51.676+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":40639,"exitCode":0,"timedOut":false}
+2026-12-22T05:38:37.032+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":41779,"exitCode":0,"timedOut":false}
+2026-12-22T05:39:16.770+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":37032,"exitCode":0,"timedOut":false}
+2026-12-22T05:39:55.857+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":36539,"exitCode":0,"timedOut":false}
+2026-12-22T05:40:51.451+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":52384,"exitCode":0,"timedOut":false}
+2026-12-22T05:41:35.794+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":41210,"exitCode":0,"timedOut":false}
+2026-12-22T05:41:36.816+05:30  Tracer  bounds step.done {"pr":7027,"origin":"unknown","reason":"NO_GOOD_TAG","detail":"the test passes on none of 8 tag(s) tried: v5.11.3 bad (assertion), v5.11.2 bad (assertion), v5.11.1 bad (assertion), v5.11.0 bad (assertion), v5.10.0 bad (assertion), v5.9.0 bad (assertion), v5.8.5 bad (assertion), v5.8.4 bad (assertion)"}
+2026-12-22T05:42:26.772+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":46530,"exitCode":0,"timedOut":false}
+2026-12-22T05:43:11.701+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":40117,"exitCode":0,"timedOut":false}
+2026-12-22T05:43:58.305+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":41170,"exitCode":0,"timedOut":false}
+2026-12-22T05:44:46.782+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":41945,"exitCode":0,"timedOut":false}
+2026-12-22T05:45:42.401+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":51033,"exitCode":0,"timedOut":false}
+2026-12-22T05:46:32.410+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":45566,"exitCode":0,"timedOut":false}
+2026-12-22T05:47:34.802+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":56816,"exitCode":0,"timedOut":false}
+2026-12-22T05:48:26.679+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":48384,"exitCode":0,"timedOut":false}
+2026-12-22T05:49:14.883+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":45317,"exitCode":0,"timedOut":false}
+2026-12-22T05:49:15.879+05:30  Tracer  bounds step.done {"pr":7054,"origin":"unknown","reason":"NO_GOOD_TAG","detail":"the test passes on none of 8 tag(s) tried: v5.11.3 bad (assertion), v5.11.2 bad (assertion), v5.11.1 bad (assertion), v5.11.0 bad (assertion), v5.10.0 bad (assertion), v5.9.0 skip (module_not_found), v5.8.5 skip (module_not_found), v5.8.4 skip (module_not_found)"}
+2026-12-22T05:50:12.546+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":52205,"exitCode":0,"timedOut":false}
+2026-12-22T05:51:04.325+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":46298,"exitCode":0,"timedOut":false}
+2026-12-22T05:51:55.232+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":44070,"exitCode":0,"timedOut":false}
+2026-12-22T05:52:50.391+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":50365,"exitCode":0,"timedOut":false}
+2026-12-22T05:53:40.975+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":45334,"exitCode":0,"timedOut":false}
+2026-12-22T05:54:33.982+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":48838,"exitCode":0,"timedOut":false}
+2026-12-22T05:55:31.448+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":52830,"exitCode":0,"timedOut":false}
+2026-12-22T05:56:36.162+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":61495,"exitCode":0,"timedOut":false}
+2026-12-22T05:57:23.410+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":44092,"exitCode":0,"timedOut":false}
+2026-12-22T05:57:23.886+05:30  Tracer  bounds step.done {"pr":7068,"origin":"unknown","reason":"NO_GOOD_TAG","detail":"the test passes on none of 8 tag(s) tried: v5.11.3 bad (assertion), v5.11.2 bad (assertion), v5.11.1 bad (assertion), v5.11.0 bad (assertion), v5.10.0 bad (assertion), v5.9.0 skip (module_not_found), v5.8.5 skip (module_not_found), v5.8.4 skip (module_not_found)"}
+2026-12-22T05:58:11.397+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":44510,"exitCode":0,"timedOut":false}
+2026-12-22T05:58:57.787+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":42625,"exitCode":0,"timedOut":false}
+2026-12-22T05:59:43.197+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":40732,"exitCode":0,"timedOut":false}
+2026-12-22T06:00:39.576+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":52029,"exitCode":0,"timedOut":false}
+2026-12-22T06:01:28.239+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":44392,"exitCode":0,"timedOut":false}
+2026-12-22T06:02:18.956+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":45865,"exitCode":0,"timedOut":false}
+2026-12-22T06:03:01.948+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":39369,"exitCode":0,"timedOut":false}
+2026-12-22T06:03:48.161+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":41865,"exitCode":0,"timedOut":false}
+2026-12-22T06:04:34.190+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":41571,"exitCode":0,"timedOut":false}
+2026-12-22T06:04:35.899+05:30  Tracer  bounds step.done {"pr":7089,"origin":"unknown","reason":"NO_GOOD_TAG","detail":"the test passes on none of 8 tag(s) tried: v5.11.3 bad (assertion), v5.11.2 bad (assertion), v5.11.1 bad (assertion), v5.11.0 bad (assertion), v5.10.0 bad (assertion), v5.9.0 bad (assertion), v5.8.5 bad (assertion), v5.8.4 bad (assertion)"}
+2026-12-22T06:05:31.700+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":52430,"exitCode":0,"timedOut":false}
+2026-12-22T06:06:17.153+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":41963,"exitCode":0,"timedOut":false}
+2026-12-22T06:06:58.431+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":38212,"exitCode":0,"timedOut":false}
+2026-12-22T06:07:50.086+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":47713,"exitCode":0,"timedOut":false}
+2026-12-22T06:08:38.519+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":43767,"exitCode":0,"timedOut":false}
+2026-12-22T06:09:24.917+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":43076,"exitCode":0,"timedOut":false}
+2026-12-22T06:10:10.886+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":42280,"exitCode":0,"timedOut":false}
+2026-12-22T06:10:58.892+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":44478,"exitCode":0,"timedOut":false}
+2026-12-22T06:11:40.607+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":37056,"exitCode":0,"timedOut":false}
+2026-12-22T06:11:41.632+05:30  Tracer  bounds step.done {"pr":7118,"origin":"unknown","reason":"NO_GOOD_TAG","detail":"the test passes on none of 8 tag(s) tried: v5.11.3 bad (assertion), v5.11.2 bad (assertion), v5.11.1 bad (assertion), v5.11.0 bad (assertion), v5.10.0 bad (assertion), v5.9.0 bad (assertion), v5.8.5 bad (assertion), v5.8.4 bad (assertion)"}
+2026-12-22T06:12:24.277+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":40131,"exitCode":0,"timedOut":false}
+2026-12-22T06:13:08.237+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":40375,"exitCode":0,"timedOut":false}
+2026-12-22T06:13:51.397+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":38632,"exitCode":0,"timedOut":false}
+2026-12-22T06:14:40.544+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":43253,"exitCode":0,"timedOut":false}
+2026-12-22T06:15:30.328+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":45285,"exitCode":0,"timedOut":false}
+2026-12-22T06:16:17.426+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":42272,"exitCode":0,"timedOut":false}
+2026-12-22T06:17:00.508+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":38194,"exitCode":0,"timedOut":false}
+2026-12-22T06:17:44.558+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":39186,"exitCode":0,"timedOut":false}
+2026-12-22T06:18:28.189+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":40340,"exitCode":0,"timedOut":false}
+2026-12-22T06:18:29.491+05:30  Tracer  bounds step.done {"pr":7124,"origin":"unknown","reason":"NO_GOOD_TAG","detail":"the test passes on none of 8 tag(s) tried: v5.11.3 bad (assertion), v5.11.2 bad (assertion), v5.11.1 bad (assertion), v5.11.0 bad (assertion), v5.10.0 bad (assertion), v5.9.0 bad (assertion), v5.8.5 bad (assertion), v5.8.4 bad (assertion)"}
+2026-12-22T06:19:06.783+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":34965,"exitCode":0,"timedOut":false}
+2026-12-22T06:19:44.830+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":33871,"exitCode":0,"timedOut":false}
+2026-12-22T06:20:29.991+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":41279,"exitCode":0,"timedOut":false}
+2026-12-22T06:21:11.279+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":37232,"exitCode":0,"timedOut":false}
+2026-12-22T06:21:49.197+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":34262,"exitCode":0,"timedOut":false}
+2026-12-22T06:22:30.978+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":37797,"exitCode":0,"timedOut":false}
+2026-12-22T06:23:11.710+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":36167,"exitCode":0,"timedOut":false}
+2026-12-22T06:23:52.819+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":37264,"exitCode":0,"timedOut":false}
+2026-12-22T06:24:34.483+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":37781,"exitCode":0,"timedOut":false}
+2026-12-22T06:24:36.916+05:30  Tracer  bounds step.done {"pr":7183,"origin":"unknown","reason":"NO_GOOD_TAG","detail":"the test passes on none of 8 tag(s) tried: v5.11.3 bad (assertion), v5.11.2 bad (assertion), v5.11.1 bad (assertion), v5.11.0 bad (assertion), v5.10.0 bad (assertion), v5.9.0 bad (assertion), v5.8.5 bad (assertion), v5.8.4 bad (assertion)"}
+2026-12-22T06:25:20.997+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":41544,"exitCode":0,"timedOut":false}
+2026-12-22T06:26:05.190+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":41018,"exitCode":0,"timedOut":false}
+2026-12-22T06:26:47.918+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":37522,"exitCode":0,"timedOut":false}
+2026-12-22T06:27:27.495+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":36920,"exitCode":0,"timedOut":false}
+2026-12-22T06:28:10.829+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":40645,"exitCode":0,"timedOut":false}
+2026-12-22T06:28:55.675+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":41795,"exitCode":0,"timedOut":false}
+2026-12-22T06:29:43.618+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":44313,"exitCode":0,"timedOut":false}
+2026-12-22T06:30:52.707+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":65174,"exitCode":0,"timedOut":false}
+2026-12-22T06:31:45.855+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":48351,"exitCode":0,"timedOut":false}
+2026-12-22T06:31:47.515+05:30  Tracer  bounds step.done {"pr":7233,"origin":"unknown","reason":"NO_GOOD_TAG","detail":"the test passes on none of 8 tag(s) tried: v5.11.3 bad (assertion), v5.11.2 bad (assertion), v5.11.1 bad (assertion), v5.11.0 bad (assertion), v5.10.0 bad (assertion), v5.9.0 bad (assertion), v5.8.5 bad (assertion), v5.8.4 bad (assertion)"}
+2026-12-22T06:32:34.189+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":43540,"exitCode":0,"timedOut":false}
+2026-12-22T06:33:21.636+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":43769,"exitCode":0,"timedOut":false}
+2026-12-22T06:34:11.241+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":45915,"exitCode":0,"timedOut":false}
+2026-12-22T06:34:59.523+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":45019,"exitCode":0,"timedOut":false}
+2026-12-22T06:35:52.966+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":46428,"exitCode":0,"timedOut":false}
+2026-12-22T06:36:42.303+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":46124,"exitCode":0,"timedOut":false}
+2026-12-22T06:37:34.604+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":48764,"exitCode":0,"timedOut":false}
+2026-12-22T06:38:29.281+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":51560,"exitCode":0,"timedOut":false}
+2026-12-22T06:39:16.530+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":43377,"exitCode":0,"timedOut":false}
+2026-12-22T06:39:17.821+05:30  Tracer  bounds step.done {"pr":7250,"origin":"unknown","reason":"NO_GOOD_TAG","detail":"the test passes on none of 8 tag(s) tried: v5.11.3 bad (assertion), v5.11.2 bad (assertion), v5.11.1 bad (assertion), v5.11.0 bad (assertion), v5.10.0 bad (assertion), v5.9.0 bad (assertion), v5.8.5 bad (assertion), v5.8.4 bad (assertion)"}
+2026-12-22T06:39:58.203+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":37421,"exitCode":0,"timedOut":false}
+2026-12-22T06:49:58.802+05:30  Tracer  bounds step.done {"pr":7270,"origin":"unknown","reason":"TEST_NOT_RED_AT_PARENT","detail":"the test is skip at 3b2e91883bbb6f2b1859c3f84464c275cf835e35 (timeout), not red"}
+2026-12-22T06:50:56.854+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":44803,"exitCode":0,"timedOut":false}
+2026-12-22T06:55:18.732+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":42260,"exitCode":0,"timedOut":false}
+2026-12-22T06:59:36.210+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":37785,"exitCode":0,"timedOut":false}
+2026-12-22T07:03:55.018+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":39345,"exitCode":0,"timedOut":false}
+2026-12-22T07:08:15.837+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":41460,"exitCode":0,"timedOut":false}
+2026-12-22T07:12:34.472+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":39521,"exitCode":0,"timedOut":false}
+2026-12-22T07:16:57.087+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":42625,"exitCode":0,"timedOut":false}
+2026-12-22T07:19:59.332+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":35475,"exitCode":0,"timedOut":false}
+2026-12-22T07:23:00.849+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":34688,"exitCode":0,"timedOut":false}
+2026-12-22T07:25:26.176+05:30  Tracer  bounds step.done {"pr":7343,"origin":"unknown","reason":"NO_GOOD_TAG","detail":"the test passes on none of 8 tag(s) tried: v5.11.3 bad (assertion), v5.11.2 bad (assertion), v5.11.1 bad (assertion), v5.11.0 bad (assertion), v5.10.0 bad (assertion), v5.9.0 bad (assertion), v5.8.5 bad (assertion), v5.8.4 bad (assertion)"}
+2026-12-22T07:26:05.656+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":36385,"exitCode":0,"timedOut":false}
+2026-12-22T07:26:44.575+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":33991,"exitCode":0,"timedOut":false}
+2026-12-22T07:27:22.442+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":34205,"exitCode":0,"timedOut":false}
+2026-12-22T07:28:01.793+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":34990,"exitCode":0,"timedOut":false}
+2026-12-22T07:28:42.311+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":35283,"exitCode":0,"timedOut":false}
+2026-12-22T07:29:21.674+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":35452,"exitCode":0,"timedOut":false}
+2026-12-22T07:30:03.425+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":37477,"exitCode":0,"timedOut":false}
+2026-12-22T07:30:54.588+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":43419,"exitCode":0,"timedOut":false}
+2026-12-22T07:31:37.524+05:30  Tracer  probe test.setup {"cwd":"/root/sternway-run/state/clones/source","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":38873,"exitCode":0,"timedOut":false}
+2026-12-22T07:31:39.856+05:30  Tracer  bounds step.done {"pr":7367,"origin":"unknown","reason":"NO_GOOD_TAG","detail":"the test passes on none of 8 tag(s) tried: v5.11.3 bad (assertion), v5.11.2 bad (assertion), v5.11.1 bad (assertion), v5.11.0 bad (assertion), v5.10.0 bad (assertion), v5.9.0 bad (assertion), v5.8.5 bad (assertion), v5.8.4 bad (assertion)"}
+2026-12-22T07:31:40.132+05:30  Herald  herald.written {"pr":6929,"path":"runs/2026-12-21/advisories/6929.osv.json","ranges":0}
+2026-12-22T07:31:40.166+05:30  Herald  herald.written {"pr":6953,"path":"runs/2026-12-21/advisories/6953.osv.json","ranges":0}
+2026-12-22T07:31:40.200+05:30  Herald  herald.written {"pr":6965,"path":"runs/2026-12-21/advisories/6965.osv.json","ranges":0}
+2026-12-22T07:31:40.239+05:30  Herald  herald.written {"pr":6990,"path":"runs/2026-12-21/advisories/6990.osv.json","ranges":0}
+2026-12-22T07:31:40.284+05:30  Herald  herald.written {"pr":7001,"path":"runs/2026-12-21/advisories/7001.osv.json","ranges":0}
+2026-12-22T07:31:40.315+05:30  Herald  herald.written {"pr":7027,"path":"runs/2026-12-21/advisories/7027.osv.json","ranges":0}
+2026-12-22T07:31:40.345+05:30  Herald  herald.written {"pr":7054,"path":"runs/2026-12-21/advisories/7054.osv.json","ranges":0}
+2026-12-22T07:31:40.370+05:30  Herald  herald.written {"pr":7068,"path":"runs/2026-12-21/advisories/7068.osv.json","ranges":0}
+2026-12-22T07:31:40.403+05:30  Herald  herald.written {"pr":7089,"path":"runs/2026-12-21/advisories/7089.osv.json","ranges":0}
+2026-12-22T07:31:40.436+05:30  Herald  herald.written {"pr":7118,"path":"runs/2026-12-21/advisories/7118.osv.json","ranges":0}
+2026-12-22T07:31:40.468+05:30  Herald  herald.written {"pr":7124,"path":"runs/2026-12-21/advisories/7124.osv.json","ranges":0}
+2026-12-22T07:31:40.498+05:30  Herald  herald.written {"pr":7183,"path":"runs/2026-12-21/advisories/7183.osv.json","ranges":0}
+2026-12-22T07:31:40.531+05:30  Herald  herald.written {"pr":7233,"path":"runs/2026-12-21/advisories/7233.osv.json","ranges":0}
+2026-12-22T07:31:40.557+05:30  Herald  herald.written {"pr":7250,"path":"runs/2026-12-21/advisories/7250.osv.json","ranges":0}
+2026-12-22T07:31:40.588+05:30  Herald  herald.written {"pr":7270,"path":"runs/2026-12-21/advisories/7270.osv.json","ranges":0}
+2026-12-22T07:31:40.612+05:30  Herald  herald.written {"pr":7343,"path":"runs/2026-12-21/advisories/7343.osv.json","ranges":0}
+2026-12-22T07:31:40.652+05:30  Herald  herald.written {"pr":7367,"path":"runs/2026-12-21/advisories/7367.osv.json","ranges":0}
+2026-12-22T07:31:40.714+05:30  system  sw-6929-5.x prepare step.start {"workflow":"backport-cell"}
+2026-12-22T07:31:41.457+05:30  system  sw-6929-5.x prepare step.done {"workflow":"backport-cell","next":"continue","worktree":"/root/sternway-run/state/worktrees/sw-6929-5.x"}
+2026-12-22T07:31:41.506+05:30  Surveyor  sw-6929-5.x expose step.start {"workflow":"backport-cell"}
+2026-12-22T07:32:20.381+05:30  Surveyor  sw-6929-5.x expose test.setup {"cwd":"/root/sternway-run/state/worktrees/sw-6929-5.x","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":38334,"exitCode":0,"timedOut":false}
+2026-12-22T07:32:21.373+05:30  Surveyor  sw-6929-5.x expose step.done {"workflow":"backport-cell","next":"continue","exposure":"affected","evidence":"runs/2026-12-21/evidence/sw-6929-5.x/expose.json"}
+2026-12-22T07:32:21.422+05:30  Pilot  sw-6929-5.x pick step.start {"workflow":"backport-cell"}
+2026-12-22T07:33:10.115+05:30  Pilot  sw-6929-5.x pick pilot.pick {"result":"conflict","conflictClass":"semantic","reason":"Deciding whether the error should be removed or kept requires a decision about its behavior.","decidedBy":"model","files":["docs/Reference/Errors.md","lib/errors.js"]}
+2026-12-22T07:33:10.170+05:30  Pilot  sw-6929-5.x pick step.done {"workflow":"backport-cell","next":"continue","pick":"conflict"}
+2026-12-22T07:33:10.205+05:30  Wright  sw-6929-5.x resolve step.start {"workflow":"backport-cell"}
+2026-12-22T07:33:38.298+05:30  Wright  sw-6929-5.x resolve step.attempt {"attempt":1,"exit":0,"outcome":"ok","sessionId":"sess_d90d0e4724313b19","subagentSession":"subagent_session_7a85a1d7-cfe3-437f-9a0d-c1568d284086"}
+2026-12-22T07:33:38.419+05:30  Wright  sw-6929-5.x resolve step.done {"commit":"38b8f69659d26642ec4b2f04f568f51281d16dbc","reused":false,"churn":0,"ratio":0,"exit":0,"sessionId":"sess_d90d0e4724313b19"}
+2026-12-22T07:33:38.432+05:30  Wright  sw-6929-5.x resolve step.done {"workflow":"backport-cell","next":"continue","resolve":"resolved","commit":"38b8f69659d26642ec4b2f04f568f51281d16dbc"}
+2026-12-22T07:33:38.468+05:30  Assayer  sw-6929-5.x verify step.start {"workflow":"backport-cell"}
+2026-12-22T07:33:38.711+05:30  Assayer  sw-6929-5.x verify test.setup {"cwd":"/root/sternway-run/state/worktrees/sw-6929-5.x","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":true,"ok":true,"durationMs":0,"exitCode":0,"timedOut":false}
+2026-12-22T07:33:39.450+05:30  Assayer  sw-6929-5.x verify step.tests {"headSha":"38b8f69659d26642ec4b2f04f568f51281d16dbc","tests":"red_to_green","red":"expose","greenExit":0,"evidence":"runs/2026-12-21/evidence/sw-6929-5.x/verify.json"}
+2026-12-22T07:33:39.490+05:30  Assayer  sw-6929-5.x verify test.setup {"cwd":"/root/sternway-run/state/worktrees/sw-6929-5.x","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":true,"ok":true,"durationMs":0,"exitCode":0,"timedOut":false}
+2026-12-22T07:34:59.126+05:30  system  process.started {"pid":470425,"command":"night"}
+2026-12-22T07:34:59.143+05:30  system  process.resumed {"night":"2026-12-21","pass":2}
+2026-12-22T07:34:59.160+05:30  system  lock.takeover {"stalePid":448645,"lock":"state/night.lock"}
+2026-12-22T07:34:59.184+05:30  system  pass.late {"slot":9,"scheduledAt":"2026-12-21T23:51:28.901Z","lateByMs":8010282}
+2026-12-22T07:34:59.213+05:30  system  pass.started
+2026-12-22T07:35:00.058+05:30  Harbormaster  scan harbormaster.scan {"since":"2026-12-21T23:35:38.751Z","scannedAt":"2026-12-22T02:04:59.726Z","prs":[],"newCells":[],"refused":[],"status":"ok"}
+2026-12-22T07:35:00.452+05:30  Herald  herald.written {"pr":6929,"path":"runs/2026-12-21/advisories/6929.osv.json","ranges":0}
+2026-12-22T07:35:00.493+05:30  Herald  herald.skipped {"pr":6953,"reason":"unchanged","path":"runs/2026-12-21/advisories/6953.osv.json"}
+2026-12-22T07:35:00.510+05:30  Herald  herald.skipped {"pr":6965,"reason":"unchanged","path":"runs/2026-12-21/advisories/6965.osv.json"}
+2026-12-22T07:35:00.529+05:30  Herald  herald.skipped {"pr":6990,"reason":"unchanged","path":"runs/2026-12-21/advisories/6990.osv.json"}
+2026-12-22T07:35:00.553+05:30  Herald  herald.skipped {"pr":7001,"reason":"unchanged","path":"runs/2026-12-21/advisories/7001.osv.json"}
+2026-12-22T07:35:00.574+05:30  Herald  herald.skipped {"pr":7027,"reason":"unchanged","path":"runs/2026-12-21/advisories/7027.osv.json"}
+2026-12-22T07:35:00.589+05:30  Herald  herald.skipped {"pr":7054,"reason":"unchanged","path":"runs/2026-12-21/advisories/7054.osv.json"}
+2026-12-22T07:35:00.603+05:30  Herald  herald.skipped {"pr":7068,"reason":"unchanged","path":"runs/2026-12-21/advisories/7068.osv.json"}
+2026-12-22T07:35:00.613+05:30  Herald  herald.skipped {"pr":7089,"reason":"unchanged","path":"runs/2026-12-21/advisories/7089.osv.json"}
+2026-12-22T07:35:00.624+05:30  Herald  herald.skipped {"pr":7118,"reason":"unchanged","path":"runs/2026-12-21/advisories/7118.osv.json"}
+2026-12-22T07:35:00.638+05:30  Herald  herald.skipped {"pr":7124,"reason":"unchanged","path":"runs/2026-12-21/advisories/7124.osv.json"}
+2026-12-22T07:35:00.652+05:30  Herald  herald.skipped {"pr":7183,"reason":"unchanged","path":"runs/2026-12-21/advisories/7183.osv.json"}
+2026-12-22T07:35:00.666+05:30  Herald  herald.skipped {"pr":7233,"reason":"unchanged","path":"runs/2026-12-21/advisories/7233.osv.json"}
+2026-12-22T07:35:00.681+05:30  Herald  herald.skipped {"pr":7250,"reason":"unchanged","path":"runs/2026-12-21/advisories/7250.osv.json"}
+2026-12-22T07:35:00.697+05:30  Herald  herald.skipped {"pr":7270,"reason":"unchanged","path":"runs/2026-12-21/advisories/7270.osv.json"}
+2026-12-22T07:35:00.716+05:30  Herald  herald.skipped {"pr":7343,"reason":"unchanged","path":"runs/2026-12-21/advisories/7343.osv.json"}
+2026-12-22T07:35:00.729+05:30  Herald  herald.skipped {"pr":7367,"reason":"unchanged","path":"runs/2026-12-21/advisories/7367.osv.json"}
+2026-12-22T07:35:00.756+05:30  system  sw-6929-5.x process.resumed {"cell":"sw-6929-5.x","fromStep":"verify"}
+2026-12-22T07:35:00.803+05:30  Assayer  sw-6929-5.x verify step.start {"workflow":"backport-cell"}
+2026-12-22T07:35:01.124+05:30  Assayer  sw-6929-5.x verify test.setup {"cwd":"/root/sternway-run/state/worktrees/sw-6929-5.x","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":true,"ok":true,"durationMs":0,"exitCode":0,"timedOut":false}
+2026-12-22T07:36:20.707+05:30  Assayer  sw-6929-5.x verify step.suite {"headSha":"38b8f69659d26642ec4b2f04f568f51281d16dbc","passed":true,"exit":0,"timedOut":false}
+2026-12-22T07:46:07.138+05:30  Assayer  sw-6929-5.x verify step.pushed {"headSha":"38b8f69659d26642ec4b2f04f568f51281d16dbc","branch":"sternway/sw-6929-5.x","result":"pushed"}
+2026-12-22T07:46:07.256+05:30  Assayer  sw-6929-5.x verify assayer.wait {"headSha":"38b8f69659d26642ec4b2f04f568f51281d16dbc","reason":"SonarQube has no result for 38b8f69659d26642ec4b2f04f568f51281d16dbc yet: SonarQube Cloud api/ce/activity returned HTTP 401","target":{"branch":"sternway/sw-6929-5.x"}}
+2026-12-22T07:46:07.281+05:30  Assayer  sw-6929-5.x verify step.done {"workflow":"backport-cell","next":"end","outcome":"waiting","reason":"SonarQube has no result for 38b8f69659d26642ec4b2f04f568f51281d16dbc yet: SonarQube Cloud api/ce/activity returned HTTP 401"}
+2026-12-22T07:46:07.388+05:30  system  sw-6929-4.x prepare step.start {"workflow":"backport-cell"}
+2026-12-22T07:46:07.738+05:30  system  sw-6929-4.x prepare step.done {"workflow":"backport-cell","next":"continue","worktree":"/root/sternway-run/state/worktrees/sw-6929-4.x"}
+2026-12-22T07:46:07.801+05:30  Surveyor  sw-6929-4.x expose step.start {"workflow":"backport-cell"}
+2026-12-22T07:47:18.444+05:30  Surveyor  sw-6929-4.x expose test.setup {"cwd":"/root/sternway-run/state/worktrees/sw-6929-4.x","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":70159,"exitCode":0,"timedOut":false}
+2026-12-22T07:47:19.618+05:30  Surveyor  sw-6929-4.x expose step.done {"workflow":"backport-cell","next":"continue","exposure":"affected","evidence":"runs/2026-12-21/evidence/sw-6929-4.x/expose.json"}
+2026-12-22T07:47:19.693+05:30  Pilot  sw-6929-4.x pick step.start {"workflow":"backport-cell"}
+2026-12-22T07:47:20.780+05:30  Pilot  sw-6929-4.x pick pilot.refuse {"code":"FEATURE_ABSENT","detail":"the line has no lib/handle-request.js, test/types/errors.tst.ts, which the fix changes","decidedBy":"rule2","files":["docs/Reference/Errors.md","lib/errors.js","lib/handle-request.js","test/internals/errors.test.js","test/rfc-10008.test.js","test/types/errors.tst.ts","types/errors.d.ts"]}
+2026-12-22T07:47:20.829+05:30  Pilot  sw-6929-4.x pick step.done {"workflow":"backport-cell","next":"end","outcome":"ended","reason":"FEATURE_ABSENT: the line has no lib/handle-request.js, test/types/errors.tst.ts, which the fix changes"}
+2026-12-22T07:47:20.933+05:30  system  sw-6953-4.x prepare step.start {"workflow":"backport-cell"}
+2026-12-22T07:47:21.433+05:30  system  sw-6953-4.x prepare step.done {"workflow":"backport-cell","next":"continue","worktree":"/root/sternway-run/state/worktrees/sw-6953-4.x"}
+2026-12-22T07:47:21.460+05:30  Surveyor  sw-6953-4.x expose step.start {"workflow":"backport-cell"}
+2026-12-22T07:48:33.936+05:30  Surveyor  sw-6953-4.x expose test.setup {"cwd":"/root/sternway-run/state/worktrees/sw-6953-4.x","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":71967,"exitCode":0,"timedOut":false}
+2026-12-22T07:48:37.008+05:30  Surveyor  sw-6953-4.x expose step.done {"workflow":"backport-cell","next":"continue","exposure":"affected","evidence":"runs/2026-12-21/evidence/sw-6953-4.x/expose.json"}
+2026-12-22T07:48:37.068+05:30  Pilot  sw-6953-4.x pick step.start {"workflow":"backport-cell"}
+2026-12-22T07:48:37.670+05:30  Pilot  sw-6953-4.x pick pilot.pick {"result":"conflict","conflictClass":"mechanical","reason":"every conflicted file exists on the line and its hunks differ only by context lines","decidedBy":"rule1","files":["test/reply-trailers.test.js"]}
+2026-12-22T07:48:37.688+05:30  Pilot  sw-6953-4.x pick step.done {"workflow":"backport-cell","next":"continue","pick":"conflict"}
+2026-12-22T07:48:37.713+05:30  Wright  sw-6953-4.x resolve step.start {"workflow":"backport-cell"}
+2026-12-22T07:50:00.284+05:30  Wright  sw-6953-4.x resolve step.attempt {"attempt":1,"exit":0,"outcome":"ok","sessionId":"sess_aec0cbe3932044cd","subagentSession":"subagent_session_043a81b2-8079-49b6-a3d8-c5e2fb504e42"}
+2026-12-22T07:50:00.357+05:30  Wright  sw-6953-4.x resolve step.done {"commit":"36d874cf0f24ffa3e4ed76e89531ae0fd77ed566","reused":false,"churn":186,"ratio":1.0276243093922652,"exit":0,"sessionId":"sess_aec0cbe3932044cd"}
+2026-12-22T07:50:00.370+05:30  Wright  sw-6953-4.x resolve step.done {"workflow":"backport-cell","next":"continue","resolve":"resolved","commit":"36d874cf0f24ffa3e4ed76e89531ae0fd77ed566"}
+2026-12-22T07:50:00.451+05:30  Assayer  sw-6953-4.x verify step.start {"workflow":"backport-cell"}
+2026-12-22T07:50:00.720+05:30  Assayer  sw-6953-4.x verify test.setup {"cwd":"/root/sternway-run/state/worktrees/sw-6953-4.x","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":true,"ok":true,"durationMs":0,"exitCode":0,"timedOut":false}
+2026-12-22T07:50:04.806+05:30  Assayer  sw-6953-4.x verify step.tests {"headSha":"36d874cf0f24ffa3e4ed76e89531ae0fd77ed566","tests":"red_to_green","red":"expose","greenExit":0,"evidence":"runs/2026-12-21/evidence/sw-6953-4.x/verify.json"}
+2026-12-22T07:50:04.863+05:30  Assayer  sw-6953-4.x verify test.setup {"cwd":"/root/sternway-run/state/worktrees/sw-6953-4.x","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":true,"ok":true,"durationMs":0,"exitCode":0,"timedOut":false}
+2026-12-22T07:51:15.719+05:30  Assayer  sw-6953-4.x verify step.suite {"headSha":"36d874cf0f24ffa3e4ed76e89531ae0fd77ed566","passed":true,"exit":0,"timedOut":false}
+2026-12-22T07:51:18.283+05:30  Assayer  sw-6953-4.x verify step.pushed {"headSha":"36d874cf0f24ffa3e4ed76e89531ae0fd77ed566","branch":"sternway/sw-6953-4.x","result":"pushed"}
+2026-12-22T07:51:18.397+05:30  Assayer  sw-6953-4.x verify assayer.wait {"headSha":"36d874cf0f24ffa3e4ed76e89531ae0fd77ed566","reason":"SonarQube has no result for 36d874cf0f24ffa3e4ed76e89531ae0fd77ed566 yet: SonarQube Cloud api/ce/activity returned HTTP 401","target":{"branch":"sternway/sw-6953-4.x"}}
+2026-12-22T07:51:18.412+05:30  Assayer  sw-6953-4.x verify step.done {"workflow":"backport-cell","next":"end","outcome":"waiting","reason":"SonarQube has no result for 36d874cf0f24ffa3e4ed76e89531ae0fd77ed566 yet: SonarQube Cloud api/ce/activity returned HTTP 401"}
+2026-12-22T07:51:18.486+05:30  system  sw-6965-5.x prepare step.start {"workflow":"backport-cell"}
+2026-12-22T07:51:18.796+05:30  system  sw-6965-5.x prepare step.done {"workflow":"backport-cell","next":"continue","worktree":"/root/sternway-run/state/worktrees/sw-6965-5.x"}
+2026-12-22T07:51:18.873+05:30  Surveyor  sw-6965-5.x expose step.start {"workflow":"backport-cell"}
+2026-12-22T07:51:58.509+05:30  Surveyor  sw-6965-5.x expose test.setup {"cwd":"/root/sternway-run/state/worktrees/sw-6965-5.x","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":39089,"exitCode":0,"timedOut":false}
+2026-12-22T07:52:01.314+05:30  Surveyor  sw-6965-5.x expose step.done {"workflow":"backport-cell","next":"continue","exposure":"affected","evidence":"runs/2026-12-21/evidence/sw-6965-5.x/expose.json"}
+2026-12-22T07:52:01.367+05:30  Pilot  sw-6965-5.x pick step.start {"workflow":"backport-cell"}
+2026-12-22T07:52:02.879+05:30  system  sw-6965-5.x cell.error {"message":"Command failed: /usr/bin/git -c merge.conflictStyle=diff3 cherry-pick -x 4176096a31f5b4c31512c36f578b08a596a72435\nThe previous cherry-pick is now empty, possibly due to conflict resolution.\nIf you wish to commit it anyway, use:\n\n    git commit --allow-empty\n\nOtherwise, please use 'git cherry-pick --skip'\n"}
+2026-12-22T07:52:02.897+05:30  system  sw-6965-4.x prepare step.start {"workflow":"backport-cell"}
+2026-12-22T07:52:03.724+05:30  system  sw-6965-4.x prepare step.done {"workflow":"backport-cell","next":"continue","worktree":"/root/sternway-run/state/worktrees/sw-6965-4.x"}
+2026-12-22T07:52:03.799+05:30  Surveyor  sw-6965-4.x expose step.start {"workflow":"backport-cell"}
+2026-12-22T07:53:06.677+05:30  Surveyor  sw-6965-4.x expose test.setup {"cwd":"/root/sternway-run/state/worktrees/sw-6965-4.x","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":62353,"exitCode":0,"timedOut":false}
+2026-12-22T07:53:08.910+05:30  Surveyor  sw-6965-4.x expose step.done {"workflow":"backport-cell","next":"continue","exposure":"affected","evidence":"runs/2026-12-21/evidence/sw-6965-4.x/expose.json"}
+2026-12-22T07:53:08.966+05:30  Pilot  sw-6965-4.x pick step.start {"workflow":"backport-cell"}
+2026-12-22T07:53:10.042+05:30  Pilot  sw-6965-4.x pick pilot.pick {"result":"conflict","conflictClass":"mechanical","reason":"every conflicted file exists on the line and its hunks differ only by context lines","decidedBy":"rule1","files":["test/404s.test.js"]}
+2026-12-22T07:53:10.139+05:30  Pilot  sw-6965-4.x pick step.done {"workflow":"backport-cell","next":"continue","pick":"conflict"}
+2026-12-22T07:53:10.206+05:30  Wright  sw-6965-4.x resolve step.start {"workflow":"backport-cell"}
+2026-12-22T07:53:37.481+05:30  Wright  sw-6965-4.x resolve step.attempt {"attempt":1,"exit":0,"outcome":"ok","sessionId":"sess_720a732df433bf24","subagentSession":"subagent_session_62d2c63b-9128-409b-a463-8266c7ca9e5c"}
+2026-12-22T07:53:37.813+05:30  Wright  sw-6965-4.x resolve step.refused {"code":"TIRION_FAILED","detail":"Tirion exited 0 without a new commit carrying \"Sternway-Cell: sw-6965-4.x\""}
+2026-12-22T07:53:37.828+05:30  Wright  sw-6965-4.x resolve step.done {"workflow":"backport-cell","next":"end","outcome":"ended","reason":"TIRION_FAILED: Tirion exited 0 without a new commit carrying \"Sternway-Cell: sw-6965-4.x\""}
+2026-12-22T07:53:37.899+05:30  system  sw-6990-4.x prepare step.start {"workflow":"backport-cell"}
+2026-12-22T07:53:38.199+05:30  system  sw-6990-4.x prepare step.done {"workflow":"backport-cell","next":"continue","worktree":"/root/sternway-run/state/worktrees/sw-6990-4.x"}
+2026-12-22T07:53:38.237+05:30  Surveyor  sw-6990-4.x expose step.start {"workflow":"backport-cell"}
+2026-12-22T07:54:48.065+05:30  Surveyor  sw-6990-4.x expose test.setup {"cwd":"/root/sternway-run/state/worktrees/sw-6990-4.x","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":69333,"exitCode":0,"timedOut":false}
+2026-12-22T07:54:49.780+05:30  Surveyor  sw-6990-4.x expose step.done {"workflow":"backport-cell","next":"continue","exposure":"affected","evidence":"runs/2026-12-21/evidence/sw-6990-4.x/expose.json"}
+2026-12-22T07:54:49.834+05:30  Pilot  sw-6990-4.x pick step.start {"workflow":"backport-cell"}
+2026-12-22T07:54:50.576+05:30  Pilot  sw-6990-4.x pick pilot.pick {"result":"conflict","conflictClass":"mechanical","reason":"every conflicted file exists on the line and its hunks differ only by context lines","decidedBy":"rule1","files":["lib/reply.js","test/internals/reply-serialize.test.js"]}
+2026-12-22T07:54:50.597+05:30  Pilot  sw-6990-4.x pick step.done {"workflow":"backport-cell","next":"continue","pick":"conflict"}
+2026-12-22T07:54:50.644+05:30  Wright  sw-6990-4.x resolve step.start {"workflow":"backport-cell"}
+2026-12-22T07:56:04.259+05:30  Wright  sw-6990-4.x resolve step.attempt {"attempt":1,"exit":0,"outcome":"ok","sessionId":"sess_ca2160cb72458ae0","subagentSession":"subagent_session_f6a4c755-3e55-4ef3-950d-edff3bd70406"}
+2026-12-22T07:56:04.635+05:30  Wright  sw-6990-4.x resolve step.done {"commit":"e85bac74dab6baba489f60aac85d5c3b9df4646e","reused":false,"churn":148,"ratio":1,"exit":0,"sessionId":"sess_ca2160cb72458ae0"}
+2026-12-22T07:56:04.661+05:30  Wright  sw-6990-4.x resolve step.done {"workflow":"backport-cell","next":"continue","resolve":"resolved","commit":"e85bac74dab6baba489f60aac85d5c3b9df4646e"}
+2026-12-22T07:56:04.699+05:30  Assayer  sw-6990-4.x verify step.start {"workflow":"backport-cell"}
+2026-12-22T07:56:05.032+05:30  Assayer  sw-6990-4.x verify test.setup {"cwd":"/root/sternway-run/state/worktrees/sw-6990-4.x","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":true,"ok":true,"durationMs":0,"exitCode":0,"timedOut":false}
+2026-12-22T07:56:06.944+05:30  Assayer  sw-6990-4.x verify step.tests {"headSha":"e85bac74dab6baba489f60aac85d5c3b9df4646e","tests":"red_to_green","red":"expose","greenExit":0,"evidence":"runs/2026-12-21/evidence/sw-6990-4.x/verify.json"}
+2026-12-22T07:56:06.991+05:30  Assayer  sw-6990-4.x verify test.setup {"cwd":"/root/sternway-run/state/worktrees/sw-6990-4.x","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":true,"ok":true,"durationMs":0,"exitCode":0,"timedOut":false}
+2026-12-22T07:57:23.761+05:30  Assayer  sw-6990-4.x verify step.suite {"headSha":"e85bac74dab6baba489f60aac85d5c3b9df4646e","passed":true,"exit":0,"timedOut":false}
+2026-12-22T07:57:26.064+05:30  Assayer  sw-6990-4.x verify step.pushed {"headSha":"e85bac74dab6baba489f60aac85d5c3b9df4646e","branch":"sternway/sw-6990-4.x","result":"pushed"}
+2026-12-22T07:57:26.224+05:30  Assayer  sw-6990-4.x verify assayer.wait {"headSha":"e85bac74dab6baba489f60aac85d5c3b9df4646e","reason":"SonarQube has no result for e85bac74dab6baba489f60aac85d5c3b9df4646e yet: SonarQube Cloud api/ce/activity returned HTTP 401","target":{"branch":"sternway/sw-6990-4.x"}}
+2026-12-22T07:57:26.249+05:30  Assayer  sw-6990-4.x verify step.done {"workflow":"backport-cell","next":"end","outcome":"waiting","reason":"SonarQube has no result for e85bac74dab6baba489f60aac85d5c3b9df4646e yet: SonarQube Cloud api/ce/activity returned HTTP 401"}
+2026-12-22T07:57:26.297+05:30  system  pass.finished {"newCells":0,"traced":0,"heralded":1,"cellsRun":6,"cellsAdvanced":2,"waiting":3,"cellErrors":1,"deferred":18,"advanced":3,"stopped":false}
+2026-12-22T07:57:26.337+05:30  system  pass.late {"slot":10,"scheduledAt":"2026-12-22T02:11:28.901Z","lateByMs":957435}
+2026-12-22T07:57:26.389+05:30  system  pass.started
+2026-12-22T07:57:27.262+05:30  Harbormaster  scan harbormaster.scan {"since":"2026-12-22T02:04:59.726Z","scannedAt":"2026-12-22T02:27:26.977Z","prs":[],"newCells":[],"refused":[],"status":"ok"}
+2026-12-22T07:57:27.400+05:30  system  sw-6929-5.x prepare step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T07:57:27.436+05:30  Surveyor  sw-6929-5.x expose step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T07:57:27.496+05:30  Pilot  sw-6929-5.x pick step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T07:57:27.565+05:30  Wright  sw-6929-5.x resolve step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T07:57:27.586+05:30  Assayer  sw-6929-5.x verify step.start {"workflow":"backport-cell"}
+2026-12-22T07:57:27.982+05:30  Assayer  sw-6929-5.x verify assayer.wait {"headSha":"38b8f69659d26642ec4b2f04f568f51281d16dbc","reason":"SonarQube has no result for 38b8f69659d26642ec4b2f04f568f51281d16dbc yet: SonarQube Cloud api/ce/activity returned HTTP 401","target":{"branch":"sternway/sw-6929-5.x"}}
+2026-12-22T07:57:28.011+05:30  Assayer  sw-6929-5.x verify step.done {"workflow":"backport-cell","next":"end","outcome":"waiting","reason":"SonarQube has no result for 38b8f69659d26642ec4b2f04f568f51281d16dbc yet: SonarQube Cloud api/ce/activity returned HTTP 401"}
+2026-12-22T07:57:28.136+05:30  system  sw-6953-4.x prepare step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T07:57:28.201+05:30  Surveyor  sw-6953-4.x expose step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T07:57:28.238+05:30  Pilot  sw-6953-4.x pick step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T07:57:28.263+05:30  Wright  sw-6953-4.x resolve step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T07:57:28.298+05:30  Assayer  sw-6953-4.x verify step.start {"workflow":"backport-cell"}
+2026-12-22T07:57:28.539+05:30  Assayer  sw-6953-4.x verify assayer.wait {"headSha":"36d874cf0f24ffa3e4ed76e89531ae0fd77ed566","reason":"SonarQube has no result for 36d874cf0f24ffa3e4ed76e89531ae0fd77ed566 yet: SonarQube Cloud api/ce/activity returned HTTP 401","target":{"branch":"sternway/sw-6953-4.x"}}
+2026-12-22T07:57:28.553+05:30  Assayer  sw-6953-4.x verify step.done {"workflow":"backport-cell","next":"end","outcome":"waiting","reason":"SonarQube has no result for 36d874cf0f24ffa3e4ed76e89531ae0fd77ed566 yet: SonarQube Cloud api/ce/activity returned HTTP 401"}
+2026-12-22T07:57:28.661+05:30  system  sw-6965-5.x prepare step.skip {"workflow":"backport-cell","lastDoneStep":"expose"}
+2026-12-22T07:57:28.703+05:30  Surveyor  sw-6965-5.x expose step.skip {"workflow":"backport-cell","lastDoneStep":"expose"}
+2026-12-22T07:57:28.737+05:30  Pilot  sw-6965-5.x pick step.start {"workflow":"backport-cell"}
+2026-12-22T07:57:29.274+05:30  system  sw-6965-5.x cell.error {"message":"Command failed: /usr/bin/git -c merge.conflictStyle=diff3 cherry-pick -x 4176096a31f5b4c31512c36f578b08a596a72435\nThe previous cherry-pick is now empty, possibly due to conflict resolution.\nIf you wish to commit it anyway, use:\n\n    git commit --allow-empty\n\nOtherwise, please use 'git cherry-pick --skip'\n"}
+2026-12-22T07:57:29.308+05:30  system  sw-6990-4.x prepare step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T07:57:29.361+05:30  Surveyor  sw-6990-4.x expose step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T07:57:29.400+05:30  Pilot  sw-6990-4.x pick step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T07:57:29.427+05:30  Wright  sw-6990-4.x resolve step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T07:57:29.452+05:30  Assayer  sw-6990-4.x verify step.start {"workflow":"backport-cell"}
+2026-12-22T07:57:29.710+05:30  Assayer  sw-6990-4.x verify assayer.wait {"headSha":"e85bac74dab6baba489f60aac85d5c3b9df4646e","reason":"SonarQube has no result for e85bac74dab6baba489f60aac85d5c3b9df4646e yet: SonarQube Cloud api/ce/activity returned HTTP 401","target":{"branch":"sternway/sw-6990-4.x"}}
+2026-12-22T07:57:29.753+05:30  Assayer  sw-6990-4.x verify step.done {"workflow":"backport-cell","next":"end","outcome":"waiting","reason":"SonarQube has no result for e85bac74dab6baba489f60aac85d5c3b9df4646e yet: SonarQube Cloud api/ce/activity returned HTTP 401"}
+2026-12-22T07:57:29.800+05:30  system  sw-7001-5.x prepare step.start {"workflow":"backport-cell"}
+2026-12-22T07:57:30.069+05:30  system  sw-7001-5.x prepare step.done {"workflow":"backport-cell","next":"continue","worktree":"/root/sternway-run/state/worktrees/sw-7001-5.x"}
+2026-12-22T07:57:30.098+05:30  Surveyor  sw-7001-5.x expose step.start {"workflow":"backport-cell"}
+2026-12-22T07:58:11.932+05:30  Surveyor  sw-7001-5.x expose test.setup {"cwd":"/root/sternway-run/state/worktrees/sw-7001-5.x","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":41291,"exitCode":0,"timedOut":false}
+2026-12-22T07:58:14.366+05:30  Surveyor  sw-7001-5.x expose step.done {"workflow":"backport-cell","next":"continue","exposure":"affected","evidence":"runs/2026-12-21/evidence/sw-7001-5.x/expose.json"}
+2026-12-22T07:58:14.396+05:30  Pilot  sw-7001-5.x pick step.start {"workflow":"backport-cell"}
+2026-12-22T07:58:14.891+05:30  Pilot  sw-7001-5.x pick pilot.pick {"result":"clean","sha":"87eaae74694ed0780fa982d27bc0b7adb6c6dccf","reused":false}
+2026-12-22T07:58:14.940+05:30  Pilot  sw-7001-5.x pick step.done {"workflow":"backport-cell","next":"continue","pick":"clean"}
+2026-12-22T07:58:14.976+05:30  Wright  sw-7001-5.x resolve step.start {"workflow":"backport-cell"}
+2026-12-22T07:58:15.024+05:30  Wright  sw-7001-5.x resolve step.done {"workflow":"backport-cell","next":"continue","resolve":"skipped","reason":"clean pick"}
+2026-12-22T07:58:15.064+05:30  Assayer  sw-7001-5.x verify step.start {"workflow":"backport-cell"}
+2026-12-22T07:58:15.386+05:30  Assayer  sw-7001-5.x verify test.setup {"cwd":"/root/sternway-run/state/worktrees/sw-7001-5.x","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":true,"ok":true,"durationMs":0,"exitCode":0,"timedOut":false}
+2026-12-22T07:58:16.516+05:30  Assayer  sw-7001-5.x verify step.tests {"headSha":"87eaae74694ed0780fa982d27bc0b7adb6c6dccf","tests":"red_to_green","red":"expose","greenExit":0,"evidence":"runs/2026-12-21/evidence/sw-7001-5.x/verify.json"}
+2026-12-22T07:58:16.581+05:30  Assayer  sw-7001-5.x verify test.setup {"cwd":"/root/sternway-run/state/worktrees/sw-7001-5.x","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":true,"ok":true,"durationMs":0,"exitCode":0,"timedOut":false}
+2026-12-22T07:59:46.893+05:30  Assayer  sw-7001-5.x verify step.suite {"headSha":"87eaae74694ed0780fa982d27bc0b7adb6c6dccf","passed":true,"exit":0,"timedOut":false}
+2026-12-22T07:59:49.280+05:30  Assayer  sw-7001-5.x verify step.pushed {"headSha":"87eaae74694ed0780fa982d27bc0b7adb6c6dccf","branch":"sternway/sw-7001-5.x","result":"pushed"}
+2026-12-22T07:59:49.451+05:30  Assayer  sw-7001-5.x verify assayer.wait {"headSha":"87eaae74694ed0780fa982d27bc0b7adb6c6dccf","reason":"SonarQube has no result for 87eaae74694ed0780fa982d27bc0b7adb6c6dccf yet: SonarQube Cloud api/ce/activity returned HTTP 401","target":{"branch":"sternway/sw-7001-5.x"}}
+2026-12-22T07:59:49.495+05:30  Assayer  sw-7001-5.x verify step.done {"workflow":"backport-cell","next":"end","outcome":"waiting","reason":"SonarQube has no result for 87eaae74694ed0780fa982d27bc0b7adb6c6dccf yet: SonarQube Cloud api/ce/activity returned HTTP 401"}
+2026-12-22T07:59:49.561+05:30  system  sw-7001-4.x prepare step.start {"workflow":"backport-cell"}
+2026-12-22T07:59:49.873+05:30  system  sw-7001-4.x prepare step.done {"workflow":"backport-cell","next":"continue","worktree":"/root/sternway-run/state/worktrees/sw-7001-4.x"}
+2026-12-22T07:59:49.912+05:30  Surveyor  sw-7001-4.x expose step.start {"workflow":"backport-cell"}
+2026-12-22T08:00:53.030+05:30  Surveyor  sw-7001-4.x expose test.setup {"cwd":"/root/sternway-run/state/worktrees/sw-7001-4.x","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":62735,"exitCode":0,"timedOut":false}
+2026-12-22T08:00:54.190+05:30  Surveyor  sw-7001-4.x expose step.done {"workflow":"backport-cell","next":"continue","exposure":"affected","evidence":"runs/2026-12-21/evidence/sw-7001-4.x/expose.json"}
+2026-12-22T08:00:54.223+05:30  Pilot  sw-7001-4.x pick step.start {"workflow":"backport-cell"}
+2026-12-22T08:00:54.619+05:30  Pilot  sw-7001-4.x pick pilot.pick {"result":"clean","sha":"069e527e3559463c5a377d0b98ea5f1b99c84d12","reused":false}
+2026-12-22T08:00:54.637+05:30  Pilot  sw-7001-4.x pick step.done {"workflow":"backport-cell","next":"continue","pick":"clean"}
+2026-12-22T08:00:54.677+05:30  Wright  sw-7001-4.x resolve step.start {"workflow":"backport-cell"}
+2026-12-22T08:00:54.696+05:30  Wright  sw-7001-4.x resolve step.done {"workflow":"backport-cell","next":"continue","resolve":"skipped","reason":"clean pick"}
+2026-12-22T08:00:54.771+05:30  Assayer  sw-7001-4.x verify step.start {"workflow":"backport-cell"}
+2026-12-22T08:00:55.034+05:30  Assayer  sw-7001-4.x verify test.setup {"cwd":"/root/sternway-run/state/worktrees/sw-7001-4.x","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":true,"ok":true,"durationMs":0,"exitCode":0,"timedOut":false}
+2026-12-22T08:00:56.351+05:30  Assayer  sw-7001-4.x verify step.tests {"headSha":"069e527e3559463c5a377d0b98ea5f1b99c84d12","tests":"still_red","red":"expose","greenExit":1,"evidence":"runs/2026-12-21/evidence/sw-7001-4.x/verify.json"}
+2026-12-22T08:00:56.381+05:30  Assayer  sw-7001-4.x verify step.refused {"headSha":"069e527e3559463c5a377d0b98ea5f1b99c84d12","code":"GATE_FAILED_TWICE","detail":"the fix's tests still fail on 069e527e3559463c5a377d0b98ea5f1b99c84d12 (exit 1) on a clean pick, which the Wright cannot rework","attempts":0}
+2026-12-22T08:00:56.392+05:30  Assayer  sw-7001-4.x verify step.done {"workflow":"backport-cell","next":"end","outcome":"ended","reason":"GATE_FAILED_TWICE: the fix's tests still fail on 069e527e3559463c5a377d0b98ea5f1b99c84d12 (exit 1) on a clean pick, which the Wright cannot rework"}
+2026-12-22T08:00:56.440+05:30  system  pass.finished {"newCells":0,"traced":0,"heralded":0,"cellsRun":6,"cellsAdvanced":1,"waiting":4,"cellErrors":1,"deferred":16,"advanced":1,"stopped":false}
+2026-12-22T08:01:29.056+05:30  system  pass.started
+2026-12-22T08:01:30.190+05:30  Harbormaster  scan harbormaster.scan {"since":"2026-12-22T02:27:26.977Z","scannedAt":"2026-12-22T02:31:29.869Z","prs":[],"newCells":[],"refused":[],"status":"ok"}
+2026-12-22T08:01:30.308+05:30  system  sw-6929-5.x prepare step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T08:01:30.349+05:30  Surveyor  sw-6929-5.x expose step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T08:01:30.393+05:30  Pilot  sw-6929-5.x pick step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T08:01:30.434+05:30  Wright  sw-6929-5.x resolve step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T08:01:30.459+05:30  Assayer  sw-6929-5.x verify step.start {"workflow":"backport-cell"}
+2026-12-22T08:01:30.779+05:30  Assayer  sw-6929-5.x verify assayer.wait {"headSha":"38b8f69659d26642ec4b2f04f568f51281d16dbc","reason":"SonarQube has no result for 38b8f69659d26642ec4b2f04f568f51281d16dbc yet: SonarQube Cloud api/ce/activity returned HTTP 401","target":{"branch":"sternway/sw-6929-5.x"}}
+2026-12-22T08:01:30.803+05:30  Assayer  sw-6929-5.x verify step.done {"workflow":"backport-cell","next":"end","outcome":"waiting","reason":"SonarQube has no result for 38b8f69659d26642ec4b2f04f568f51281d16dbc yet: SonarQube Cloud api/ce/activity returned HTTP 401"}
+2026-12-22T08:01:30.866+05:30  system  sw-6953-4.x prepare step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T08:01:30.914+05:30  Surveyor  sw-6953-4.x expose step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T08:01:30.981+05:30  Pilot  sw-6953-4.x pick step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T08:01:31.033+05:30  Wright  sw-6953-4.x resolve step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T08:01:31.070+05:30  Assayer  sw-6953-4.x verify step.start {"workflow":"backport-cell"}
+2026-12-22T08:01:31.356+05:30  Assayer  sw-6953-4.x verify assayer.wait {"headSha":"36d874cf0f24ffa3e4ed76e89531ae0fd77ed566","reason":"SonarQube has no result for 36d874cf0f24ffa3e4ed76e89531ae0fd77ed566 yet: SonarQube Cloud api/ce/activity returned HTTP 401","target":{"branch":"sternway/sw-6953-4.x"}}
+2026-12-22T08:01:31.374+05:30  Assayer  sw-6953-4.x verify step.done {"workflow":"backport-cell","next":"end","outcome":"waiting","reason":"SonarQube has no result for 36d874cf0f24ffa3e4ed76e89531ae0fd77ed566 yet: SonarQube Cloud api/ce/activity returned HTTP 401"}
+2026-12-22T08:01:31.441+05:30  system  sw-6965-5.x prepare step.skip {"workflow":"backport-cell","lastDoneStep":"expose"}
+2026-12-22T08:01:31.487+05:30  Surveyor  sw-6965-5.x expose step.skip {"workflow":"backport-cell","lastDoneStep":"expose"}
+2026-12-22T08:01:31.517+05:30  Pilot  sw-6965-5.x pick step.start {"workflow":"backport-cell"}
+2026-12-22T08:01:32.113+05:30  system  sw-6965-5.x cell.error {"message":"Command failed: /usr/bin/git -c merge.conflictStyle=diff3 cherry-pick -x 4176096a31f5b4c31512c36f578b08a596a72435\nThe previous cherry-pick is now empty, possibly due to conflict resolution.\nIf you wish to commit it anyway, use:\n\n    git commit --allow-empty\n\nOtherwise, please use 'git cherry-pick --skip'\n"}
+2026-12-22T08:01:32.141+05:30  system  sw-6990-4.x prepare step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T08:01:32.184+05:30  Surveyor  sw-6990-4.x expose step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T08:01:32.229+05:30  Pilot  sw-6990-4.x pick step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T08:01:32.267+05:30  Wright  sw-6990-4.x resolve step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T08:01:32.308+05:30  Assayer  sw-6990-4.x verify step.start {"workflow":"backport-cell"}
+2026-12-22T08:01:32.585+05:30  Assayer  sw-6990-4.x verify assayer.wait {"headSha":"e85bac74dab6baba489f60aac85d5c3b9df4646e","reason":"SonarQube has no result for e85bac74dab6baba489f60aac85d5c3b9df4646e yet: SonarQube Cloud api/ce/activity returned HTTP 401","target":{"branch":"sternway/sw-6990-4.x"}}
+2026-12-22T08:01:32.602+05:30  Assayer  sw-6990-4.x verify step.done {"workflow":"backport-cell","next":"end","outcome":"waiting","reason":"SonarQube has no result for e85bac74dab6baba489f60aac85d5c3b9df4646e yet: SonarQube Cloud api/ce/activity returned HTTP 401"}
+2026-12-22T08:01:32.675+05:30  system  sw-7001-5.x prepare step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T08:01:32.716+05:30  Surveyor  sw-7001-5.x expose step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T08:01:32.863+05:30  Pilot  sw-7001-5.x pick step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T08:01:32.913+05:30  Wright  sw-7001-5.x resolve step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T08:01:32.945+05:30  Assayer  sw-7001-5.x verify step.start {"workflow":"backport-cell"}
+2026-12-22T08:01:33.289+05:30  Assayer  sw-7001-5.x verify assayer.wait {"headSha":"87eaae74694ed0780fa982d27bc0b7adb6c6dccf","reason":"SonarQube has no result for 87eaae74694ed0780fa982d27bc0b7adb6c6dccf yet: SonarQube Cloud api/ce/activity returned HTTP 401","target":{"branch":"sternway/sw-7001-5.x"}}
+2026-12-22T08:01:33.305+05:30  Assayer  sw-7001-5.x verify step.done {"workflow":"backport-cell","next":"end","outcome":"waiting","reason":"SonarQube has no result for 87eaae74694ed0780fa982d27bc0b7adb6c6dccf yet: SonarQube Cloud api/ce/activity returned HTTP 401"}
+2026-12-22T08:01:33.379+05:30  system  sw-7027-5.x prepare step.start {"workflow":"backport-cell"}
+2026-12-22T08:01:33.902+05:30  system  sw-7027-5.x prepare step.done {"workflow":"backport-cell","next":"continue","worktree":"/root/sternway-run/state/worktrees/sw-7027-5.x"}
+2026-12-22T08:01:33.968+05:30  Surveyor  sw-7027-5.x expose step.start {"workflow":"backport-cell"}
+2026-12-22T08:02:17.655+05:30  Surveyor  sw-7027-5.x expose test.setup {"cwd":"/root/sternway-run/state/worktrees/sw-7027-5.x","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":42990,"exitCode":0,"timedOut":false}
+2026-12-22T08:02:18.496+05:30  Surveyor  sw-7027-5.x expose step.done {"workflow":"backport-cell","next":"continue","exposure":"affected","evidence":"runs/2026-12-21/evidence/sw-7027-5.x/expose.json"}
+2026-12-22T08:02:18.540+05:30  Pilot  sw-7027-5.x pick step.start {"workflow":"backport-cell"}
+2026-12-22T08:02:19.071+05:30  Pilot  sw-7027-5.x pick pilot.pick {"result":"clean","sha":"fd5473fe23b7cb2ebda2b2434c22215fa342b0aa","reused":false}
+2026-12-22T08:02:19.105+05:30  Pilot  sw-7027-5.x pick step.done {"workflow":"backport-cell","next":"continue","pick":"clean"}
+2026-12-22T08:02:19.151+05:30  Wright  sw-7027-5.x resolve step.start {"workflow":"backport-cell"}
+2026-12-22T08:02:19.307+05:30  Wright  sw-7027-5.x resolve step.done {"workflow":"backport-cell","next":"continue","resolve":"skipped","reason":"clean pick"}
+2026-12-22T08:02:19.327+05:30  Assayer  sw-7027-5.x verify step.start {"workflow":"backport-cell"}
+2026-12-22T08:02:19.579+05:30  Assayer  sw-7027-5.x verify test.setup {"cwd":"/root/sternway-run/state/worktrees/sw-7027-5.x","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":true,"ok":true,"durationMs":0,"exitCode":0,"timedOut":false}
+2026-12-22T08:02:20.385+05:30  Assayer  sw-7027-5.x verify step.tests {"headSha":"fd5473fe23b7cb2ebda2b2434c22215fa342b0aa","tests":"red_to_green","red":"expose","greenExit":0,"evidence":"runs/2026-12-21/evidence/sw-7027-5.x/verify.json"}
+2026-12-22T08:02:20.427+05:30  Assayer  sw-7027-5.x verify test.setup {"cwd":"/root/sternway-run/state/worktrees/sw-7027-5.x","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":true,"ok":true,"durationMs":0,"exitCode":0,"timedOut":false}
+2026-12-22T08:03:41.945+05:30  Assayer  sw-7027-5.x verify step.suite {"headSha":"fd5473fe23b7cb2ebda2b2434c22215fa342b0aa","passed":true,"exit":0,"timedOut":false}
+2026-12-22T08:03:44.307+05:30  Assayer  sw-7027-5.x verify step.pushed {"headSha":"fd5473fe23b7cb2ebda2b2434c22215fa342b0aa","branch":"sternway/sw-7027-5.x","result":"pushed"}
+2026-12-22T08:03:44.402+05:30  Assayer  sw-7027-5.x verify assayer.wait {"headSha":"fd5473fe23b7cb2ebda2b2434c22215fa342b0aa","reason":"SonarQube has no result for fd5473fe23b7cb2ebda2b2434c22215fa342b0aa yet: SonarQube Cloud api/ce/activity returned HTTP 401","target":{"branch":"sternway/sw-7027-5.x"}}
+2026-12-22T08:03:44.417+05:30  Assayer  sw-7027-5.x verify step.done {"workflow":"backport-cell","next":"end","outcome":"waiting","reason":"SonarQube has no result for fd5473fe23b7cb2ebda2b2434c22215fa342b0aa yet: SonarQube Cloud api/ce/activity returned HTTP 401"}
+2026-12-22T08:03:44.485+05:30  system  pass.finished {"newCells":0,"traced":0,"heralded":0,"cellsRun":6,"cellsAdvanced":0,"waiting":5,"cellErrors":1,"deferred":15,"advanced":0,"stopped":false}
+2026-12-22T08:03:44.495+05:30  system  pass.heartbeat {"cellsRun":6,"waiting":5}
+2026-12-22T08:14:22.572+05:30  system  process.started {"pid":541666,"command":"night"}
+2026-12-22T08:14:22.705+05:30  system  process.resumed {"night":"2026-12-21","pass":5}
+2026-12-22T08:14:22.726+05:30  system  lock.takeover {"stalePid":470425,"lock":"state/night.lock"}
+2026-12-22T08:21:29.018+05:30  system  pass.started
+2026-12-22T08:21:29.963+05:30  Harbormaster  scan harbormaster.scan {"since":"2026-12-22T02:31:29.869Z","scannedAt":"2026-12-22T02:51:29.538Z","prs":[],"newCells":[],"refused":[],"status":"ok"}
+2026-12-22T08:21:30.091+05:30  system  sw-6929-5.x prepare step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T08:21:30.130+05:30  Surveyor  sw-6929-5.x expose step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T08:21:30.160+05:30  Pilot  sw-6929-5.x pick step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T08:21:30.187+05:30  Wright  sw-6929-5.x resolve step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T08:21:30.212+05:30  Assayer  sw-6929-5.x verify step.start {"workflow":"backport-cell"}
+2026-12-22T08:31:30.548+05:30  Assayer  sw-6929-5.x verify assayer.wait {"headSha":"38b8f69659d26642ec4b2f04f568f51281d16dbc","reason":"SonarQube has no result for 38b8f69659d26642ec4b2f04f568f51281d16dbc yet: timed out after 600s waiting for the analysis of 38b8f69659d26642ec4b2f04f568f51281d16dbc","target":{"branch":"sternway/sw-6929-5.x"}}
+2026-12-22T08:31:30.581+05:30  Assayer  sw-6929-5.x verify step.done {"workflow":"backport-cell","next":"end","outcome":"waiting","reason":"SonarQube has no result for 38b8f69659d26642ec4b2f04f568f51281d16dbc yet: timed out after 600s waiting for the analysis of 38b8f69659d26642ec4b2f04f568f51281d16dbc"}
+2026-12-22T08:31:30.678+05:30  system  sw-6953-4.x prepare step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T08:31:30.702+05:30  Surveyor  sw-6953-4.x expose step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T08:31:30.732+05:30  Pilot  sw-6953-4.x pick step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T08:31:30.763+05:30  Wright  sw-6953-4.x resolve step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T08:31:30.806+05:30  Assayer  sw-6953-4.x verify step.start {"workflow":"backport-cell"}
+2026-12-22T08:41:31.134+05:30  Assayer  sw-6953-4.x verify assayer.wait {"headSha":"36d874cf0f24ffa3e4ed76e89531ae0fd77ed566","reason":"SonarQube has no result for 36d874cf0f24ffa3e4ed76e89531ae0fd77ed566 yet: timed out after 600s waiting for the analysis of 36d874cf0f24ffa3e4ed76e89531ae0fd77ed566","target":{"branch":"sternway/sw-6953-4.x"}}
+2026-12-22T08:41:31.174+05:30  Assayer  sw-6953-4.x verify step.done {"workflow":"backport-cell","next":"end","outcome":"waiting","reason":"SonarQube has no result for 36d874cf0f24ffa3e4ed76e89531ae0fd77ed566 yet: timed out after 600s waiting for the analysis of 36d874cf0f24ffa3e4ed76e89531ae0fd77ed566"}
+2026-12-22T08:41:31.255+05:30  system  sw-6965-5.x prepare step.skip {"workflow":"backport-cell","lastDoneStep":"expose"}
+2026-12-22T08:41:31.281+05:30  Surveyor  sw-6965-5.x expose step.skip {"workflow":"backport-cell","lastDoneStep":"expose"}
+2026-12-22T08:41:31.304+05:30  Pilot  sw-6965-5.x pick step.start {"workflow":"backport-cell"}
+2026-12-22T08:41:31.917+05:30  system  sw-6965-5.x cell.error {"message":"Command failed: /usr/bin/git -c merge.conflictStyle=diff3 cherry-pick -x 4176096a31f5b4c31512c36f578b08a596a72435\nThe previous cherry-pick is now empty, possibly due to conflict resolution.\nIf you wish to commit it anyway, use:\n\n    git commit --allow-empty\n\nOtherwise, please use 'git cherry-pick --skip'\n"}
+2026-12-22T08:41:31.938+05:30  system  sw-6990-4.x prepare step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T08:41:31.979+05:30  Surveyor  sw-6990-4.x expose step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T08:41:32.012+05:30  Pilot  sw-6990-4.x pick step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T08:41:32.053+05:30  Wright  sw-6990-4.x resolve step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T08:41:32.136+05:30  Assayer  sw-6990-4.x verify step.start {"workflow":"backport-cell"}
+2026-12-22T08:51:32.489+05:30  Assayer  sw-6990-4.x verify assayer.wait {"headSha":"e85bac74dab6baba489f60aac85d5c3b9df4646e","reason":"SonarQube has no result for e85bac74dab6baba489f60aac85d5c3b9df4646e yet: timed out after 600s waiting for the analysis of e85bac74dab6baba489f60aac85d5c3b9df4646e","target":{"branch":"sternway/sw-6990-4.x"}}
+2026-12-22T08:51:32.536+05:30  Assayer  sw-6990-4.x verify step.done {"workflow":"backport-cell","next":"end","outcome":"waiting","reason":"SonarQube has no result for e85bac74dab6baba489f60aac85d5c3b9df4646e yet: timed out after 600s waiting for the analysis of e85bac74dab6baba489f60aac85d5c3b9df4646e"}
+2026-12-22T08:51:32.609+05:30  system  sw-7001-5.x prepare step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T08:51:32.639+05:30  Surveyor  sw-7001-5.x expose step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T08:51:32.686+05:30  Pilot  sw-7001-5.x pick step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T08:51:32.737+05:30  Wright  sw-7001-5.x resolve step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T08:51:32.784+05:30  Assayer  sw-7001-5.x verify step.start {"workflow":"backport-cell"}
+2026-12-22T09:01:33.279+05:30  Assayer  sw-7001-5.x verify assayer.wait {"headSha":"87eaae74694ed0780fa982d27bc0b7adb6c6dccf","reason":"SonarQube has no result for 87eaae74694ed0780fa982d27bc0b7adb6c6dccf yet: timed out after 600s waiting for the analysis of 87eaae74694ed0780fa982d27bc0b7adb6c6dccf","target":{"branch":"sternway/sw-7001-5.x"}}
+2026-12-22T09:01:33.517+05:30  Assayer  sw-7001-5.x verify step.done {"workflow":"backport-cell","next":"end","outcome":"waiting","reason":"SonarQube has no result for 87eaae74694ed0780fa982d27bc0b7adb6c6dccf yet: timed out after 600s waiting for the analysis of 87eaae74694ed0780fa982d27bc0b7adb6c6dccf"}
+2026-12-22T09:01:33.670+05:30  system  sw-7027-5.x prepare step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T09:01:33.756+05:30  Surveyor  sw-7027-5.x expose step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T09:01:33.803+05:30  Pilot  sw-7027-5.x pick step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T09:01:33.873+05:30  Wright  sw-7027-5.x resolve step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T09:01:34.108+05:30  Assayer  sw-7027-5.x verify step.start {"workflow":"backport-cell"}
+2026-12-22T09:11:34.665+05:30  Assayer  sw-7027-5.x verify assayer.wait {"headSha":"fd5473fe23b7cb2ebda2b2434c22215fa342b0aa","reason":"SonarQube has no result for fd5473fe23b7cb2ebda2b2434c22215fa342b0aa yet: timed out after 600s waiting for the analysis of fd5473fe23b7cb2ebda2b2434c22215fa342b0aa","target":{"branch":"sternway/sw-7027-5.x"}}
+2026-12-22T09:11:34.709+05:30  Assayer  sw-7027-5.x verify step.done {"workflow":"backport-cell","next":"end","outcome":"waiting","reason":"SonarQube has no result for fd5473fe23b7cb2ebda2b2434c22215fa342b0aa yet: timed out after 600s waiting for the analysis of fd5473fe23b7cb2ebda2b2434c22215fa342b0aa"}
+2026-12-22T09:11:34.771+05:30  system  pass.finished {"newCells":0,"traced":0,"heralded":0,"cellsRun":6,"cellsAdvanced":0,"waiting":5,"cellErrors":1,"deferred":15,"advanced":0,"stopped":false}
+2026-12-22T09:11:34.782+05:30  system  pass.heartbeat {"cellsRun":6,"waiting":5}
+2026-12-22T09:11:34.821+05:30  system  pass.late {"slot":14,"scheduledAt":"2026-12-22T03:11:28.901Z","lateByMs":1805920}
+2026-12-22T09:11:34.846+05:30  system  pass.started
+2026-12-22T09:11:36.109+05:30  Harbormaster  scan harbormaster.scan {"since":"2026-12-22T02:51:29.538Z","scannedAt":"2026-12-22T03:41:35.806Z","prs":[],"newCells":[],"refused":[],"status":"ok"}
+2026-12-22T09:11:36.221+05:30  system  sw-6929-5.x prepare step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T09:11:36.263+05:30  Surveyor  sw-6929-5.x expose step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T09:11:36.336+05:30  Pilot  sw-6929-5.x pick step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T09:11:36.393+05:30  Wright  sw-6929-5.x resolve step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T09:11:36.441+05:30  Assayer  sw-6929-5.x verify step.start {"workflow":"backport-cell"}
+2026-12-22T09:21:36.780+05:30  Assayer  sw-6929-5.x verify assayer.wait {"headSha":"38b8f69659d26642ec4b2f04f568f51281d16dbc","reason":"SonarQube has no result for 38b8f69659d26642ec4b2f04f568f51281d16dbc yet: timed out after 600s waiting for the analysis of 38b8f69659d26642ec4b2f04f568f51281d16dbc","target":{"branch":"sternway/sw-6929-5.x"}}
+2026-12-22T09:21:36.809+05:30  Assayer  sw-6929-5.x verify step.done {"workflow":"backport-cell","next":"end","outcome":"waiting","reason":"SonarQube has no result for 38b8f69659d26642ec4b2f04f568f51281d16dbc yet: timed out after 600s waiting for the analysis of 38b8f69659d26642ec4b2f04f568f51281d16dbc"}
+2026-12-22T09:21:36.859+05:30  system  sw-6953-4.x prepare step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T09:21:36.896+05:30  Surveyor  sw-6953-4.x expose step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T09:21:36.911+05:30  Pilot  sw-6953-4.x pick step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T09:21:36.936+05:30  Wright  sw-6953-4.x resolve step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T09:21:36.962+05:30  Assayer  sw-6953-4.x verify step.start {"workflow":"backport-cell"}
+2026-12-22T09:31:37.540+05:30  Assayer  sw-6953-4.x verify assayer.wait {"headSha":"36d874cf0f24ffa3e4ed76e89531ae0fd77ed566","reason":"SonarQube has no result for 36d874cf0f24ffa3e4ed76e89531ae0fd77ed566 yet: timed out after 600s waiting for the analysis of 36d874cf0f24ffa3e4ed76e89531ae0fd77ed566","target":{"branch":"sternway/sw-6953-4.x"}}
+2026-12-22T09:31:37.588+05:30  Assayer  sw-6953-4.x verify step.done {"workflow":"backport-cell","next":"end","outcome":"waiting","reason":"SonarQube has no result for 36d874cf0f24ffa3e4ed76e89531ae0fd77ed566 yet: timed out after 600s waiting for the analysis of 36d874cf0f24ffa3e4ed76e89531ae0fd77ed566"}
+2026-12-22T09:31:37.631+05:30  system  sw-6965-5.x prepare step.skip {"workflow":"backport-cell","lastDoneStep":"expose"}
+2026-12-22T09:31:37.657+05:30  Surveyor  sw-6965-5.x expose step.skip {"workflow":"backport-cell","lastDoneStep":"expose"}
+2026-12-22T09:31:37.695+05:30  Pilot  sw-6965-5.x pick step.start {"workflow":"backport-cell"}
+2026-12-22T09:31:38.317+05:30  system  sw-6965-5.x cell.error {"message":"Command failed: /usr/bin/git -c merge.conflictStyle=diff3 cherry-pick -x 4176096a31f5b4c31512c36f578b08a596a72435\nThe previous cherry-pick is now empty, possibly due to conflict resolution.\nIf you wish to commit it anyway, use:\n\n    git commit --allow-empty\n\nOtherwise, please use 'git cherry-pick --skip'\n"}
+2026-12-22T09:31:38.336+05:30  system  sw-6990-4.x prepare step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T09:31:38.377+05:30  Surveyor  sw-6990-4.x expose step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T09:31:38.414+05:30  Pilot  sw-6990-4.x pick step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T09:31:38.450+05:30  Wright  sw-6990-4.x resolve step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T09:31:38.475+05:30  Assayer  sw-6990-4.x verify step.start {"workflow":"backport-cell"}
+2026-12-22T09:41:38.856+05:30  Assayer  sw-6990-4.x verify assayer.wait {"headSha":"e85bac74dab6baba489f60aac85d5c3b9df4646e","reason":"SonarQube has no result for e85bac74dab6baba489f60aac85d5c3b9df4646e yet: timed out after 600s waiting for the analysis of e85bac74dab6baba489f60aac85d5c3b9df4646e","target":{"branch":"sternway/sw-6990-4.x"}}
+2026-12-22T09:41:38.901+05:30  Assayer  sw-6990-4.x verify step.done {"workflow":"backport-cell","next":"end","outcome":"waiting","reason":"SonarQube has no result for e85bac74dab6baba489f60aac85d5c3b9df4646e yet: timed out after 600s waiting for the analysis of e85bac74dab6baba489f60aac85d5c3b9df4646e"}
+2026-12-22T09:41:38.995+05:30  system  sw-7001-5.x prepare step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T09:41:39.037+05:30  Surveyor  sw-7001-5.x expose step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T09:41:39.099+05:30  Pilot  sw-7001-5.x pick step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T09:41:39.185+05:30  Wright  sw-7001-5.x resolve step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T09:41:39.244+05:30  Assayer  sw-7001-5.x verify step.start {"workflow":"backport-cell"}
+2026-12-22T09:51:39.661+05:30  Assayer  sw-7001-5.x verify assayer.wait {"headSha":"87eaae74694ed0780fa982d27bc0b7adb6c6dccf","reason":"SonarQube has no result for 87eaae74694ed0780fa982d27bc0b7adb6c6dccf yet: timed out after 600s waiting for the analysis of 87eaae74694ed0780fa982d27bc0b7adb6c6dccf","target":{"branch":"sternway/sw-7001-5.x"}}
+2026-12-22T09:51:39.701+05:30  Assayer  sw-7001-5.x verify step.done {"workflow":"backport-cell","next":"end","outcome":"waiting","reason":"SonarQube has no result for 87eaae74694ed0780fa982d27bc0b7adb6c6dccf yet: timed out after 600s waiting for the analysis of 87eaae74694ed0780fa982d27bc0b7adb6c6dccf"}
+2026-12-22T09:51:39.815+05:30  system  sw-7027-5.x prepare step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T09:51:39.846+05:30  Surveyor  sw-7027-5.x expose step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T09:51:39.873+05:30  Pilot  sw-7027-5.x pick step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T09:51:39.907+05:30  Wright  sw-7027-5.x resolve step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T09:51:39.936+05:30  Assayer  sw-7027-5.x verify step.start {"workflow":"backport-cell"}
+2026-12-22T10:01:40.311+05:30  Assayer  sw-7027-5.x verify assayer.wait {"headSha":"fd5473fe23b7cb2ebda2b2434c22215fa342b0aa","reason":"SonarQube has no result for fd5473fe23b7cb2ebda2b2434c22215fa342b0aa yet: timed out after 600s waiting for the analysis of fd5473fe23b7cb2ebda2b2434c22215fa342b0aa","target":{"branch":"sternway/sw-7027-5.x"}}
+2026-12-22T10:01:40.357+05:30  Assayer  sw-7027-5.x verify step.done {"workflow":"backport-cell","next":"end","outcome":"waiting","reason":"SonarQube has no result for fd5473fe23b7cb2ebda2b2434c22215fa342b0aa yet: timed out after 600s waiting for the analysis of fd5473fe23b7cb2ebda2b2434c22215fa342b0aa"}
+2026-12-22T10:01:40.409+05:30  system  pass.finished {"newCells":0,"traced":0,"heralded":0,"cellsRun":6,"cellsAdvanced":0,"waiting":5,"cellErrors":1,"deferred":15,"advanced":0,"stopped":false}
+2026-12-22T10:01:40.436+05:30  system  pass.heartbeat {"cellsRun":6,"waiting":5}
+2026-12-22T10:01:40.470+05:30  system  pass.late {"slot":17,"scheduledAt":"2026-12-22T03:51:28.901Z","lateByMs":2411568}
+2026-12-22T10:01:40.491+05:30  system  pass.started
+2026-12-22T10:01:41.732+05:30  Harbormaster  scan harbormaster.scan {"since":"2026-12-22T03:41:35.806Z","scannedAt":"2026-12-22T04:31:41.381Z","prs":[],"newCells":[],"refused":[],"status":"ok"}
+2026-12-22T10:01:41.829+05:30  system  sw-6929-5.x prepare step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T10:01:41.885+05:30  Surveyor  sw-6929-5.x expose step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T10:01:41.917+05:30  Pilot  sw-6929-5.x pick step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T10:01:41.947+05:30  Wright  sw-6929-5.x resolve step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T10:01:41.991+05:30  Assayer  sw-6929-5.x verify step.start {"workflow":"backport-cell"}
+2026-12-22T10:03:58.417+05:30  Assayer  sw-6929-5.x verify assayer.wait {"headSha":"38b8f69659d26642ec4b2f04f568f51281d16dbc","reason":"SonarQube has no result for 38b8f69659d26642ec4b2f04f568f51281d16dbc yet: SonarQube Cloud api/project_analyses/search returned HTTP 400","target":{"branch":"sternway/sw-6929-5.x"}}
+2026-12-22T10:03:58.444+05:30  Assayer  sw-6929-5.x verify step.done {"workflow":"backport-cell","next":"end","outcome":"waiting","reason":"SonarQube has no result for 38b8f69659d26642ec4b2f04f568f51281d16dbc yet: SonarQube Cloud api/project_analyses/search returned HTTP 400"}
+2026-12-22T10:03:58.501+05:30  system  sw-6953-4.x prepare step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T10:03:58.519+05:30  Surveyor  sw-6953-4.x expose step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T10:03:58.537+05:30  Pilot  sw-6953-4.x pick step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T10:03:58.557+05:30  Wright  sw-6953-4.x resolve step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T10:03:58.575+05:30  Assayer  sw-6953-4.x verify step.start {"workflow":"backport-cell"}
+2026-12-22T10:03:58.907+05:30  Assayer  sw-6953-4.x verify assayer.wait {"headSha":"36d874cf0f24ffa3e4ed76e89531ae0fd77ed566","reason":"SonarQube has no result for 36d874cf0f24ffa3e4ed76e89531ae0fd77ed566 yet: SonarQube Cloud api/project_analyses/search returned HTTP 400","target":{"branch":"sternway/sw-6953-4.x"}}
+2026-12-22T10:03:58.932+05:30  Assayer  sw-6953-4.x verify step.done {"workflow":"backport-cell","next":"end","outcome":"waiting","reason":"SonarQube has no result for 36d874cf0f24ffa3e4ed76e89531ae0fd77ed566 yet: SonarQube Cloud api/project_analyses/search returned HTTP 400"}
+2026-12-22T10:03:59.015+05:30  system  sw-6965-5.x prepare step.skip {"workflow":"backport-cell","lastDoneStep":"expose"}
+2026-12-22T10:03:59.077+05:30  Surveyor  sw-6965-5.x expose step.skip {"workflow":"backport-cell","lastDoneStep":"expose"}
+2026-12-22T10:03:59.102+05:30  Pilot  sw-6965-5.x pick step.start {"workflow":"backport-cell"}
+2026-12-22T10:03:59.701+05:30  system  sw-6965-5.x cell.error {"message":"Command failed: /usr/bin/git -c merge.conflictStyle=diff3 cherry-pick -x 4176096a31f5b4c31512c36f578b08a596a72435\nThe previous cherry-pick is now empty, possibly due to conflict resolution.\nIf you wish to commit it anyway, use:\n\n    git commit --allow-empty\n\nOtherwise, please use 'git cherry-pick --skip'\n"}
+2026-12-22T10:03:59.719+05:30  system  sw-6990-4.x prepare step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T10:03:59.752+05:30  Surveyor  sw-6990-4.x expose step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T10:03:59.782+05:30  Pilot  sw-6990-4.x pick step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T10:03:59.804+05:30  Wright  sw-6990-4.x resolve step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T10:03:59.831+05:30  Assayer  sw-6990-4.x verify step.start {"workflow":"backport-cell"}
+2026-12-22T10:05:00.779+05:30  Assayer  sw-6990-4.x verify assayer.wait {"headSha":"e85bac74dab6baba489f60aac85d5c3b9df4646e","reason":"SonarQube has no result for e85bac74dab6baba489f60aac85d5c3b9df4646e yet: SonarQube Cloud api/project_analyses/search returned HTTP 400","target":{"branch":"sternway/sw-6990-4.x"}}
+2026-12-22T10:05:00.846+05:30  Assayer  sw-6990-4.x verify step.done {"workflow":"backport-cell","next":"end","outcome":"waiting","reason":"SonarQube has no result for e85bac74dab6baba489f60aac85d5c3b9df4646e yet: SonarQube Cloud api/project_analyses/search returned HTTP 400"}
+2026-12-22T10:05:01.002+05:30  system  sw-7001-5.x prepare step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T10:05:01.092+05:30  Surveyor  sw-7001-5.x expose step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T10:05:01.133+05:30  Pilot  sw-7001-5.x pick step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T10:05:01.185+05:30  Wright  sw-7001-5.x resolve step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T10:05:01.307+05:30  Assayer  sw-7001-5.x verify step.start {"workflow":"backport-cell"}
+2026-12-22T10:05:01.784+05:30  Assayer  sw-7001-5.x verify assayer.wait {"headSha":"87eaae74694ed0780fa982d27bc0b7adb6c6dccf","reason":"SonarQube has no result for 87eaae74694ed0780fa982d27bc0b7adb6c6dccf yet: SonarQube Cloud api/project_analyses/search returned HTTP 400","target":{"branch":"sternway/sw-7001-5.x"}}
+2026-12-22T10:05:01.838+05:30  Assayer  sw-7001-5.x verify step.done {"workflow":"backport-cell","next":"end","outcome":"waiting","reason":"SonarQube has no result for 87eaae74694ed0780fa982d27bc0b7adb6c6dccf yet: SonarQube Cloud api/project_analyses/search returned HTTP 400"}
+2026-12-22T10:05:01.938+05:30  system  sw-7027-5.x prepare step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T10:05:02.253+05:30  Surveyor  sw-7027-5.x expose step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T10:05:02.350+05:30  Pilot  sw-7027-5.x pick step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T10:05:02.403+05:30  Wright  sw-7027-5.x resolve step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T10:05:02.530+05:30  Assayer  sw-7027-5.x verify step.start {"workflow":"backport-cell"}
+2026-12-22T10:06:03.896+05:30  Assayer  sw-7027-5.x verify assayer.wait {"headSha":"fd5473fe23b7cb2ebda2b2434c22215fa342b0aa","reason":"SonarQube has no result for fd5473fe23b7cb2ebda2b2434c22215fa342b0aa yet: SonarQube Cloud api/project_analyses/search returned HTTP 400","target":{"branch":"sternway/sw-7027-5.x"}}
+2026-12-22T10:06:03.930+05:30  Assayer  sw-7027-5.x verify step.done {"workflow":"backport-cell","next":"end","outcome":"waiting","reason":"SonarQube has no result for fd5473fe23b7cb2ebda2b2434c22215fa342b0aa yet: SonarQube Cloud api/project_analyses/search returned HTTP 400"}
+2026-12-22T10:06:04.022+05:30  system  pass.finished {"newCells":0,"traced":0,"heralded":0,"cellsRun":6,"cellsAdvanced":0,"waiting":5,"cellErrors":1,"deferred":15,"advanced":0,"stopped":false}
+2026-12-22T10:06:04.111+05:30  system  pass.heartbeat {"cellsRun":6,"waiting":5}
+2026-12-22T10:21:29.012+05:30  system  night.end {"passes":8}
+2026-12-22T10:21:29.119+05:30  Purser  line.health {"line":"5.x","status":"unknown","reason":"SonarQube Cloud api/qualitygates/project_status returned HTTP 404"}
+2026-12-22T10:21:29.168+05:30  Purser  line.health {"line":"4.x","status":"unknown","reason":"SonarQube Cloud api/qualitygates/project_status returned HTTP 404"}
+2026-12-22T10:22:29.345+05:30  Purser  purser.model {"result":"fallback","reason":"timed out after 60000 ms"}
+2026-12-22T10:22:29.483+05:30  Purser  purser.written {"path":"runs/2026-12-21/morning-report.md"}
+2026-12-22T10:22:29.491+05:30  Purser  purser.comment {"result":"skipped","reason":"no report.issueNumber in the config"}
+2026-12-22T10:32:40.090+05:30  system  night.start {"startedAt":"2026-12-22T05:02:40.070Z","endsAt":"2026-12-22T07:02:40.070Z","passEveryMin":20,"nightHours":2}
+2026-12-22T10:32:40.110+05:30  system  process.started {"pid":599589,"command":"night"}
+2026-12-22T10:32:40.141+05:30  system  pass.started
+2026-12-22T10:32:41.081+05:30  Harbormaster  scan harbormaster.scan {"since":"2026-12-22T04:31:41.381Z","scannedAt":"2026-12-22T05:02:40.698Z","prs":[],"newCells":[],"refused":[],"status":"ok"}
+2026-12-22T10:32:41.349+05:30  Herald  herald.written {"pr":6929,"path":"runs/2026-12-21/advisories/6929.osv.json","ranges":0}
+2026-12-22T10:32:41.379+05:30  Herald  herald.written {"pr":6953,"path":"runs/2026-12-21/advisories/6953.osv.json","ranges":0}
+2026-12-22T10:32:41.402+05:30  Herald  herald.written {"pr":6965,"path":"runs/2026-12-21/advisories/6965.osv.json","ranges":0}
+2026-12-22T10:32:41.420+05:30  Herald  herald.written {"pr":6990,"path":"runs/2026-12-21/advisories/6990.osv.json","ranges":0}
+2026-12-22T10:32:41.435+05:30  Herald  herald.written {"pr":7001,"path":"runs/2026-12-21/advisories/7001.osv.json","ranges":0}
+2026-12-22T10:32:41.451+05:30  Herald  herald.written {"pr":7027,"path":"runs/2026-12-21/advisories/7027.osv.json","ranges":0}
+2026-12-22T10:32:41.460+05:30  Herald  herald.skipped {"pr":7054,"reason":"unchanged","path":"runs/2026-12-21/advisories/7054.osv.json"}
+2026-12-22T10:32:41.474+05:30  Herald  herald.skipped {"pr":7068,"reason":"unchanged","path":"runs/2026-12-21/advisories/7068.osv.json"}
+2026-12-22T10:32:41.490+05:30  Herald  herald.skipped {"pr":7089,"reason":"unchanged","path":"runs/2026-12-21/advisories/7089.osv.json"}
+2026-12-22T10:32:41.500+05:30  Herald  herald.skipped {"pr":7118,"reason":"unchanged","path":"runs/2026-12-21/advisories/7118.osv.json"}
+2026-12-22T10:32:41.508+05:30  Herald  herald.skipped {"pr":7124,"reason":"unchanged","path":"runs/2026-12-21/advisories/7124.osv.json"}
+2026-12-22T10:32:41.519+05:30  Herald  herald.skipped {"pr":7183,"reason":"unchanged","path":"runs/2026-12-21/advisories/7183.osv.json"}
+2026-12-22T10:32:41.535+05:30  Herald  herald.skipped {"pr":7233,"reason":"unchanged","path":"runs/2026-12-21/advisories/7233.osv.json"}
+2026-12-22T10:32:41.554+05:30  Herald  herald.skipped {"pr":7250,"reason":"unchanged","path":"runs/2026-12-21/advisories/7250.osv.json"}
+2026-12-22T10:32:41.566+05:30  Herald  herald.skipped {"pr":7270,"reason":"unchanged","path":"runs/2026-12-21/advisories/7270.osv.json"}
+2026-12-22T10:32:41.582+05:30  Herald  herald.skipped {"pr":7343,"reason":"unchanged","path":"runs/2026-12-21/advisories/7343.osv.json"}
+2026-12-22T10:32:41.600+05:30  Herald  herald.skipped {"pr":7367,"reason":"unchanged","path":"runs/2026-12-21/advisories/7367.osv.json"}
+2026-12-22T10:32:41.653+05:30  system  sw-6929-5.x prepare step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T10:32:41.693+05:30  Surveyor  sw-6929-5.x expose step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T10:32:41.725+05:30  Pilot  sw-6929-5.x pick step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T10:32:41.751+05:30  Wright  sw-6929-5.x resolve step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T10:32:41.783+05:30  Assayer  sw-6929-5.x verify step.start {"workflow":"backport-cell"}
+2026-12-22T10:32:43.843+05:30  Assayer  sw-6929-5.x verify pr.opened {"headSha":"38b8f69659d26642ec4b2f04f568f51281d16dbc","number":1,"url":"https://github.com/angelraph/fastify/pull/1","action":"created"}
+2026-12-22T10:42:43.924+05:30  Assayer  sw-6929-5.x verify assayer.wait {"headSha":"38b8f69659d26642ec4b2f04f568f51281d16dbc","reason":"SonarQube has no result for 38b8f69659d26642ec4b2f04f568f51281d16dbc yet: timed out after 600s waiting for the analysis of 38b8f69659d26642ec4b2f04f568f51281d16dbc","target":{"pullRequest":"1"}}
+2026-12-22T10:42:43.949+05:30  Assayer  sw-6929-5.x verify step.done {"workflow":"backport-cell","next":"end","outcome":"waiting","reason":"SonarQube has no result for 38b8f69659d26642ec4b2f04f568f51281d16dbc yet: timed out after 600s waiting for the analysis of 38b8f69659d26642ec4b2f04f568f51281d16dbc"}
+2026-12-22T10:42:44.044+05:30  system  sw-6953-4.x prepare step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T10:42:44.075+05:30  Surveyor  sw-6953-4.x expose step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T10:42:44.104+05:30  Pilot  sw-6953-4.x pick step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T10:42:44.132+05:30  Wright  sw-6953-4.x resolve step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T10:42:44.160+05:30  Assayer  sw-6953-4.x verify step.start {"workflow":"backport-cell"}
+2026-12-22T10:42:46.226+05:30  Assayer  sw-6953-4.x verify pr.opened {"headSha":"36d874cf0f24ffa3e4ed76e89531ae0fd77ed566","number":2,"url":"https://github.com/angelraph/fastify/pull/2","action":"created"}
+2026-12-22T10:52:46.353+05:30  Assayer  sw-6953-4.x verify assayer.wait {"headSha":"36d874cf0f24ffa3e4ed76e89531ae0fd77ed566","reason":"SonarQube has no result for 36d874cf0f24ffa3e4ed76e89531ae0fd77ed566 yet: timed out after 600s waiting for the analysis of 36d874cf0f24ffa3e4ed76e89531ae0fd77ed566","target":{"pullRequest":"2"}}
+2026-12-22T10:52:46.376+05:30  Assayer  sw-6953-4.x verify step.done {"workflow":"backport-cell","next":"end","outcome":"waiting","reason":"SonarQube has no result for 36d874cf0f24ffa3e4ed76e89531ae0fd77ed566 yet: timed out after 600s waiting for the analysis of 36d874cf0f24ffa3e4ed76e89531ae0fd77ed566"}
+2026-12-22T10:52:46.433+05:30  system  sw-6965-5.x prepare step.skip {"workflow":"backport-cell","lastDoneStep":"expose"}
+2026-12-22T10:52:46.454+05:30  Surveyor  sw-6965-5.x expose step.skip {"workflow":"backport-cell","lastDoneStep":"expose"}
+2026-12-22T10:52:46.478+05:30  Pilot  sw-6965-5.x pick step.start {"workflow":"backport-cell"}
+2026-12-22T10:52:47.401+05:30  system  sw-6965-5.x cell.error {"message":"Command failed: /usr/bin/git -c merge.conflictStyle=diff3 cherry-pick -x 4176096a31f5b4c31512c36f578b08a596a72435\nThe previous cherry-pick is now empty, possibly due to conflict resolution.\nIf you wish to commit it anyway, use:\n\n    git commit --allow-empty\n\nOtherwise, please use 'git cherry-pick --skip'\n"}
+2026-12-22T10:52:47.453+05:30  system  sw-6990-4.x prepare step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T10:52:47.477+05:30  Surveyor  sw-6990-4.x expose step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T10:52:47.517+05:30  Pilot  sw-6990-4.x pick step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T10:52:47.535+05:30  Wright  sw-6990-4.x resolve step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T10:52:47.559+05:30  Assayer  sw-6990-4.x verify step.start {"workflow":"backport-cell"}
+2026-12-22T10:52:49.386+05:30  Assayer  sw-6990-4.x verify pr.opened {"headSha":"e85bac74dab6baba489f60aac85d5c3b9df4646e","number":3,"url":"https://github.com/angelraph/fastify/pull/3","action":"created"}
+2026-12-22T10:57:09.880+05:30  system  process.started {"pid":626954,"command":"night"}
+2026-12-22T10:57:09.897+05:30  system  process.resumed {"night":"2026-12-21","pass":1}
+2026-12-22T10:57:09.908+05:30  system  lock.takeover {"stalePid":599589,"lock":"state/night.lock"}
+2026-12-22T10:57:09.924+05:30  system  pass.late {"slot":1,"scheduledAt":"2026-12-22T05:22:40.070Z","lateByMs":269853}
+2026-12-22T10:57:09.944+05:30  system  pass.started
+2026-12-22T10:57:10.891+05:30  Harbormaster  scan harbormaster.scan {"since":"2026-12-22T05:02:40.698Z","scannedAt":"2026-12-22T05:27:10.535Z","prs":[],"newCells":[],"refused":[],"status":"ok"}
+2026-12-22T10:57:11.177+05:30  Herald  herald.written {"pr":6929,"path":"runs/2026-12-21/advisories/6929.osv.json","ranges":0}
+2026-12-22T10:57:11.214+05:30  Herald  herald.written {"pr":6953,"path":"runs/2026-12-21/advisories/6953.osv.json","ranges":0}
+2026-12-22T10:57:11.230+05:30  Herald  herald.skipped {"pr":6965,"reason":"unchanged","path":"runs/2026-12-21/advisories/6965.osv.json"}
+2026-12-22T10:57:11.267+05:30  Herald  herald.written {"pr":6990,"path":"runs/2026-12-21/advisories/6990.osv.json","ranges":0}
+2026-12-22T10:57:11.280+05:30  Herald  herald.skipped {"pr":7001,"reason":"unchanged","path":"runs/2026-12-21/advisories/7001.osv.json"}
+2026-12-22T10:57:11.294+05:30  Herald  herald.skipped {"pr":7027,"reason":"unchanged","path":"runs/2026-12-21/advisories/7027.osv.json"}
+2026-12-22T10:57:11.311+05:30  Herald  herald.skipped {"pr":7054,"reason":"unchanged","path":"runs/2026-12-21/advisories/7054.osv.json"}
+2026-12-22T10:57:11.323+05:30  Herald  herald.skipped {"pr":7068,"reason":"unchanged","path":"runs/2026-12-21/advisories/7068.osv.json"}
+2026-12-22T10:57:11.342+05:30  Herald  herald.skipped {"pr":7089,"reason":"unchanged","path":"runs/2026-12-21/advisories/7089.osv.json"}
+2026-12-22T10:57:11.362+05:30  Herald  herald.skipped {"pr":7118,"reason":"unchanged","path":"runs/2026-12-21/advisories/7118.osv.json"}
+2026-12-22T10:57:11.390+05:30  Herald  herald.skipped {"pr":7124,"reason":"unchanged","path":"runs/2026-12-21/advisories/7124.osv.json"}
+2026-12-22T10:57:11.413+05:30  Herald  herald.skipped {"pr":7183,"reason":"unchanged","path":"runs/2026-12-21/advisories/7183.osv.json"}
+2026-12-22T10:57:11.429+05:30  Herald  herald.skipped {"pr":7233,"reason":"unchanged","path":"runs/2026-12-21/advisories/7233.osv.json"}
+2026-12-22T10:57:11.446+05:30  Herald  herald.skipped {"pr":7250,"reason":"unchanged","path":"runs/2026-12-21/advisories/7250.osv.json"}
+2026-12-22T10:57:11.463+05:30  Herald  herald.skipped {"pr":7270,"reason":"unchanged","path":"runs/2026-12-21/advisories/7270.osv.json"}
+2026-12-22T10:57:11.486+05:30  Herald  herald.skipped {"pr":7343,"reason":"unchanged","path":"runs/2026-12-21/advisories/7343.osv.json"}
+2026-12-22T10:57:11.506+05:30  Herald  herald.skipped {"pr":7367,"reason":"unchanged","path":"runs/2026-12-21/advisories/7367.osv.json"}
+2026-12-22T10:57:11.567+05:30  system  sw-6929-5.x prepare step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T10:57:11.611+05:30  Surveyor  sw-6929-5.x expose step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T10:57:11.650+05:30  Pilot  sw-6929-5.x pick step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T10:57:11.681+05:30  Wright  sw-6929-5.x resolve step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T10:57:11.703+05:30  Assayer  sw-6929-5.x verify step.start {"workflow":"backport-cell"}
+2026-12-22T10:57:12.171+05:30  Assayer  sw-6929-5.x verify step.gate {"headSha":"38b8f69659d26642ec4b2f04f568f51281d16dbc","status":"OK","target":{"pullRequest":"1"},"failedConditions":0,"issues":0}
+2026-12-22T10:57:12.191+05:30  Assayer  sw-6929-5.x verify step.done {"headSha":"38b8f69659d26642ec4b2f04f568f51281d16dbc","tests":"red_to_green","gate":"OK","evidence":"runs/2026-12-21/evidence/sw-6929-5.x/verify.json"}
+2026-12-22T10:57:12.202+05:30  Assayer  sw-6929-5.x verify step.done {"workflow":"backport-cell","next":"continue","headSha":"38b8f69659d26642ec4b2f04f568f51281d16dbc"}
+2026-12-22T10:57:12.231+05:30  Registrar  sw-6929-5.x register step.start {"workflow":"backport-cell"}
+2026-12-22T10:57:13.408+05:30  Registrar  sw-6929-5.x register step.pr {"action":"updated","number":1,"url":"https://github.com/angelraph/fastify/pull/1","draft":true}
+2026-12-22T10:57:15.208+05:30  Registrar  sw-6929-5.x register step.receipt {"kind":"patchRecordId","id":"odw-7253483617264204"}
+2026-12-22T10:57:16.639+05:30  Registrar  sw-6929-5.x register step.receipt {"kind":"sessionRecordId","id":"odw-ed69ffc3a0f40e86"}
+2026-12-22T10:57:18.065+05:30  Registrar  sw-6929-5.x register step.receipt {"kind":"reviewRecordId","id":"odw-1d782e1e810c16eb"}
+2026-12-22T10:57:19.404+05:30  Registrar  sw-6929-5.x register step.receipt {"kind":"mergeRecordId","id":"odw-f07db06a0ce4a172"}
+2026-12-22T10:57:20.820+05:30  Registrar  sw-6929-5.x register step.receipt {"kind":"restRecordId","id":"odw-507d10fabc63ebd6"}
+2026-12-22T10:57:22.422+05:30  Registrar  sw-6929-5.x register step.gate {"status":"passed","reasons":[],"recordId":"odw-47bfa7baf7201bfe"}
+2026-12-22T10:57:22.474+05:30  Registrar  sw-6929-5.x register step.done {"pr":1,"url":"https://github.com/angelraph/fastify/pull/1","gate":"passed"}
+2026-12-22T10:57:22.488+05:30  Registrar  sw-6929-5.x register step.done {"workflow":"backport-cell","next":"end","outcome":"registered","reason":"draft PR #1; release gate passed"}
+2026-12-22T10:57:22.532+05:30  system  sw-6953-4.x prepare step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T10:57:22.560+05:30  Surveyor  sw-6953-4.x expose step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T10:57:22.588+05:30  Pilot  sw-6953-4.x pick step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T10:57:22.612+05:30  Wright  sw-6953-4.x resolve step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T10:57:22.638+05:30  Assayer  sw-6953-4.x verify step.start {"workflow":"backport-cell"}
+2026-12-22T10:59:39.909+05:30  Assayer  sw-6953-4.x verify step.gate {"headSha":"36d874cf0f24ffa3e4ed76e89531ae0fd77ed566","status":"ERROR","target":{"pullRequest":"2"},"failedConditions":1,"issues":0}
+2026-12-22T10:59:39.943+05:30  Assayer  sw-6953-4.x verify step.retry {"headSha":"36d874cf0f24ffa3e4ed76e89531ae0fd77ed566","attempts":1,"tests":"red_to_green","gate":"ERROR"}
+2026-12-22T10:59:39.987+05:30  Assayer  sw-6953-4.x verify step.done {"workflow":"backport-cell","next":"retry","headSha":"36d874cf0f24ffa3e4ed76e89531ae0fd77ed566"}
+2026-12-22T10:59:40.027+05:30  Wright  sw-6953-4.x resolve step.start {"workflow":"backport-cell"}
+2026-12-22T11:00:28.057+05:30  Wright  sw-6953-4.x resolve step.attempt {"attempt":2,"exit":1,"outcome":"failed","sessionId":"sess_aec0cbe3932044cd","subagentSession":"subagent_session_479323eb-d8f9-4992-b028-1a6b90f299a2"}
+2026-12-22T11:00:55.366+05:30  Wright  sw-6953-4.x resolve step.attempt {"attempt":3,"exit":1,"outcome":"failed","sessionId":"sess_aec0cbe3932044cd","subagentSession":"subagent_session_40e4079a-41d7-4bd2-8b02-8639bd3336b5"}
+2026-12-22T11:00:55.394+05:30  Wright  sw-6953-4.x resolve step.refused {"code":"TIRION_FAILED","detail":"Tirion failed (exit 1) again after 1 retry","exit":1}
+2026-12-22T11:00:55.406+05:30  Wright  sw-6953-4.x resolve step.done {"workflow":"backport-cell","next":"end","outcome":"ended","reason":"TIRION_FAILED: Tirion failed (exit 1) again after 1 retry"}
+2026-12-22T11:00:55.506+05:30  system  sw-6965-5.x prepare step.skip {"workflow":"backport-cell","lastDoneStep":"expose"}
+2026-12-22T11:00:55.540+05:30  Surveyor  sw-6965-5.x expose step.skip {"workflow":"backport-cell","lastDoneStep":"expose"}
+2026-12-22T11:00:55.572+05:30  Pilot  sw-6965-5.x pick step.start {"workflow":"backport-cell"}
+2026-12-22T11:00:56.160+05:30  system  sw-6965-5.x cell.error {"message":"Command failed: /usr/bin/git -c merge.conflictStyle=diff3 cherry-pick -x 4176096a31f5b4c31512c36f578b08a596a72435\nThe previous cherry-pick is now empty, possibly due to conflict resolution.\nIf you wish to commit it anyway, use:\n\n    git commit --allow-empty\n\nOtherwise, please use 'git cherry-pick --skip'\n"}
+2026-12-22T11:00:56.180+05:30  system  sw-6990-4.x process.resumed {"cell":"sw-6990-4.x","fromStep":"verify"}
+2026-12-22T11:00:56.204+05:30  Assayer  sw-6990-4.x verify step.start {"workflow":"backport-cell"}
+2026-12-22T11:00:56.604+05:30  Assayer  sw-6990-4.x verify step.gate {"headSha":"e85bac74dab6baba489f60aac85d5c3b9df4646e","status":"ERROR","target":{"pullRequest":"3"},"failedConditions":1,"issues":0}
+2026-12-22T11:00:56.617+05:30  Assayer  sw-6990-4.x verify step.retry {"headSha":"e85bac74dab6baba489f60aac85d5c3b9df4646e","attempts":1,"tests":"red_to_green","gate":"ERROR"}
+2026-12-22T11:00:56.644+05:30  Assayer  sw-6990-4.x verify step.done {"workflow":"backport-cell","next":"retry","headSha":"e85bac74dab6baba489f60aac85d5c3b9df4646e"}
+2026-12-22T11:00:56.696+05:30  Wright  sw-6990-4.x resolve step.start {"workflow":"backport-cell"}
+2026-12-22T11:01:51.159+05:30  Wright  sw-6990-4.x resolve step.attempt {"attempt":2,"exit":0,"outcome":"ok","sessionId":"sess_ca2160cb72458ae0","subagentSession":"subagent_session_9122550f-88e8-4a3f-b393-45299de58924"}
+2026-12-22T11:01:51.272+05:30  Wright  sw-6990-4.x resolve step.refused {"code":"TIRION_FAILED","detail":"Tirion exited 0 without a new commit carrying \"Sternway-Cell: sw-6990-4.x\""}
+2026-12-22T11:01:51.286+05:30  Wright  sw-6990-4.x resolve step.done {"workflow":"backport-cell","next":"end","outcome":"ended","reason":"TIRION_FAILED: Tirion exited 0 without a new commit carrying \"Sternway-Cell: sw-6990-4.x\""}
+2026-12-22T11:01:51.338+05:30  system  sw-7001-5.x prepare step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T11:01:51.384+05:30  Surveyor  sw-7001-5.x expose step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T11:01:51.413+05:30  Pilot  sw-7001-5.x pick step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T11:01:51.478+05:30  Wright  sw-7001-5.x resolve step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T11:01:51.498+05:30  Assayer  sw-7001-5.x verify step.start {"workflow":"backport-cell"}
+2026-12-22T11:01:53.319+05:30  Assayer  sw-7001-5.x verify pr.opened {"headSha":"87eaae74694ed0780fa982d27bc0b7adb6c6dccf","number":4,"url":"https://github.com/angelraph/fastify/pull/4","action":"created"}
+2026-12-22T11:07:42.414+05:30  Assayer  sw-7001-5.x verify step.gate {"headSha":"87eaae74694ed0780fa982d27bc0b7adb6c6dccf","status":"OK","target":{"pullRequest":"4"},"failedConditions":0,"issues":0}
+2026-12-22T11:07:42.435+05:30  Assayer  sw-7001-5.x verify step.done {"headSha":"87eaae74694ed0780fa982d27bc0b7adb6c6dccf","tests":"red_to_green","gate":"OK","evidence":"runs/2026-12-21/evidence/sw-7001-5.x/verify.json"}
+2026-12-22T11:07:42.444+05:30  Assayer  sw-7001-5.x verify step.done {"workflow":"backport-cell","next":"continue","headSha":"87eaae74694ed0780fa982d27bc0b7adb6c6dccf"}
+2026-12-22T11:07:42.486+05:30  Registrar  sw-7001-5.x register step.start {"workflow":"backport-cell"}
+2026-12-22T11:07:43.699+05:30  Registrar  sw-7001-5.x register step.pr {"action":"updated","number":4,"url":"https://github.com/angelraph/fastify/pull/4","draft":true}
+2026-12-22T11:07:45.179+05:30  Registrar  sw-7001-5.x register step.receipt {"kind":"patchRecordId","id":"odw-b43cff7a7addec84"}
+2026-12-22T11:07:46.796+05:30  Registrar  sw-7001-5.x register step.receipt {"kind":"sessionRecordId","id":"odw-aa4ccce4d8b19dac"}
+2026-12-22T11:07:48.222+05:30  Registrar  sw-7001-5.x register step.receipt {"kind":"reviewRecordId","id":"odw-f323ffc54d09ba6c"}
+2026-12-22T11:07:49.508+05:30  Registrar  sw-7001-5.x register step.receipt {"kind":"mergeRecordId","id":"odw-4cb9de209db03972"}
+2026-12-22T11:07:51.109+05:30  Registrar  sw-7001-5.x register step.receipt {"kind":"restRecordId","id":"odw-ae0f9a4ba1a40490"}
+2026-12-22T11:07:52.703+05:30  Registrar  sw-7001-5.x register step.gate {"status":"passed","reasons":[],"recordId":"odw-cf7464491b109abd"}
+2026-12-22T11:07:52.734+05:30  Registrar  sw-7001-5.x register step.done {"pr":4,"url":"https://github.com/angelraph/fastify/pull/4","gate":"passed"}
+2026-12-22T11:07:52.744+05:30  Registrar  sw-7001-5.x register step.done {"workflow":"backport-cell","next":"end","outcome":"registered","reason":"draft PR #4; release gate passed"}
+2026-12-22T11:07:52.828+05:30  system  sw-7027-5.x prepare step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T11:07:52.867+05:30  Surveyor  sw-7027-5.x expose step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T11:07:52.887+05:30  Pilot  sw-7027-5.x pick step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T11:07:52.906+05:30  Wright  sw-7027-5.x resolve step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T11:07:52.929+05:30  Assayer  sw-7027-5.x verify step.start {"workflow":"backport-cell"}
+2026-12-22T11:07:54.654+05:30  Assayer  sw-7027-5.x verify pr.opened {"headSha":"fd5473fe23b7cb2ebda2b2434c22215fa342b0aa","number":5,"url":"https://github.com/angelraph/fastify/pull/5","action":"created"}
+2026-12-22T11:11:42.458+05:30  Assayer  sw-7027-5.x verify step.gate {"headSha":"fd5473fe23b7cb2ebda2b2434c22215fa342b0aa","status":"OK","target":{"pullRequest":"5"},"failedConditions":0,"issues":0}
+2026-12-22T11:11:42.549+05:30  Assayer  sw-7027-5.x verify step.done {"headSha":"fd5473fe23b7cb2ebda2b2434c22215fa342b0aa","tests":"red_to_green","gate":"OK","evidence":"runs/2026-12-21/evidence/sw-7027-5.x/verify.json"}
+2026-12-22T11:11:42.574+05:30  Assayer  sw-7027-5.x verify step.done {"workflow":"backport-cell","next":"continue","headSha":"fd5473fe23b7cb2ebda2b2434c22215fa342b0aa"}
+2026-12-22T11:11:42.606+05:30  Registrar  sw-7027-5.x register step.start {"workflow":"backport-cell"}
+2026-12-22T11:11:43.960+05:30  Registrar  sw-7027-5.x register step.pr {"action":"updated","number":5,"url":"https://github.com/angelraph/fastify/pull/5","draft":true}
+2026-12-22T11:11:45.964+05:30  Registrar  sw-7027-5.x register step.receipt {"kind":"patchRecordId","id":"odw-5a434bb842cc2efb"}
+2026-12-22T11:11:48.085+05:30  Registrar  sw-7027-5.x register step.receipt {"kind":"sessionRecordId","id":"odw-5f7918d13f25b631"}
+2026-12-22T11:11:49.604+05:30  Registrar  sw-7027-5.x register step.receipt {"kind":"reviewRecordId","id":"odw-0f1a8c451e1c0be1"}
+2026-12-22T11:11:51.738+05:30  Registrar  sw-7027-5.x register step.receipt {"kind":"mergeRecordId","id":"odw-8508da046e3d1947"}
+2026-12-22T11:11:53.823+05:30  Registrar  sw-7027-5.x register step.receipt {"kind":"restRecordId","id":"odw-8eb54c1edf182932"}
+2026-12-22T11:11:55.413+05:30  Registrar  sw-7027-5.x register step.gate {"status":"passed","reasons":[],"recordId":"odw-b08a846bed1212a4"}
+2026-12-22T11:11:55.466+05:30  Registrar  sw-7027-5.x register step.done {"pr":5,"url":"https://github.com/angelraph/fastify/pull/5","gate":"passed"}
+2026-12-22T11:11:55.486+05:30  Registrar  sw-7027-5.x register step.done {"workflow":"backport-cell","next":"end","outcome":"registered","reason":"draft PR #5; release gate passed"}
+2026-12-22T11:11:55.524+05:30  system  pass.finished {"newCells":0,"traced":0,"heralded":3,"cellsRun":6,"cellsAdvanced":5,"waiting":0,"cellErrors":1,"deferred":15,"advanced":8,"stopped":false}
+2026-12-22T11:12:40.151+05:30  system  pass.started
+2026-12-22T11:12:41.659+05:30  Harbormaster  scan harbormaster.scan {"since":"2026-12-22T05:27:10.535Z","scannedAt":"2026-12-22T05:42:41.219Z","prs":[],"newCells":[],"refused":[],"status":"ok"}
+2026-12-22T11:12:41.762+05:30  Herald  herald.written {"pr":7001,"path":"runs/2026-12-21/advisories/7001.osv.json","ranges":0}
+2026-12-22T11:12:41.825+05:30  Herald  herald.written {"pr":7027,"path":"runs/2026-12-21/advisories/7027.osv.json","ranges":0}
+2026-12-22T11:12:41.847+05:30  system  sw-6965-5.x prepare step.skip {"workflow":"backport-cell","lastDoneStep":"expose"}
+2026-12-22T11:12:41.899+05:30  Surveyor  sw-6965-5.x expose step.skip {"workflow":"backport-cell","lastDoneStep":"expose"}
+2026-12-22T11:12:41.926+05:30  Pilot  sw-6965-5.x pick step.start {"workflow":"backport-cell"}
+2026-12-22T11:12:42.526+05:30  system  sw-6965-5.x cell.error {"message":"Command failed: /usr/bin/git -c merge.conflictStyle=diff3 cherry-pick -x 4176096a31f5b4c31512c36f578b08a596a72435\nThe previous cherry-pick is now empty, possibly due to conflict resolution.\nIf you wish to commit it anyway, use:\n\n    git commit --allow-empty\n\nOtherwise, please use 'git cherry-pick --skip'\n"}
+2026-12-22T11:12:42.539+05:30  system  sw-7027-4.x prepare step.start {"workflow":"backport-cell"}
+2026-12-22T11:12:43.189+05:30  system  sw-7027-4.x prepare step.done {"workflow":"backport-cell","next":"continue","worktree":"/root/sternway-run/state/worktrees/sw-7027-4.x"}
+2026-12-22T11:12:43.222+05:30  Surveyor  sw-7027-4.x expose step.start {"workflow":"backport-cell"}
+2026-12-22T11:13:53.582+05:30  Surveyor  sw-7027-4.x expose test.setup {"cwd":"/root/sternway-run/state/worktrees/sw-7027-4.x","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":69744,"exitCode":0,"timedOut":false}
+2026-12-22T11:13:54.616+05:30  Surveyor  sw-7027-4.x expose step.done {"workflow":"backport-cell","next":"continue","exposure":"affected","evidence":"runs/2026-12-21/evidence/sw-7027-4.x/expose.json"}
+2026-12-22T11:13:54.717+05:30  Pilot  sw-7027-4.x pick step.start {"workflow":"backport-cell"}
+2026-12-22T11:13:55.488+05:30  Pilot  sw-7027-4.x pick pilot.pick {"result":"conflict","conflictClass":"mechanical","reason":"every conflicted file exists on the line and its hunks differ only by context lines","decidedBy":"rule1","files":["test/reply-code.test.js"]}
+2026-12-22T11:13:55.518+05:30  Pilot  sw-7027-4.x pick step.done {"workflow":"backport-cell","next":"continue","pick":"conflict"}
+2026-12-22T11:13:55.579+05:30  Wright  sw-7027-4.x resolve step.start {"workflow":"backport-cell"}
+2026-12-22T11:14:38.904+05:30  Wright  sw-7027-4.x resolve step.attempt {"attempt":1,"exit":0,"outcome":"ok","sessionId":"sess_c29d67912138f287","subagentSession":"subagent_session_3156ed02-19e7-48f2-b3e9-10b6776d71f8"}
+2026-12-22T11:14:38.995+05:30  Wright  sw-7027-4.x resolve step.done {"commit":"3c90878771ff58b6fdfc68a60ee1e9a5c97a273b","reused":false,"churn":75,"ratio":0.9615384615384616,"exit":0,"sessionId":"sess_c29d67912138f287"}
+2026-12-22T11:14:39.025+05:30  Wright  sw-7027-4.x resolve step.done {"workflow":"backport-cell","next":"continue","resolve":"resolved","commit":"3c90878771ff58b6fdfc68a60ee1e9a5c97a273b"}
+2026-12-22T11:14:39.064+05:30  Assayer  sw-7027-4.x verify step.start {"workflow":"backport-cell"}
+2026-12-22T11:14:39.395+05:30  Assayer  sw-7027-4.x verify test.setup {"cwd":"/root/sternway-run/state/worktrees/sw-7027-4.x","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":true,"ok":true,"durationMs":0,"exitCode":0,"timedOut":false}
+2026-12-22T11:14:40.601+05:30  Assayer  sw-7027-4.x verify step.tests {"headSha":"3c90878771ff58b6fdfc68a60ee1e9a5c97a273b","tests":"red_to_green","red":"expose","greenExit":0,"evidence":"runs/2026-12-21/evidence/sw-7027-4.x/verify.json"}
+2026-12-22T11:14:40.635+05:30  Assayer  sw-7027-4.x verify test.setup {"cwd":"/root/sternway-run/state/worktrees/sw-7027-4.x","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":true,"ok":true,"durationMs":0,"exitCode":0,"timedOut":false}
+2026-12-22T11:15:59.224+05:30  Assayer  sw-7027-4.x verify step.suite {"headSha":"3c90878771ff58b6fdfc68a60ee1e9a5c97a273b","passed":true,"exit":0,"timedOut":false}
+2026-12-22T11:16:02.083+05:30  Assayer  sw-7027-4.x verify step.pushed {"headSha":"3c90878771ff58b6fdfc68a60ee1e9a5c97a273b","branch":"sternway/sw-7027-4.x","result":"pushed"}
+2026-12-22T11:16:04.058+05:30  Assayer  sw-7027-4.x verify pr.opened {"headSha":"3c90878771ff58b6fdfc68a60ee1e9a5c97a273b","number":6,"url":"https://github.com/angelraph/fastify/pull/6","action":"created"}
+2026-12-22T11:26:04.352+05:30  Assayer  sw-7027-4.x verify assayer.wait {"headSha":"3c90878771ff58b6fdfc68a60ee1e9a5c97a273b","reason":"SonarQube has no result for 3c90878771ff58b6fdfc68a60ee1e9a5c97a273b yet: timed out after 600s waiting for the analysis of 3c90878771ff58b6fdfc68a60ee1e9a5c97a273b","target":{"pullRequest":"6"}}
+2026-12-22T11:26:04.417+05:30  Assayer  sw-7027-4.x verify step.done {"workflow":"backport-cell","next":"end","outcome":"waiting","reason":"SonarQube has no result for 3c90878771ff58b6fdfc68a60ee1e9a5c97a273b yet: timed out after 600s waiting for the analysis of 3c90878771ff58b6fdfc68a60ee1e9a5c97a273b"}
+2026-12-22T11:26:04.515+05:30  system  sw-7054-5.x prepare step.start {"workflow":"backport-cell"}
+2026-12-22T11:26:05.114+05:30  system  sw-7054-5.x prepare step.done {"workflow":"backport-cell","next":"continue","worktree":"/root/sternway-run/state/worktrees/sw-7054-5.x"}
+2026-12-22T11:26:05.161+05:30  Surveyor  sw-7054-5.x expose step.start {"workflow":"backport-cell"}
+2026-12-22T11:26:48.303+05:30  Surveyor  sw-7054-5.x expose test.setup {"cwd":"/root/sternway-run/state/worktrees/sw-7054-5.x","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":42353,"exitCode":0,"timedOut":false}
+2026-12-22T11:26:50.472+05:30  Surveyor  sw-7054-5.x expose step.done {"workflow":"backport-cell","next":"continue","exposure":"affected","evidence":"runs/2026-12-21/evidence/sw-7054-5.x/expose.json"}
+2026-12-22T11:26:50.522+05:30  Pilot  sw-7054-5.x pick step.start {"workflow":"backport-cell"}
+2026-12-22T11:26:51.172+05:30  system  sw-7054-5.x cell.error {"message":"Command failed: /usr/bin/git -c merge.conflictStyle=diff3 cherry-pick -x 19d5be0daf1c0daace758efe3ea788f924ca1224\nThe previous cherry-pick is now empty, possibly due to conflict resolution.\nIf you wish to commit it anyway, use:\n\n    git commit --allow-empty\n\nOtherwise, please use 'git cherry-pick --skip'\n"}
+2026-12-22T11:26:51.188+05:30  system  sw-7068-5.x prepare step.start {"workflow":"backport-cell"}
+2026-12-22T11:26:51.473+05:30  system  sw-7068-5.x prepare step.done {"workflow":"backport-cell","next":"continue","worktree":"/root/sternway-run/state/worktrees/sw-7068-5.x"}
+2026-12-22T11:26:51.496+05:30  Surveyor  sw-7068-5.x expose step.start {"workflow":"backport-cell"}
+2026-12-22T11:27:32.764+05:30  Surveyor  sw-7068-5.x expose test.setup {"cwd":"/root/sternway-run/state/worktrees/sw-7068-5.x","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":40774,"exitCode":0,"timedOut":false}
+2026-12-22T11:27:34.965+05:30  Surveyor  sw-7068-5.x expose step.done {"workflow":"backport-cell","next":"continue","exposure":"affected","evidence":"runs/2026-12-21/evidence/sw-7068-5.x/expose.json"}
+2026-12-22T11:27:35.016+05:30  Pilot  sw-7068-5.x pick step.start {"workflow":"backport-cell"}
+2026-12-22T11:27:35.624+05:30  system  sw-7068-5.x cell.error {"message":"Command failed: /usr/bin/git -c merge.conflictStyle=diff3 cherry-pick -x 5c081d4b7237f0eb2db9f1204dc6400e3aa1325e\nThe previous cherry-pick is now empty, possibly due to conflict resolution.\nIf you wish to commit it anyway, use:\n\n    git commit --allow-empty\n\nOtherwise, please use 'git cherry-pick --skip'\n"}
+2026-12-22T11:27:35.698+05:30  system  sw-7089-4.x prepare step.start {"workflow":"backport-cell"}
+2026-12-22T11:27:35.977+05:30  system  sw-7089-4.x prepare step.done {"workflow":"backport-cell","next":"continue","worktree":"/root/sternway-run/state/worktrees/sw-7089-4.x"}
+2026-12-22T11:27:36.011+05:30  Surveyor  sw-7089-4.x expose step.start {"workflow":"backport-cell"}
+2026-12-22T11:28:35.504+05:30  Surveyor  sw-7089-4.x expose test.setup {"cwd":"/root/sternway-run/state/worktrees/sw-7089-4.x","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":59018,"exitCode":0,"timedOut":false}
+2026-12-22T11:28:37.270+05:30  Surveyor  sw-7089-4.x expose step.done {"workflow":"backport-cell","next":"continue","exposure":"affected","evidence":"runs/2026-12-21/evidence/sw-7089-4.x/expose.json"}
+2026-12-22T11:28:37.301+05:30  Pilot  sw-7089-4.x pick step.start {"workflow":"backport-cell"}
+2026-12-22T11:28:38.225+05:30  Pilot  sw-7089-4.x pick pilot.refuse {"code":"FEATURE_ABSENT","detail":"the line has no lib/error-status.js, which the fix changes","decidedBy":"rule2","files":["lib/error-status.js","test/diagnostics-channel/error-status.test.js","test/reply-error.test.js"]}
+2026-12-22T11:28:38.408+05:30  Pilot  sw-7089-4.x pick step.done {"workflow":"backport-cell","next":"end","outcome":"ended","reason":"FEATURE_ABSENT: the line has no lib/error-status.js, which the fix changes"}
+2026-12-22T11:28:38.548+05:30  system  sw-7118-4.x prepare step.start {"workflow":"backport-cell"}
+2026-12-22T11:28:38.930+05:30  system  sw-7118-4.x prepare step.done {"workflow":"backport-cell","next":"continue","worktree":"/root/sternway-run/state/worktrees/sw-7118-4.x"}
+2026-12-22T11:28:38.952+05:30  Surveyor  sw-7118-4.x expose step.start {"workflow":"backport-cell"}
+2026-12-22T11:29:34.129+05:30  Surveyor  sw-7118-4.x expose test.setup {"cwd":"/root/sternway-run/state/worktrees/sw-7118-4.x","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":54744,"exitCode":0,"timedOut":false}
+2026-12-22T11:29:35.275+05:30  Surveyor  sw-7118-4.x expose step.done {"workflow":"backport-cell","next":"continue","exposure":"affected","evidence":"runs/2026-12-21/evidence/sw-7118-4.x/expose.json"}
+2026-12-22T11:29:35.312+05:30  Pilot  sw-7118-4.x pick step.start {"workflow":"backport-cell"}
+2026-12-22T11:29:36.130+05:30  Pilot  sw-7118-4.x pick pilot.refuse {"code":"FEATURE_ABSENT","detail":"the line has no lib/content-type-parser.js, which the fix changes","decidedBy":"rule2","files":["lib/contentTypeParser.js"]}
+2026-12-22T11:29:36.219+05:30  Pilot  sw-7118-4.x pick step.done {"workflow":"backport-cell","next":"end","outcome":"ended","reason":"FEATURE_ABSENT: the line has no lib/content-type-parser.js, which the fix changes"}
+2026-12-22T11:29:36.275+05:30  system  pass.finished {"newCells":0,"traced":0,"heralded":2,"cellsRun":6,"cellsAdvanced":2,"waiting":1,"cellErrors":3,"deferred":10,"advanced":4,"stopped":false}
+2026-12-22T11:32:40.228+05:30  system  pass.started
+2026-12-22T11:32:41.127+05:30  Harbormaster  scan harbormaster.scan {"since":"2026-12-22T05:42:41.219Z","scannedAt":"2026-12-22T06:02:40.874Z","prs":[],"newCells":[],"refused":[],"status":"ok"}
+2026-12-22T11:32:41.230+05:30  Herald  herald.written {"pr":7027,"path":"runs/2026-12-21/advisories/7027.osv.json","ranges":0}
+2026-12-22T11:32:41.278+05:30  system  sw-6965-5.x prepare step.skip {"workflow":"backport-cell","lastDoneStep":"expose"}
+2026-12-22T11:32:41.308+05:30  Surveyor  sw-6965-5.x expose step.skip {"workflow":"backport-cell","lastDoneStep":"expose"}
+2026-12-22T11:32:41.336+05:30  Pilot  sw-6965-5.x pick step.start {"workflow":"backport-cell"}
+2026-12-22T11:32:41.892+05:30  system  sw-6965-5.x cell.error {"message":"Command failed: /usr/bin/git -c merge.conflictStyle=diff3 cherry-pick -x 4176096a31f5b4c31512c36f578b08a596a72435\nThe previous cherry-pick is now empty, possibly due to conflict resolution.\nIf you wish to commit it anyway, use:\n\n    git commit --allow-empty\n\nOtherwise, please use 'git cherry-pick --skip'\n"}
+2026-12-22T11:32:41.925+05:30  system  sw-7027-4.x prepare step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T11:32:41.953+05:30  Surveyor  sw-7027-4.x expose step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T11:32:41.982+05:30  Pilot  sw-7027-4.x pick step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T11:32:42.005+05:30  Wright  sw-7027-4.x resolve step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T11:32:42.028+05:30  Assayer  sw-7027-4.x verify step.start {"workflow":"backport-cell"}
+2026-12-22T11:42:42.393+05:30  Assayer  sw-7027-4.x verify assayer.wait {"headSha":"3c90878771ff58b6fdfc68a60ee1e9a5c97a273b","reason":"SonarQube has no result for 3c90878771ff58b6fdfc68a60ee1e9a5c97a273b yet: timed out after 600s waiting for the analysis of 3c90878771ff58b6fdfc68a60ee1e9a5c97a273b","target":{"pullRequest":"6"}}
+2026-12-22T11:42:42.410+05:30  Assayer  sw-7027-4.x verify step.done {"workflow":"backport-cell","next":"end","outcome":"waiting","reason":"SonarQube has no result for 3c90878771ff58b6fdfc68a60ee1e9a5c97a273b yet: timed out after 600s waiting for the analysis of 3c90878771ff58b6fdfc68a60ee1e9a5c97a273b"}
+2026-12-22T11:42:42.506+05:30  system  sw-7054-5.x prepare step.skip {"workflow":"backport-cell","lastDoneStep":"expose"}
+2026-12-22T11:42:42.586+05:30  Surveyor  sw-7054-5.x expose step.skip {"workflow":"backport-cell","lastDoneStep":"expose"}
+2026-12-22T11:42:42.649+05:30  Pilot  sw-7054-5.x pick step.start {"workflow":"backport-cell"}
+2026-12-22T11:42:43.391+05:30  system  sw-7054-5.x cell.error {"message":"Command failed: /usr/bin/git -c merge.conflictStyle=diff3 cherry-pick -x 19d5be0daf1c0daace758efe3ea788f924ca1224\nThe previous cherry-pick is now empty, possibly due to conflict resolution.\nIf you wish to commit it anyway, use:\n\n    git commit --allow-empty\n\nOtherwise, please use 'git cherry-pick --skip'\n"}
+2026-12-22T11:42:43.414+05:30  system  sw-7068-5.x prepare step.skip {"workflow":"backport-cell","lastDoneStep":"expose"}
+2026-12-22T11:42:43.446+05:30  Surveyor  sw-7068-5.x expose step.skip {"workflow":"backport-cell","lastDoneStep":"expose"}
+2026-12-22T11:42:43.480+05:30  Pilot  sw-7068-5.x pick step.start {"workflow":"backport-cell"}
+2026-12-22T11:42:44.206+05:30  system  sw-7068-5.x cell.error {"message":"Command failed: /usr/bin/git -c merge.conflictStyle=diff3 cherry-pick -x 5c081d4b7237f0eb2db9f1204dc6400e3aa1325e\nThe previous cherry-pick is now empty, possibly due to conflict resolution.\nIf you wish to commit it anyway, use:\n\n    git commit --allow-empty\n\nOtherwise, please use 'git cherry-pick --skip'\n"}
+2026-12-22T11:42:44.251+05:30  system  sw-7124-4.x prepare step.start {"workflow":"backport-cell"}
+2026-12-22T11:42:44.592+05:30  system  sw-7124-4.x prepare step.done {"workflow":"backport-cell","next":"continue","worktree":"/root/sternway-run/state/worktrees/sw-7124-4.x"}
+2026-12-22T11:42:44.626+05:30  Surveyor  sw-7124-4.x expose step.start {"workflow":"backport-cell"}
+2026-12-22T11:43:02.989+05:30  system  process.started {"pid":657650,"command":"night"}
+2026-12-22T11:43:03.041+05:30  system  process.resumed {"night":"2026-12-21","pass":4}
+2026-12-22T11:43:03.052+05:30  system  lock.takeover {"stalePid":626954,"lock":"state/night.lock"}
+2026-12-22T11:52:40.189+05:30  system  pass.started
+2026-12-22T11:52:41.702+05:30  Harbormaster  scan harbormaster.scan {"since":"2026-12-22T06:02:40.874Z","scannedAt":"2026-12-22T06:22:41.276Z","prs":[],"newCells":[],"refused":[],"status":"ok"}
+2026-12-22T11:52:42.101+05:30  Herald  herald.skipped {"pr":7027,"reason":"unchanged","path":"runs/2026-12-21/advisories/7027.osv.json"}
+2026-12-22T11:52:42.314+05:30  system  sw-6965-5.x prepare step.skip {"workflow":"backport-cell","lastDoneStep":"expose"}
+2026-12-22T11:52:42.366+05:30  Surveyor  sw-6965-5.x expose step.skip {"workflow":"backport-cell","lastDoneStep":"expose"}
+2026-12-22T11:52:42.438+05:30  Pilot  sw-6965-5.x pick step.start {"workflow":"backport-cell"}
+2026-12-22T11:52:43.262+05:30  Pilot  sw-6965-5.x pick pilot.refuse {"code":"PICK_EMPTY","detail":"the fix's change is already on 5.x, but its test fails there; needs a person","files":[]}
+2026-12-22T11:52:43.314+05:30  Pilot  sw-6965-5.x pick step.done {"workflow":"backport-cell","next":"end","outcome":"ended","reason":"PICK_EMPTY: the fix's change is already on 5.x, but its test fails there; needs a person"}
+2026-12-22T11:52:43.406+05:30  system  sw-7027-4.x prepare step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T11:52:43.553+05:30  Surveyor  sw-7027-4.x expose step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T11:52:43.606+05:30  Pilot  sw-7027-4.x pick step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T11:52:43.669+05:30  Wright  sw-7027-4.x resolve step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T11:52:43.765+05:30  Assayer  sw-7027-4.x verify step.start {"workflow":"backport-cell"}
+2026-12-22T12:02:44.362+05:30  Assayer  sw-7027-4.x verify assayer.wait {"headSha":"3c90878771ff58b6fdfc68a60ee1e9a5c97a273b","reason":"SonarQube has no result for 3c90878771ff58b6fdfc68a60ee1e9a5c97a273b yet: timed out after 600s waiting for the analysis of 3c90878771ff58b6fdfc68a60ee1e9a5c97a273b","target":{"pullRequest":"6"}}
+2026-12-22T12:02:44.383+05:30  Assayer  sw-7027-4.x verify step.done {"workflow":"backport-cell","next":"end","outcome":"waiting","reason":"SonarQube has no result for 3c90878771ff58b6fdfc68a60ee1e9a5c97a273b yet: timed out after 600s waiting for the analysis of 3c90878771ff58b6fdfc68a60ee1e9a5c97a273b"}
+2026-12-22T12:02:44.433+05:30  system  sw-7054-5.x prepare step.skip {"workflow":"backport-cell","lastDoneStep":"expose"}
+2026-12-22T12:02:44.460+05:30  Surveyor  sw-7054-5.x expose step.skip {"workflow":"backport-cell","lastDoneStep":"expose"}
+2026-12-22T12:02:44.504+05:30  Pilot  sw-7054-5.x pick step.start {"workflow":"backport-cell"}
+2026-12-22T12:02:45.207+05:30  Pilot  sw-7054-5.x pick pilot.refuse {"code":"PICK_EMPTY","detail":"the fix's change is already on 5.x, but its test fails there; needs a person","files":[]}
+2026-12-22T12:02:45.236+05:30  Pilot  sw-7054-5.x pick step.done {"workflow":"backport-cell","next":"end","outcome":"ended","reason":"PICK_EMPTY: the fix's change is already on 5.x, but its test fails there; needs a person"}
+2026-12-22T12:02:45.295+05:30  system  sw-7068-5.x prepare step.skip {"workflow":"backport-cell","lastDoneStep":"expose"}
+2026-12-22T12:02:45.337+05:30  Surveyor  sw-7068-5.x expose step.skip {"workflow":"backport-cell","lastDoneStep":"expose"}
+2026-12-22T12:02:45.367+05:30  Pilot  sw-7068-5.x pick step.start {"workflow":"backport-cell"}
+2026-12-22T12:02:46.082+05:30  Pilot  sw-7068-5.x pick pilot.refuse {"code":"PICK_EMPTY","detail":"the fix's change is already on 5.x, but its test fails there; needs a person","files":[]}
+2026-12-22T12:02:46.156+05:30  Pilot  sw-7068-5.x pick step.done {"workflow":"backport-cell","next":"end","outcome":"ended","reason":"PICK_EMPTY: the fix's change is already on 5.x, but its test fails there; needs a person"}
+2026-12-22T12:02:46.245+05:30  system  sw-7124-4.x process.resumed {"cell":"sw-7124-4.x","fromStep":"expose"}
+2026-12-22T12:02:46.283+05:30  Surveyor  sw-7124-4.x expose step.start {"workflow":"backport-cell"}
+2026-12-22T12:03:48.350+05:30  Surveyor  sw-7124-4.x expose test.setup {"cwd":"/root/sternway-run/state/worktrees/sw-7124-4.x","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":56132,"exitCode":0,"timedOut":false}
+2026-12-22T12:03:59.718+05:30  Surveyor  sw-7124-4.x expose step.done {"workflow":"backport-cell","next":"continue","exposure":"affected","evidence":"runs/2026-12-21/evidence/sw-7124-4.x/expose.json"}
+2026-12-22T12:03:59.755+05:30  Pilot  sw-7124-4.x pick step.start {"workflow":"backport-cell"}
+2026-12-22T12:05:00.479+05:30  Pilot  sw-7124-4.x pick pilot.pick {"result":"conflict","conflictClass":"semantic","reason":"classifier gave no usable answer (timed out after 60000 ms); treated as semantic","decidedBy":"fallback","files":["lib/decorate.js","test/decorator.test.js"]}
+2026-12-22T12:05:00.646+05:30  Pilot  sw-7124-4.x pick step.done {"workflow":"backport-cell","next":"continue","pick":"conflict"}
+2026-12-22T12:05:00.707+05:30  Wright  sw-7124-4.x resolve step.start {"workflow":"backport-cell"}
+2026-12-22T12:05:33.270+05:30  Wright  sw-7124-4.x resolve step.attempt {"attempt":1,"exit":0,"outcome":"ok","sessionId":"sess_1494bd09e58ab401","subagentSession":"subagent_session_1c8320c8-03aa-432d-aa17-3dbc510e4d29"}
+2026-12-22T12:05:33.527+05:30  Wright  sw-7124-4.x resolve step.refused {"code":"TIRION_FAILED","detail":"Tirion exited 0 without a new commit carrying \"Sternway-Cell: sw-7124-4.x\""}
+2026-12-22T12:05:33.553+05:30  Wright  sw-7124-4.x resolve step.done {"workflow":"backport-cell","next":"end","outcome":"ended","reason":"TIRION_FAILED: Tirion exited 0 without a new commit carrying \"Sternway-Cell: sw-7124-4.x\""}
+2026-12-22T12:05:33.607+05:30  system  sw-7183-4.x prepare step.start {"workflow":"backport-cell"}
+2026-12-22T12:05:33.946+05:30  system  sw-7183-4.x prepare step.done {"workflow":"backport-cell","next":"continue","worktree":"/root/sternway-run/state/worktrees/sw-7183-4.x"}
+2026-12-22T12:05:33.989+05:30  Surveyor  sw-7183-4.x expose step.start {"workflow":"backport-cell"}
+2026-12-22T12:06:34.437+05:30  Surveyor  sw-7183-4.x expose test.setup {"cwd":"/root/sternway-run/state/worktrees/sw-7183-4.x","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":59976,"exitCode":0,"timedOut":false}
+2026-12-22T12:06:36.524+05:30  Surveyor  sw-7183-4.x expose step.done {"workflow":"backport-cell","next":"continue","exposure":"affected","evidence":"runs/2026-12-21/evidence/sw-7183-4.x/expose.json"}
+2026-12-22T12:06:36.566+05:30  Pilot  sw-7183-4.x pick step.start {"workflow":"backport-cell"}
+2026-12-22T12:07:37.299+05:30  Pilot  sw-7183-4.x pick pilot.pick {"result":"conflict","conflictClass":"semantic","reason":"classifier gave no usable answer (timed out after 60000 ms); treated as semantic","decidedBy":"fallback","files":["lib/validation.js","test/schema-validation.test.js"]}
+2026-12-22T12:07:37.389+05:30  Pilot  sw-7183-4.x pick step.done {"workflow":"backport-cell","next":"continue","pick":"conflict"}
+2026-12-22T12:07:37.450+05:30  Wright  sw-7183-4.x resolve step.start {"workflow":"backport-cell"}
+2026-12-22T12:08:33.017+05:30  Wright  sw-7183-4.x resolve step.attempt {"attempt":1,"exit":0,"outcome":"ok","sessionId":"sess_b2c28120840d9f8c","subagentSession":"subagent_session_39169736-2319-4896-a024-1cb162528ee2"}
+2026-12-22T12:08:33.118+05:30  Wright  sw-7183-4.x resolve step.done {"commit":"958e92f99965ceec8e70677d369a1e80c6440157","reused":false,"churn":86,"ratio":0.6935483870967742,"exit":0,"sessionId":"sess_b2c28120840d9f8c"}
+2026-12-22T12:08:33.134+05:30  Wright  sw-7183-4.x resolve step.done {"workflow":"backport-cell","next":"continue","resolve":"resolved","commit":"958e92f99965ceec8e70677d369a1e80c6440157"}
+2026-12-22T12:08:33.179+05:30  Assayer  sw-7183-4.x verify step.start {"workflow":"backport-cell"}
+2026-12-22T12:08:33.434+05:30  Assayer  sw-7183-4.x verify test.setup {"cwd":"/root/sternway-run/state/worktrees/sw-7183-4.x","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":true,"ok":true,"durationMs":0,"exitCode":0,"timedOut":false}
+2026-12-22T12:08:35.661+05:30  Assayer  sw-7183-4.x verify step.tests {"headSha":"958e92f99965ceec8e70677d369a1e80c6440157","tests":"red_to_green","red":"expose","greenExit":0,"evidence":"runs/2026-12-21/evidence/sw-7183-4.x/verify.json"}
+2026-12-22T12:08:35.698+05:30  Assayer  sw-7183-4.x verify test.setup {"cwd":"/root/sternway-run/state/worktrees/sw-7183-4.x","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":true,"ok":true,"durationMs":0,"exitCode":0,"timedOut":false}
+2026-12-22T12:09:40.949+05:30  Assayer  sw-7183-4.x verify step.suite {"headSha":"958e92f99965ceec8e70677d369a1e80c6440157","passed":true,"exit":0,"timedOut":false}
+2026-12-22T12:09:43.445+05:30  Assayer  sw-7183-4.x verify step.pushed {"headSha":"958e92f99965ceec8e70677d369a1e80c6440157","branch":"sternway/sw-7183-4.x","result":"pushed"}
+2026-12-22T12:09:45.258+05:30  Assayer  sw-7183-4.x verify pr.opened {"headSha":"958e92f99965ceec8e70677d369a1e80c6440157","number":7,"url":"https://github.com/angelraph/fastify/pull/7","action":"created"}
+2026-12-22T12:19:45.427+05:30  Assayer  sw-7183-4.x verify assayer.wait {"headSha":"958e92f99965ceec8e70677d369a1e80c6440157","reason":"SonarQube has no result for 958e92f99965ceec8e70677d369a1e80c6440157 yet: timed out after 600s waiting for the analysis of 958e92f99965ceec8e70677d369a1e80c6440157","target":{"pullRequest":"7"}}
+2026-12-22T12:19:45.448+05:30  Assayer  sw-7183-4.x verify step.done {"workflow":"backport-cell","next":"end","outcome":"waiting","reason":"SonarQube has no result for 958e92f99965ceec8e70677d369a1e80c6440157 yet: timed out after 600s waiting for the analysis of 958e92f99965ceec8e70677d369a1e80c6440157"}
+2026-12-22T12:19:45.499+05:30  system  pass.finished {"newCells":0,"traced":0,"heralded":0,"cellsRun":6,"cellsAdvanced":4,"waiting":2,"cellErrors":0,"deferred":8,"advanced":4,"stopped":false}
+2026-12-22T12:19:45.521+05:30  system  pass.late {"slot":5,"scheduledAt":"2026-12-22T06:42:40.070Z","lateByMs":425449}
+2026-12-22T12:19:45.530+05:30  system  pass.started
+2026-12-22T12:19:46.431+05:30  Harbormaster  scan harbormaster.scan {"since":"2026-12-22T06:22:41.276Z","scannedAt":"2026-12-22T06:49:46.166Z","prs":[],"newCells":[],"refused":[],"status":"ok"}
+2026-12-22T12:19:46.601+05:30  Herald  herald.written {"pr":7183,"path":"runs/2026-12-21/advisories/7183.osv.json","ranges":0}
+2026-12-22T12:19:46.622+05:30  system  sw-7027-4.x prepare step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T12:19:46.663+05:30  Surveyor  sw-7027-4.x expose step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T12:19:46.700+05:30  Pilot  sw-7027-4.x pick step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T12:19:46.732+05:30  Wright  sw-7027-4.x resolve step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T12:19:46.766+05:30  Assayer  sw-7027-4.x verify step.start {"workflow":"backport-cell"}
+2026-12-22T12:29:47.130+05:30  Assayer  sw-7027-4.x verify assayer.wait {"headSha":"3c90878771ff58b6fdfc68a60ee1e9a5c97a273b","reason":"SonarQube has no result for 3c90878771ff58b6fdfc68a60ee1e9a5c97a273b yet: timed out after 600s waiting for the analysis of 3c90878771ff58b6fdfc68a60ee1e9a5c97a273b","target":{"pullRequest":"6"}}
+2026-12-22T12:29:47.143+05:30  Assayer  sw-7027-4.x verify step.done {"workflow":"backport-cell","next":"end","outcome":"waiting","reason":"SonarQube has no result for 3c90878771ff58b6fdfc68a60ee1e9a5c97a273b yet: timed out after 600s waiting for the analysis of 3c90878771ff58b6fdfc68a60ee1e9a5c97a273b"}
+2026-12-22T12:29:47.200+05:30  system  sw-7183-4.x prepare step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T12:29:47.224+05:30  Surveyor  sw-7183-4.x expose step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T12:29:47.288+05:30  Pilot  sw-7183-4.x pick step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T12:29:47.315+05:30  Wright  sw-7183-4.x resolve step.skip {"workflow":"backport-cell","lastDoneStep":"resolve"}
+2026-12-22T12:29:47.348+05:30  Assayer  sw-7183-4.x verify step.start {"workflow":"backport-cell"}
+2026-12-22T12:39:47.760+05:30  Assayer  sw-7183-4.x verify assayer.wait {"headSha":"958e92f99965ceec8e70677d369a1e80c6440157","reason":"SonarQube has no result for 958e92f99965ceec8e70677d369a1e80c6440157 yet: timed out after 600s waiting for the analysis of 958e92f99965ceec8e70677d369a1e80c6440157","target":{"pullRequest":"7"}}
+2026-12-22T12:39:47.782+05:30  Assayer  sw-7183-4.x verify step.done {"workflow":"backport-cell","next":"end","outcome":"waiting","reason":"SonarQube has no result for 958e92f99965ceec8e70677d369a1e80c6440157 yet: timed out after 600s waiting for the analysis of 958e92f99965ceec8e70677d369a1e80c6440157"}
+2026-12-22T12:39:47.837+05:30  system  sw-7233-5.x prepare step.start {"workflow":"backport-cell"}
+2026-12-22T12:39:48.153+05:30  system  sw-7233-5.x prepare step.done {"workflow":"backport-cell","next":"continue","worktree":"/root/sternway-run/state/worktrees/sw-7233-5.x"}
+2026-12-22T12:39:48.189+05:30  Surveyor  sw-7233-5.x expose step.start {"workflow":"backport-cell"}
+2026-12-22T12:40:28.961+05:30  Surveyor  sw-7233-5.x expose test.setup {"cwd":"/root/sternway-run/state/worktrees/sw-7233-5.x","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":40271,"exitCode":0,"timedOut":false}
+2026-12-22T12:40:30.256+05:30  Surveyor  sw-7233-5.x expose step.done {"workflow":"backport-cell","next":"continue","exposure":"affected","evidence":"runs/2026-12-21/evidence/sw-7233-5.x/expose.json"}
+2026-12-22T12:40:30.301+05:30  Pilot  sw-7233-5.x pick step.start {"workflow":"backport-cell"}
+2026-12-22T12:40:30.705+05:30  Pilot  sw-7233-5.x pick pilot.pick {"result":"clean","sha":"f262533027ad02b7c6f0afb3174e08daf74c5720","reused":false}
+2026-12-22T12:40:30.735+05:30  Pilot  sw-7233-5.x pick step.done {"workflow":"backport-cell","next":"continue","pick":"clean"}
+2026-12-22T12:40:30.765+05:30  Wright  sw-7233-5.x resolve step.start {"workflow":"backport-cell"}
+2026-12-22T12:40:30.793+05:30  Wright  sw-7233-5.x resolve step.done {"workflow":"backport-cell","next":"continue","resolve":"skipped","reason":"clean pick"}
+2026-12-22T12:40:30.839+05:30  Assayer  sw-7233-5.x verify step.start {"workflow":"backport-cell"}
+2026-12-22T12:40:31.077+05:30  Assayer  sw-7233-5.x verify test.setup {"cwd":"/root/sternway-run/state/worktrees/sw-7233-5.x","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":true,"ok":true,"durationMs":0,"exitCode":0,"timedOut":false}
+2026-12-22T12:40:32.228+05:30  Assayer  sw-7233-5.x verify step.tests {"headSha":"f262533027ad02b7c6f0afb3174e08daf74c5720","tests":"red_to_green","red":"expose","greenExit":0,"evidence":"runs/2026-12-21/evidence/sw-7233-5.x/verify.json"}
+2026-12-22T12:40:32.255+05:30  Assayer  sw-7233-5.x verify test.setup {"cwd":"/root/sternway-run/state/worktrees/sw-7233-5.x","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":true,"ok":true,"durationMs":0,"exitCode":0,"timedOut":false}
+2026-12-22T12:41:40.196+05:30  Assayer  sw-7233-5.x verify step.suite {"headSha":"f262533027ad02b7c6f0afb3174e08daf74c5720","passed":true,"exit":0,"timedOut":false}
+2026-12-22T12:41:42.786+05:30  Assayer  sw-7233-5.x verify step.pushed {"headSha":"f262533027ad02b7c6f0afb3174e08daf74c5720","branch":"sternway/sw-7233-5.x","result":"pushed"}
+2026-12-22T12:41:44.836+05:30  Assayer  sw-7233-5.x verify pr.opened {"headSha":"f262533027ad02b7c6f0afb3174e08daf74c5720","number":8,"url":"https://github.com/angelraph/fastify/pull/8","action":"created"}
+2026-12-22T12:51:45.061+05:30  Assayer  sw-7233-5.x verify assayer.wait {"headSha":"f262533027ad02b7c6f0afb3174e08daf74c5720","reason":"SonarQube has no result for f262533027ad02b7c6f0afb3174e08daf74c5720 yet: timed out after 600s waiting for the analysis of f262533027ad02b7c6f0afb3174e08daf74c5720","target":{"pullRequest":"8"}}
+2026-12-22T12:51:45.092+05:30  Assayer  sw-7233-5.x verify step.done {"workflow":"backport-cell","next":"end","outcome":"waiting","reason":"SonarQube has no result for f262533027ad02b7c6f0afb3174e08daf74c5720 yet: timed out after 600s waiting for the analysis of f262533027ad02b7c6f0afb3174e08daf74c5720"}
+2026-12-22T12:51:45.176+05:30  system  sw-7233-4.x prepare step.start {"workflow":"backport-cell"}
+2026-12-22T12:51:45.828+05:30  system  sw-7233-4.x prepare step.done {"workflow":"backport-cell","next":"continue","worktree":"/root/sternway-run/state/worktrees/sw-7233-4.x"}
+2026-12-22T12:51:45.890+05:30  Surveyor  sw-7233-4.x expose step.start {"workflow":"backport-cell"}
+2026-12-22T12:52:48.987+05:30  Surveyor  sw-7233-4.x expose test.setup {"cwd":"/root/sternway-run/state/worktrees/sw-7233-4.x","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":62649,"exitCode":0,"timedOut":false}
+2026-12-22T12:52:50.201+05:30  Surveyor  sw-7233-4.x expose step.done {"workflow":"backport-cell","next":"continue","exposure":"affected","evidence":"runs/2026-12-21/evidence/sw-7233-4.x/expose.json"}
+2026-12-22T12:52:50.235+05:30  Pilot  sw-7233-4.x pick step.start {"workflow":"backport-cell"}
+2026-12-22T12:53:51.078+05:30  Pilot  sw-7233-4.x pick pilot.pick {"result":"conflict","conflictClass":"semantic","reason":"classifier gave no usable answer (timed out after 60000 ms); treated as semantic","decidedBy":"fallback","files":["docs/Reference/Server.md","fastify.js","test/router-options.test.js"]}
+2026-12-22T12:53:51.270+05:30  Pilot  sw-7233-4.x pick step.done {"workflow":"backport-cell","next":"continue","pick":"conflict"}
+2026-12-22T12:53:51.375+05:30  Wright  sw-7233-4.x resolve step.start {"workflow":"backport-cell"}
+2026-12-22T12:54:23.171+05:30  Wright  sw-7233-4.x resolve step.attempt {"attempt":1,"exit":0,"outcome":"ok","sessionId":"sess_61bea7930c2c2779","subagentSession":"subagent_session_4d1e5985-a0e9-4281-8cd5-e25a9dcd81b5"}
+2026-12-22T12:54:23.433+05:30  Wright  sw-7233-4.x resolve step.refused {"code":"TIRION_FAILED","detail":"Tirion exited 0 without a new commit carrying \"Sternway-Cell: sw-7233-4.x\""}
+2026-12-22T12:54:23.448+05:30  Wright  sw-7233-4.x resolve step.done {"workflow":"backport-cell","next":"end","outcome":"ended","reason":"TIRION_FAILED: Tirion exited 0 without a new commit carrying \"Sternway-Cell: sw-7233-4.x\""}
+2026-12-22T12:54:23.505+05:30  system  sw-7250-5.x prepare step.start {"workflow":"backport-cell"}
+2026-12-22T12:54:23.820+05:30  system  sw-7250-5.x prepare step.done {"workflow":"backport-cell","next":"continue","worktree":"/root/sternway-run/state/worktrees/sw-7250-5.x"}
+2026-12-22T12:54:23.849+05:30  Surveyor  sw-7250-5.x expose step.start {"workflow":"backport-cell"}
+2026-12-22T12:55:04.389+05:30  Surveyor  sw-7250-5.x expose test.setup {"cwd":"/root/sternway-run/state/worktrees/sw-7250-5.x","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":39709,"exitCode":0,"timedOut":false}
+2026-12-22T12:55:06.537+05:30  Surveyor  sw-7250-5.x expose step.done {"workflow":"backport-cell","next":"continue","exposure":"affected","evidence":"runs/2026-12-21/evidence/sw-7250-5.x/expose.json"}
+2026-12-22T12:55:06.923+05:30  Pilot  sw-7250-5.x pick step.start {"workflow":"backport-cell"}
+2026-12-22T12:55:59.169+05:30  Pilot  sw-7250-5.x pick pilot.pick {"result":"conflict","conflictClass":"semantic","reason":"Deciding the behavior of caseSensitive router option with and without routerOptions specified.","decidedBy":"model","files":["test/router-options.test.js"]}
+2026-12-22T12:55:59.235+05:30  Pilot  sw-7250-5.x pick step.done {"workflow":"backport-cell","next":"continue","pick":"conflict"}
+2026-12-22T12:55:59.291+05:30  Wright  sw-7250-5.x resolve step.start {"workflow":"backport-cell"}
+2026-12-22T12:56:30.046+05:30  Wright  sw-7250-5.x resolve step.attempt {"attempt":1,"exit":0,"outcome":"ok","sessionId":"sess_28c34a705fb6381c","subagentSession":"subagent_session_91dd7136-a8a2-40df-99eb-3000303c5385"}
+2026-12-22T12:56:30.210+05:30  Wright  sw-7250-5.x resolve step.done {"commit":"6decdf4c09f9046cbad8af2b49b9edf97e02f083","reused":false,"churn":0,"ratio":0,"exit":0,"sessionId":"sess_28c34a705fb6381c"}
+2026-12-22T12:56:30.220+05:30  Wright  sw-7250-5.x resolve step.done {"workflow":"backport-cell","next":"continue","resolve":"resolved","commit":"6decdf4c09f9046cbad8af2b49b9edf97e02f083"}
+2026-12-22T12:56:30.341+05:30  Assayer  sw-7250-5.x verify step.start {"workflow":"backport-cell"}
+2026-12-22T12:56:30.724+05:30  Assayer  sw-7250-5.x verify test.setup {"cwd":"/root/sternway-run/state/worktrees/sw-7250-5.x","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":true,"ok":true,"durationMs":0,"exitCode":0,"timedOut":false}
+2026-12-22T12:56:32.107+05:30  Assayer  sw-7250-5.x verify step.tests {"headSha":"6decdf4c09f9046cbad8af2b49b9edf97e02f083","tests":"red_to_green","red":"expose","greenExit":0,"evidence":"runs/2026-12-21/evidence/sw-7250-5.x/verify.json"}
+2026-12-22T12:56:32.147+05:30  Assayer  sw-7250-5.x verify test.setup {"cwd":"/root/sternway-run/state/worktrees/sw-7250-5.x","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":true,"ok":true,"durationMs":0,"exitCode":0,"timedOut":false}
+2026-12-22T12:57:41.587+05:30  Assayer  sw-7250-5.x verify step.suite {"headSha":"6decdf4c09f9046cbad8af2b49b9edf97e02f083","passed":true,"exit":0,"timedOut":false}
+2026-12-22T12:57:44.959+05:30  Assayer  sw-7250-5.x verify step.pushed {"headSha":"6decdf4c09f9046cbad8af2b49b9edf97e02f083","branch":"sternway/sw-7250-5.x","result":"pushed"}
+2026-12-22T12:57:46.555+05:30  Assayer  sw-7250-5.x verify pr.opened {"headSha":"6decdf4c09f9046cbad8af2b49b9edf97e02f083","number":9,"url":"https://github.com/angelraph/fastify/pull/9","action":"created"}
+2026-12-22T13:07:46.759+05:30  Assayer  sw-7250-5.x verify assayer.wait {"headSha":"6decdf4c09f9046cbad8af2b49b9edf97e02f083","reason":"SonarQube has no result for 6decdf4c09f9046cbad8af2b49b9edf97e02f083 yet: timed out after 600s waiting for the analysis of 6decdf4c09f9046cbad8af2b49b9edf97e02f083","target":{"pullRequest":"9"}}
+2026-12-22T13:07:46.797+05:30  Assayer  sw-7250-5.x verify step.done {"workflow":"backport-cell","next":"end","outcome":"waiting","reason":"SonarQube has no result for 6decdf4c09f9046cbad8af2b49b9edf97e02f083 yet: timed out after 600s waiting for the analysis of 6decdf4c09f9046cbad8af2b49b9edf97e02f083"}
+2026-12-22T13:07:47.019+05:30  system  sw-7250-4.x prepare step.start {"workflow":"backport-cell"}
+2026-12-22T13:07:47.404+05:30  system  sw-7250-4.x prepare step.done {"workflow":"backport-cell","next":"continue","worktree":"/root/sternway-run/state/worktrees/sw-7250-4.x"}
+2026-12-22T13:07:47.436+05:30  Surveyor  sw-7250-4.x expose step.start {"workflow":"backport-cell"}
+2026-12-22T13:08:46.193+05:30  Surveyor  sw-7250-4.x expose test.setup {"cwd":"/root/sternway-run/state/worktrees/sw-7250-4.x","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":false,"ok":true,"durationMs":58283,"exitCode":0,"timedOut":false}
+2026-12-22T13:08:47.855+05:30  Surveyor  sw-7250-4.x expose step.done {"workflow":"backport-cell","next":"continue","exposure":"affected","evidence":"runs/2026-12-21/evidence/sw-7250-4.x/expose.json"}
+2026-12-22T13:08:47.917+05:30  Pilot  sw-7250-4.x pick step.start {"workflow":"backport-cell"}
+2026-12-22T13:09:48.627+05:30  Pilot  sw-7250-4.x pick pilot.pick {"result":"conflict","conflictClass":"semantic","reason":"classifier gave no usable answer (timed out after 60000 ms); treated as semantic","decidedBy":"fallback","files":["fastify.js"]}
+2026-12-22T13:09:48.721+05:30  Pilot  sw-7250-4.x pick step.done {"workflow":"backport-cell","next":"continue","pick":"conflict"}
+2026-12-22T13:09:48.772+05:30  Wright  sw-7250-4.x resolve step.start {"workflow":"backport-cell"}
+2026-12-22T13:10:55.645+05:30  Wright  sw-7250-4.x resolve step.attempt {"attempt":1,"exit":0,"outcome":"ok","sessionId":"sess_80c80b17c41aacea","subagentSession":"subagent_session_e2021c6c-7536-424f-a988-69ee1dfefd77"}
+2026-12-22T13:10:55.706+05:30  Wright  sw-7250-4.x resolve step.done {"commit":"a6686bea3b9ae071efcec2452f67b56dd98d019b","reused":false,"churn":31,"ratio":0.8611111111111112,"exit":0,"sessionId":"sess_80c80b17c41aacea"}
+2026-12-22T13:10:55.715+05:30  Wright  sw-7250-4.x resolve step.done {"workflow":"backport-cell","next":"continue","resolve":"resolved","commit":"a6686bea3b9ae071efcec2452f67b56dd98d019b"}
+2026-12-22T13:10:55.748+05:30  Assayer  sw-7250-4.x verify step.start {"workflow":"backport-cell"}
+2026-12-22T13:10:55.985+05:30  Assayer  sw-7250-4.x verify test.setup {"cwd":"/root/sternway-run/state/worktrees/sw-7250-4.x","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":true,"ok":true,"durationMs":0,"exitCode":0,"timedOut":false}
+2026-12-22T13:10:57.126+05:30  Assayer  sw-7250-4.x verify step.tests {"headSha":"a6686bea3b9ae071efcec2452f67b56dd98d019b","tests":"red_to_green","red":"expose","greenExit":0,"evidence":"runs/2026-12-21/evidence/sw-7250-4.x/verify.json"}
+2026-12-22T13:10:57.174+05:30  Assayer  sw-7250-4.x verify test.setup {"cwd":"/root/sternway-run/state/worktrees/sw-7250-4.x","command":"npm install --no-audit --no-fund --ignore-scripts --prefer-offline --loglevel=error","cached":true,"ok":true,"durationMs":0,"exitCode":0,"timedOut":false}
+2026-12-22T13:12:02.981+05:30  Assayer  sw-7250-4.x verify step.suite {"headSha":"a6686bea3b9ae071efcec2452f67b56dd98d019b","passed":true,"exit":0,"timedOut":false}
+2026-12-22T13:12:05.959+05:30  Assayer  sw-7250-4.x verify step.pushed {"headSha":"a6686bea3b9ae071efcec2452f67b56dd98d019b","branch":"sternway/sw-7250-4.x","result":"pushed"}
+2026-12-22T13:12:07.808+05:30  Assayer  sw-7250-4.x verify pr.opened {"headSha":"a6686bea3b9ae071efcec2452f67b56dd98d019b","number":10,"url":"https://github.com/angelraph/fastify/pull/10","action":"created"}
+2026-12-22T13:22:08.017+05:30  Assayer  sw-7250-4.x verify assayer.wait {"headSha":"a6686bea3b9ae071efcec2452f67b56dd98d019b","reason":"SonarQube has no result for a6686bea3b9ae071efcec2452f67b56dd98d019b yet: timed out after 600s waiting for the analysis of a6686bea3b9ae071efcec2452f67b56dd98d019b","target":{"pullRequest":"10"}}
+2026-12-22T13:22:08.041+05:30  Assayer  sw-7250-4.x verify step.done {"workflow":"backport-cell","next":"end","outcome":"waiting","reason":"SonarQube has no result for a6686bea3b9ae071efcec2452f67b56dd98d019b yet: timed out after 600s waiting for the analysis of a6686bea3b9ae071efcec2452f67b56dd98d019b"}
+2026-12-22T13:22:08.309+05:30  system  pass.finished {"newCells":0,"traced":0,"heralded":1,"cellsRun":6,"cellsAdvanced":1,"waiting":5,"cellErrors":0,"deferred":4,"advanced":2,"stopped":false}
+2026-12-22T13:22:08.422+05:30  system  night.end {"passes":6}
+2026-12-22T13:22:08.537+05:30  Purser  line.health {"line":"5.x","status":"unknown","reason":"SonarQube Cloud api/qualitygates/project_status returned HTTP 404"}
+2026-12-22T13:22:08.577+05:30  Purser  line.health {"line":"4.x","status":"unknown","reason":"SonarQube Cloud api/qualitygates/project_status returned HTTP 404"}
+2026-12-22T13:23:08.915+05:30  Purser  purser.model {"result":"fallback","reason":"timed out after 60000 ms"}
+2026-12-22T13:23:09.033+05:30  Purser  purser.written {"path":"runs/2026-12-21/morning-report.md"}
+2026-12-22T13:23:09.050+05:30  Purser  purser.comment {"result":"skipped","reason":"no report.issueNumber in the config"}

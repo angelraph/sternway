@@ -1,36 +1,93 @@
 # Sternway
 
+**Every fix reaches every release line that needs it. By morning, with proof.**
+
 [![CI](https://github.com/angelraph/sternway/actions/workflows/ci.yml/badge.svg)](https://github.com/angelraph/sternway/actions/workflows/ci.yml)
 [![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=angelraph_sternway&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=angelraph_sternway)
 
-When a fix lands on `main`, projects that support older release lines (`5.x`, `4.x`) rarely know which of those lines really have the bug, which released versions ship it, or which commit introduced it. Sternway answers by execution: it runs the fix's own test on each line and back through history, and [Tirion](https://www.tirioncode.com) writes the backports where a cherry-pick conflicts. SonarQube decides what reaches a human, and Sternway never merges anything: every result is a draft PR, an advisory draft or a line in the morning report.
+[**Night Console: angelraph.github.io/sternway**](https://angelraph.github.io/sternway/) · [**Demo film**](video/README.md) · [SonarQube Cloud](https://sonarcloud.io/summary/overall?id=angelraph_sternway) · [The night's run log](runs/) · [Submission](SUBMISSION.md) · [Trust rules](docs/TRUST.md) · [Design](docs/SPEC.md) · [Internal review](AUDIT.md)
 
-The design is in [docs/SPEC.md](docs/SPEC.md).
+[![The Night Console landing page](media/landing.png)](https://angelraph.github.io/sternway/)
 
-## Verify it yourself
+When a fix lands on `main`, a project that still supports older release lines has homework. Which of those lines have the bug? Which published versions ship it? Which commit brought it in? Who writes the backport when the cherry-pick conflicts? Sternway does that homework overnight. It answers each question by running the fix's own test, has [Tirion](https://www.tirioncode.com) write the backports, lets SonarQube decide what reaches a person, and never merges anything.
 
-One command, from a fresh clone, reading only committed files (plus GitHub when it can):
+## At a glance
+
+| | |
+|---|---|
+| **What it does** | For each merged fix: finds where the bug came from, proves which release lines are affected, backports the fix to those lines, and drafts an OSV advisory |
+| **Proof, not guesses** | A line is "affected" only when the fix's own test fails there. "Unknown" is reported as unknown |
+| **The crew** | Nine agents on [Omega](https://github.com/future-agi/omega): Harbormaster, Tracer, Surveyor, Pilot, Wright, Assayer, Registrar, Herald, Purser |
+| **Who writes code** | Tirion, and only Tirion, as a supervised Omega code worker inside a diff budget |
+| **Who decides** | SonarQube's gate on the draft PR against its release line, then a person. Sternway opens draft PRs and never merges |
+| **Real audit on fastify** | 25 recent fixes x 2 lines: **17 fixes still ship broken** on 5.x or 4.x, proven by their own tests (24 pairs). 10 pairs were already backported, 4 are not affected, 12 could not be proven either way. [runs/audit-2026-12-21](runs/audit-2026-12-21/audit.md) |
+| **The night** | 6 hours on fastify, unattended, 22:51 to 04:51 UTC on 21 to 22 Dec, then a follow-up after two fixes ([runs/2026-12-21](runs/2026-12-21/)) and a 1 hour run ([runs/2026-12-22](runs/2026-12-22/)). 17 fixes traced, 24 fix x line cells: **10 draft PRs** on the fork, each red to green on its line with a passing SonarQube gate, none merged. 4 cells found the change already on the line, 3 lines lack the code, 7 needed a person after Tirion or the gate said no. Killed with `kill -9` twice on purpose; it resumed at the same step each time |
+| **Built by** | Tirion, from the build prompts in [prompts/](prompts/). SonarQube Cloud checked every push; the gate on `main` passes with 0 open issues |
+| **Night Console** | A static site built from `runs/`, 17 pages, every number linked to its evidence. Lighthouse 0.95 or more in every category, checked in CI |
+
+## Contents
+
+- [The idea in one minute](#the-idea-in-one-minute)
+- [Check it yourself](#check-it-yourself)
+- [Product tour](#product-tour)
+- [How a night works](#how-a-night-works)
+- [What it produces](#what-it-produces)
+- [Trust](#trust)
+- [Built with Tirion, checked by SonarQube](#built-with-tirion-checked-by-sonarqube)
+- [Omega usage](#omega-usage)
+- [The audit, BackportBench and TraceBench](#the-audit-backportbench-and-tracebench)
+- [Verification](#verification)
+- [Build log](#build-log)
+- [Quickstart](#quickstart)
+- [Durability](#durability)
+- [Repository layout](#repository-layout)
+- [Documentation](#documentation)
+- [Risks and limits](#risks-and-limits)
+
+## The idea in one minute
+
+A fix on `main` comes with a test that fails before the fix and passes after it. That test is the cheapest proof there is, and Sternway uses it for everything:
+
+| Question | How Sternway answers it |
+|---|---|
+| Which lines have the bug? | Run the fix's test on the head of each release line. Red means affected, green means not affected |
+| Where did the bug come from? | Run the same test back through release tags, then `git bisect` between the last good and first bad commit |
+| Which published versions ship it? | The tags between the origin and the fix, per line |
+| Who writes the backport? | A clean cherry-pick goes straight through. A conflict goes to Tirion, inside a diff budget |
+| Is the backport right? | The test goes red to green on that line, the line's suite passes, and SonarQube's gate passes for that PR against that line |
+
+Backport bots stop at the first conflict, and nobody proves who is affected. Sternway does both, and shows its working.
+
+## Check it yourself
+
+One command, from a fresh clone, reading only committed files:
 
 ```sh
-npx github:angelraph/sternway verify runs/<night>
+npx github:angelraph/sternway verify runs/2026-12-21
 ```
 
-It prints a pass/fail table of six required checks and exits `0` only when all of them pass: the night ran 6 h or more with no gap over three pass intervals; nothing was started by hand; every kill resumed at the same step, cell and Tirion session without re-running a finished step; exactly one PR per cell; no PR marked ready before its SonarQube gate was OK, and no merge; and the log parses fully and is in time order. Add `--json` for the raw report, or set `PATIENT_REPO` to compare the PRs with GitHub. The checks are in [src/verify/verify.ts](src/verify/verify.ts).
+It prints six checks and exits `0` only when all of them pass:
 
-**Qualifies: six checks, six links**
-
-| Requirement | Where to check it |
+| Check | What it proves |
 |---|---|
-| Public repository with an open-source license | [LICENSE](LICENSE) (Apache-2.0) |
-| SonarQube quality gate on `main` | [sonar-project.properties](sonar-project.properties), gate badge above, [CI workflow](.github/workflows/ci.yml) |
-| The 6-hour unattended log | [runs/](runs/): `runs/<night>/night.jsonl`, checked by `sternway verify` |
-| The plug test, in the log | `process.started` with no `night.end` before it, then `process.resumed` with `fromStep` in `runs/<night>/night.jsonl` ([runs/](runs/)); the test: [test/workflow/backport-cell.test.ts](test/workflow/backport-cell.test.ts) |
-| Omega usage | [Omega usage](#omega-usage), [src/workflow/backport-cell.ts](src/workflow/backport-cell.ts) |
-| Tirion as the builder | [Built with Tirion, checked by SonarQube](#built-with-tirion-checked-by-sonarqube), the prompts it built from: [prompts/](prompts/) |
+| Duration | the night ran 6 hours or more, with no gap longer than three pass intervals |
+| Unattended | every process was started by the night loop, nothing by hand |
+| Resume | every kill was followed by a resume at the same step, cell and Tirion session, with no finished step run again |
+| Idempotence | exactly one PR per cell |
+| Gates | no PR was marked ready before its SonarQube gate passed, and nothing was merged |
+| Integrity | the log parses fully and is in time order |
+
+Add `--json` for the raw report. The checks are in [src/verify/verify.ts](src/verify/verify.ts).
+
+## Product tour
+
+The [Night Console](https://angelraph.github.io/sternway/) is built from `runs/` at deploy time. It has no server and no database.
+
+FILL_TOUR
 
 ## How a night works
 
-A night is a loop of passes (one every 20 minutes by default). Each fix is first traced to its origin; then each cell (one fix x one release line) is advanced by at most one workflow run per pass. Every step is checkpointed before the next one starts.
+A night is a loop of passes, one every 20 minutes. Each fix is traced first. Then each cell (one fix x one release line) moves forward by at most one workflow run per pass. Every step is checkpointed before the next one starts.
 
 ```
 Harbormaster ──► Tracer ──► Surveyor ──► Pilot ──┬─(clean)──────────► Assayer ──► Registrar ──► Herald ──► Purser
@@ -40,124 +97,195 @@ Harbormaster ──► Tracer ──► Surveyor ──► Pilot ──┬─(cl
                                                                             Sonar failures attached
 ```
 
-| Crew member | Role | Model | Hands on |
+| Crew member | Role | Model | Output |
 |---|---|---|---|
 | Harbormaster | finds merged fixes, builds the fix x line queue | none | new cells in `state/queue.json`; `NO_TEST_IN_FIX` refusals |
-| Tracer | bisects with the fix's own test to the commit that introduced the bug | none | origin commit, its PR and first release, per-line ranges |
-| Surveyor | runs the fix's test on each unfixed line | none | exposure: `affected`, `not_affected` or `unknown`, with evidence |
-| Pilot | cherry-picks onto the line, classifies conflicts (rules first) | small model, no tools (rule 4 only) | `clean`, or `conflict` with `mechanical` / `semantic` / `refuse` |
-| Wright | resolves conflicts within the diff budget | Tirion (the only code writer) | a commit with the `Sternway-Cell` trailer, the Tirion session id and cost |
-| Assayer | proves red to green, runs the suite, pushes, reads the SonarQube gate against the target line | none | verify record; on a gate failure, one retry back to the Wright with the Sonar issues |
-| Registrar | opens or updates exactly one draft PR per cell, records Omega receipts and the release gate | none | draft PR URL, Omega receipts |
-| Herald | writes the OSV 1.6 advisory draft per fix (never publishes it) | none | `runs/<night>/advisories/<pr>.osv.json` and a summary |
-| Purser | writes the morning report from the night's facts | small model, no tools | `runs/<night>/morning-report.md` and one issue comment per night |
+| Tracer | bisects with the fix's own test to the commit that introduced the bug | none | origin commit, its PR and first release, per line ranges |
+| Surveyor | runs the fix's test on each unfixed line | none | `affected`, `not_affected` or `unknown`, with evidence |
+| Pilot | cherry-picks onto the line and classifies conflicts, rules first | small local model, no tools | `clean`, or `conflict` as `mechanical`, `semantic` or `refuse` |
+| Wright | resolves conflicts within the diff budget | Tirion, the only code writer | a commit with the `Sternway-Cell` trailer, the Tirion session id and cost |
+| Assayer | proves red to green, runs the suite, pushes, opens the draft PR, reads its SonarQube gate | none | the verify record; on a gate failure, one retry to the Wright with the Sonar issues |
+| Registrar | opens or updates exactly one draft PR per cell, records Omega receipts | none | the draft PR, Omega receipts |
+| Herald | writes the OSV 1.6 advisory draft per fix, never publishes it | none | `runs/<night>/advisories/<pr>.osv.json` |
+| Purser | writes the morning report from the night's facts | small local model, no tools | `runs/<night>/morning-report.md` |
+
+The Pilot and the Purser run on Omega's `agent()` with a local Ollama model (qwen2.5:3b) on the same server: no API key and no per-token cost. Both fall back to rules when the model is slow or unsure.
 
 ## What it produces
 
 - An **exposure matrix**: each fix against each supported line, proven by running the test.
-- **Draft PRs with evidence**: red before, green after, the suite, the SonarQube gate for the PR against that line, and the commands and SHAs behind them.
-- **OSV advisory drafts** (`osv.json`, schema 1.6) with the origin commit and affected ranges; unknown or unconfirmed ranges are labelled, never guessed.
-- A **morning report** with the matrix, what went wrong and line health. Template: [docs/MORNING_REPORT_TEMPLATE.md](docs/MORNING_REPORT_TEMPLATE.md).
+- **Draft PRs with evidence**: red before, green after, the suite, the SonarQube gate for that PR against that line, and the commands and SHAs behind them.
+- **OSV advisory drafts** (schema 1.6) with the origin commit and affected ranges. Unknown ranges are labelled, never guessed.
+- A **morning report** with the matrix, what went wrong overnight and one decision for a person. Template: [docs/MORNING_REPORT_TEMPLATE.md](docs/MORNING_REPORT_TEMPLATE.md).
+- A **backport debt audit** (`sternway audit`) of fixes that reached `main` and never reached an older line.
 
 ## Trust
 
-Every rule is enforced in code and proven by a test; [docs/TRUST.md](docs/TRUST.md) maps each rule to the function that enforces it and the test that proves it. The five that matter most:
+Each rule is enforced in code and proven by a test. [docs/TRUST.md](docs/TRUST.md) maps every rule to the function that enforces it and the test that proves it.
 
 1. Sternway writes only to `sternway/sw-<pr>-<line>` branches. A push to `main`, a release line or any other branch throws before git runs.
 2. It never merges and never marks a PR ready. A test scans all of `src` for merge endpoints, ready-for-review calls and `draft: false`.
-3. The SonarQube adapter is read-only: GET on four allowlisted endpoints. Quality gate changes and any POST are refused before a request is sent.
-4. No exposure proof, no backport. `unknown` exposure is reported, never acted on, and a fix without a test is `NO_TEST_IN_FIX`.
-5. Backports stay within a diff budget (at most `maxDiffRatio` times the fix's churn, only the fix's files and allowed paths), and Tirion runs with no inherited environment: only its settings and the named provider key, never the GitHub or SonarQube token.
+3. The SonarQube adapter only reads: GET on four allowlisted endpoints. Gate changes and any POST are refused before a request is sent.
+4. No proof of exposure, no backport. `unknown` is reported and never acted on. A fix without a test is refused as `NO_TEST_IN_FIX`.
+5. Backports stay inside a diff budget: at most `maxDiffRatio` times the fix's churn, only the fix's files and allowed paths. Tirion runs with no inherited environment, never with the GitHub or SonarQube token.
 
 ## Built with Tirion, checked by SonarQube
 
-Tirion wrote this codebase. SonarQube Cloud and CI checked every push, and when they caught a problem in Tirion's code, Tirion fixed it:
+Tirion wrote this codebase: every file in `src/`, `test/`, `console/` and `scripts/`, from the prompts in [prompts/](prompts/). SonarQube Cloud and CI checked every push. When they caught a problem in Tirion's code, Tirion fixed it:
 
-- [`eaeda14`](https://github.com/angelraph/sternway/commit/eaeda14): two vulnerabilities in the CI workflow; actions are now pinned to commit SHAs and installs run with `--ignore-scripts`.
-- [`44e4a23`](https://github.com/angelraph/sternway/commit/44e4a23): S4036, the Surveyor launched `taskkill` through PATH; it now uses the absolute system path.
-- [`d0304f1`](https://github.com/angelraph/sternway/commit/d0304f1): Linux CI (git 2.43) never saw git's "first bad commit" text, so the bisect ran to its probe cap; the end of a bisect is now read from `refs/bisect/*`. Also three S5852 regexes that could backtrack.
-- [`de2658c`](https://github.com/angelraph/sternway/commit/de2658c): the bisect log now records the origin explicitly on every platform; the Surveyor's multiline regexes are gone (S5852).
-- [`6b2f8a7`](https://github.com/angelraph/sternway/commit/6b2f8a7): S2871 (a sort without a compare function) and S4036 (git through PATH, twice) in the fake Tirion test fixture.
-- [`c178e44`](https://github.com/angelraph/sternway/commit/c178e44): Linux CI caught a TypeScript parameter property that Node's type stripping cannot load in child-process fixtures; Tirion replaced it and added lint rules so non-erasable syntax cannot come back.
-- [`96dbec7`](https://github.com/angelraph/sternway/commit/96dbec7): S3516, `runNight` returned the same value on every path; it now resolves `void` and the CLI owns the exit code.
+| Commit | What SonarQube or CI caught |
+|---|---|
+| [`eaeda14`](https://github.com/angelraph/sternway/commit/eaeda14) | two vulnerabilities in the CI workflow; actions are now pinned to commit SHAs and installs run with `--ignore-scripts` |
+| [`44e4a23`](https://github.com/angelraph/sternway/commit/44e4a23) | S4036: the Surveyor started `taskkill` through PATH; it now uses the absolute path |
+| [`d0304f1`](https://github.com/angelraph/sternway/commit/d0304f1) | Linux CI never saw git's "first bad commit" text; the end of a bisect is now read from `refs/bisect/*`. Also three S5852 regexes that could backtrack |
+| [`de2658c`](https://github.com/angelraph/sternway/commit/de2658c) | the bisect log records the origin on every platform; the Surveyor's multiline regexes are gone (S5852) |
+| [`6b2f8a7`](https://github.com/angelraph/sternway/commit/6b2f8a7) | S2871, a sort without a compare function, and S4036, git through PATH twice, in a test fixture |
+| [`c178e44`](https://github.com/angelraph/sternway/commit/c178e44) | a TypeScript parameter property that Node's type stripping cannot load; lint rules now block non-erasable syntax |
+| [`96dbec7`](https://github.com/angelraph/sternway/commit/96dbec7) | S3516: `runNight` returned the same value on every path |
+| [`6272aa2`](https://github.com/angelraph/sternway/commit/6272aa2) | S6845: `tabIndex` on two non-interactive elements in the console |
+| [`7bd2aaf`](https://github.com/angelraph/sternway/commit/7bd2aaf) | the real night: SonarQube Cloud refuses `api/ce/*` for a user token and keeps no results for non-main branches on the free plan; the gate is now read on the draft PR |
+| [`848a30b`](https://github.com/angelraph/sternway/commit/848a30b) | the real night: an empty cherry-pick was retried on every pass; it now ends the cell as `PICK_EMPTY` for a person |
+
+Inside Sternway, Tirion is the only part allowed to write a backport, and SonarQube decides whether that backport ever reaches a person.
 
 ## Omega usage
 
-Sternway's agents run on [Omega](https://github.com/future-agi/omega) (`@future-agi/*` packages only):
+Sternway's agents run on [Omega](https://github.com/future-agi/omega), `@future-agi/*` packages only:
 
 | Omega API | Where |
 |---|---|
-| `defineWorkflow` + `AgentWorkflowRunner`, file checkpoint store | the `backport-cell` workflow: [src/workflow/backport-cell.ts](src/workflow/backport-cell.ts), [src/durability/checkpoint.ts](src/durability/checkpoint.ts) |
-| `SubagentSupervisor` + `FileSubagentSessionStore` (`state/subagents.json`), `LocalSandbox({ inheritEnv: false })` | the Wright running Tirion: [src/crew/wright.ts](src/crew/wright.ts), [src/adapters/tirion.ts](src/adapters/tirion.ts) |
+| `defineWorkflow` and `AgentWorkflowRunner`, with a file checkpoint store | the backport cell workflow: [src/workflow/backport-cell.ts](src/workflow/backport-cell.ts), [src/durability/checkpoint.ts](src/durability/checkpoint.ts) |
+| `SubagentSupervisor`, `FileSubagentSessionStore` and `LocalSandbox({ inheritEnv: false })` | the Wright running Tirion: [src/crew/wright.ts](src/crew/wright.ts), [src/adapters/tirion.ts](src/adapters/tirion.ts) |
 | `omega delegated-work code-worker-admit` | admitting Tirion as a code worker (`sternway admit`): [src/crew/admission.ts](src/crew/admission.ts), [worker.manifest.json](worker.manifest.json) |
-| `omega delegated-work` patch-capture, run, review, merge (Omega's integration receipt, not a GitHub merge), rest, and `patch-release-gate --check` | the Registrar: [src/crew/registrar.ts](src/crew/registrar.ts) |
-| `omegaDurableTaskScheduleDueState` (the durable-task scheduler's due state) | the night loop's pass timing: [src/workflow/night.ts](src/workflow/night.ts) |
+| `omega delegated-work` patch capture, run, review, integration receipt and `patch-release-gate --check` | the Registrar: [src/crew/registrar.ts](src/crew/registrar.ts) |
+| `omegaDurableTaskScheduleDueState` | the night loop's pass timing: [src/workflow/night.ts](src/workflow/night.ts) |
 | `agent({ tools: [] })`, no memory | the Pilot's classifier and the Purser's writer: [src/crew/pilot.ts](src/crew/pilot.ts), [src/crew/purser.ts](src/crew/purser.ts) |
 
-## BackportBench and TraceBench
+## The audit, BackportBench and TraceBench
 
-- **BackportBench** replays real backports of the patient repo: the line as it was before the maintainer's backport, then Sternway on it. It measures whether Sternway's exposure agrees with what the maintainers did, whether the fix's tests pass on Sternway's branch, whether the maintainers' own backport tests also pass there (behaviour match), the SonarQube gate, the size ratio, file overlap, cost and time.
-- **TraceBench** traces fixes from published security advisories and compares Sternway's proven affected ranges with the advisory's: exact, tighter (proven), wider (proven) or unknown.
+**The audit** looks back over a project's history. For every fix merged since a date, and every supported line, it decides one status: `backported`, `affected-not-backported` (the fix's tests fail on the line head), `not-affected` or `unknown`. It makes no model call, never pushes and never opens a PR. On fastify (25 fixes since June 2025, lines 5.x and 4.x) it found:
+
+| Status | Pairs |
+|---|---|
+| affected, not backported | 24 |
+| backported | 10 |
+| not affected | 4 |
+| unknown | 12 |
+
+Two full runs gave the same result. Every cell links to its evidence: [runs/audit-2026-12-21/audit.md](runs/audit-2026-12-21/audit.md).
+
+**TraceBench** traces fixes from fastify's published security advisories and compares Sternway's proven affected ranges with the advisory's: exact, tighter, wider or unknown. On 4 advisories and 5 control fixes it found no origin at all: every case is `unknown`. In 7 of the 9 the fix's test fails on every release tag the Tracer tried (`NO_GOOD_TAG`), so bisect has no good starting point, and in the other 2 the test does not fail at the fix's parent commit (`TEST_NOT_RED_AT_PARENT`). That is a real limit of tracing with the fix's own test, and we report it as such: [bench/RESULTS.md](bench/RESULTS.md).
+
+**BackportBench** replays real backports the maintainers made by hand and compares Sternway's result with theirs. The harness is in [src/bench/](src/bench/) and the method in [docs/BENCH.md](docs/BENCH.md). We have not run it on fastify yet, so there is no score to show.
+
+## Verification
+
+| Check | Result |
+|---|---|
+| Tests | 806 tests in 52 files, passing on Linux with no global git identity, as CI runs them |
+| Lint and types | ESLint and `tsc --noEmit`, both clean |
+| SonarQube Cloud | gate passing on `main`, 0 open issues |
+| Night Console | Lighthouse 0.95 or more in performance, accessibility, best practices and SEO, median of 3 runs, in CI before every deploy |
+| The plug test | a real `SIGKILL` of a child process during `resolve` in [test/workflow/backport-cell.test.ts](test/workflow/backport-cell.test.ts), and two `kill -9` during the real night: at 23:35 UTC while the Tracer was working, and at 02:04 UTC while the Assayer was verifying `sw-6929-5.x`, which resumed from `verify` with nothing re-run. Three more restarts deployed fixes. `sternway verify` checks all five |
+| The night | `sternway verify runs/2026-12-21` passes all six checks |
+
+Internal review rounds are in [AUDIT.md](AUDIT.md). It is an internal review, not a third party audit.
+
+## Build log
+
+| Date | Milestone |
+|---|---|
+| 2026-12-17 | Spec, trust rules and the first build prompts; Tirion scaffolds the project; SonarQube Cloud and CI on every push |
+| 2026-12-19 | Durability (checkpoints, journal), the adapters, Harbormaster, Surveyor and Tracer, each with its Sonar findings fixed |
+| 2026-12-20 | Pilot, Wright (Tirion as an Omega code worker), Assayer, Registrar, the backport cell workflow, the plug test, the night loop, Herald and OSV |
+| 2026-12-21 | Purser and the morning report, BackportBench and TraceBench, hardening, `sternway audit` and `sternway verify`, the Night Console with 17 pages and a Lighthouse gate. The real fastify audit: 17 fixes still broken |
+| 2026-12-22 | The 6 hour night on fastify, with the plug test, committed to `runs/`. What the real services taught us went back to Tirion the same morning (P20 to P26): the SonarQube gate is read on the draft PR, an empty pick goes to a person, and the console features the latest full night. 10 draft PRs on the fork, each with a passing gate |
+
+## Quickstart
+
+Requirements: Node 22.18 or later, git, Tirion with a provider profile, and the Omega CLI.
 
 ```sh
-npx sternway bench pick --repo fastify/fastify --line 5.x   # writes bench/cases.json
-npx sternway bench                                          # BackportBench, the report split
-npx sternway bench pick-advisories --repo fastify/fastify   # writes tracebench/cases.json
-npx sternway bench trace                                    # TraceBench
-```
-
-Both write every case, failures included, to `bench/RESULTS.md`. Results are published after the first real run; the method is in [docs/BENCH.md](docs/BENCH.md).
-
-## Running it
-
-Prerequisites:
-
-- Node 22 (22.18 or later) and git.
-- Tirion, installed at its standard location or named by `TIRION_PATH`, with a provider profile.
-- The Omega CLI (`OMEGA_PATH` when not at its standard location) and an Omega-supported provider key, for example `ANTHROPIC_API_KEY`.
-- A GitHub token with repo scope on the patient fork (contents, pull requests, issues).
-- A `.sternway.yml` on the patient repo's default branch; start from [.sternway.example.yml](.sternway.example.yml).
-
-Environment, from [.env.example](.env.example): `GITHUB_TOKEN`, `SONAR_TOKEN`, `PATIENT_REPO`, `OMEGA_LIVE_MODEL`, `ANTHROPIC_API_KEY`, `TIRION_SETTINGS_PATH`, `TIRION_PATH`. Optional: `STERNWAY_CONFIG` (a local `.sternway.yml`), `STERNWAY_SOURCE_REPO`, `OMEGA_PATH`, `STERNWAY_GIT_NAME` / `STERNWAY_GIT_EMAIL`.
-
-No global git identity is needed: every git command that creates a commit gets one in its own environment (`GIT_AUTHOR_*` / `GIT_COMMITTER_*`), from `STERNWAY_GIT_NAME` / `STERNWAY_GIT_EMAIL`, else `.sternway.yml`'s `git.identity`, else `Sternway <sternway@users.noreply.github.com>`. A cherry-pick keeps the fix's author and only sets the committer. Sternway writes no git config file.
-
-```sh
+git clone https://github.com/angelraph/sternway.git
+cd sternway
 npm ci
 npm run build
-npx sternway --help                  # usage and exit codes; sternway <command> --help for one command
-npx sternway admit                   # admit Tirion as an Omega code worker, once
-npx sternway once --pr 7343          # one fix now (add --line 5.x for one line)
-npx sternway night                   # the night shift (--hours H --every M override the schedule)
-npx sternway report                  # rebuild the last night's morning report (--night YYYY-MM-DD)
-npx sternway audit                   # backport debt: which merged fixes still ship broken on each line
-npx sternway verify runs/<night>     # the six checks of "Verify it yourself"
+npx sternway --help
 ```
 
-`sternway audit [--since REF|DATE] [--lines 5.x,4.x] [--limit N] [--only PR] [--queue]` decides, per merged fix and supported line, `backported` (a cherry-pick, a `(#N)` subject or a merged PR into the line), `affected-not-backported` (the fix's own tests are red there), `not-affected` (green) or `unknown`. It makes no model call and never pushes, comments or opens a PR; it resumes after a kill without re-running a finished pair, and writes `runs/audit-<date>/audit.json`, `audit.md` and `audit.jsonl`. `--queue` hands the affected pairs to the next night as normal cells.
+The audit needs no model and no token:
 
-Exit codes: `0` success, `1` the command failed (reason on stderr), `2` a usage error; `once` also returns `2` while a cell is still waiting, for example on the SonarQube analysis. For the 6-hour unattended run on a server, follow [docs/VPS_RUNBOOK.md](docs/VPS_RUNBOOK.md).
+```sh
+cp docs/patient/fastify.sternway.yml .sternway.yml
+STERNWAY_CONFIG=.sternway.yml PATIENT_REPO=angelraph/fastify npx sternway audit --since 2025-06-01 --limit 25
+```
+
+A night on your own fork:
+
+```sh
+npx sternway admit                   # admit Tirion as an Omega code worker, once
+npx sternway once --pr 7343          # one fix now (add --line 5.x for one line)
+npx sternway audit --queue           # queue the proven gaps for the next night
+npx sternway night                   # the night shift (--hours H --every M)
+npx sternway report                  # rebuild a morning report
+npx sternway verify runs/<night>     # the six checks
+```
+
+Environment, from [.env.example](.env.example): `GITHUB_TOKEN`, `SONAR_TOKEN`, `PATIENT_REPO`, `OMEGA_LIVE_MODEL`, `TIRION_SETTINGS_PATH`, `TIRION_PATH`. For the 6 hour run on a server, follow [docs/VPS_RUNBOOK.md](docs/VPS_RUNBOOK.md). Exit codes: `0` success, `1` the command failed, `2` a usage error.
 
 ## Durability
 
-- **Checkpoints**: one file per cell, `state/cells/<cellId>.checkpoint.json`, written to a temp file and renamed, so a kill never leaves half a checkpoint.
-- **Journal**: every side effect (push, PR create, issue comment, Tirion run) writes an `intent` line to `state/journal.jsonl` before and a `done` line after. On restart, an intent without done is checked against reality before it is retried.
-- **Bisect log**: each probe is appended to `state/fixes/<pr>.bisect.log` and replayed on restart, so a finished probe is never run again.
-- **The plug test**: kill the process during `resolve`, restart, and it resumes at that step in the same Tirion session and opens exactly one PR. It is proven by "THE PLUG TEST" in [test/workflow/backport-cell.test.ts](test/workflow/backport-cell.test.ts) (a real SIGKILL of a child process), with the bisect case in [test/workflow/trace-fix.test.ts](test/workflow/trace-fix.test.ts) and the kill-mid-write cases in [test/durability/checkpoint.test.ts](test/durability/checkpoint.test.ts) and [test/durability/journal.test.ts](test/durability/journal.test.ts).
+- **Checkpoints**: one file per cell, written to a temp file and renamed, so a kill never leaves half a checkpoint.
+- **Journal**: every side effect (push, PR, comment, Tirion run) writes an `intent` line before and a `done` line after. On restart, an intent without done is checked against reality before it is retried.
+- **Bisect log**: each probe is appended and replayed on restart, so a finished probe never runs again.
+- **The plug test**: kill the process during `resolve`, start it again, and it resumes at that step in the same Tirion session and opens exactly one PR.
 
-## Development
+## Repository layout
 
-```sh
-npm run lint        # eslint
-npm run typecheck   # tsc --noEmit
-npm test            # vitest with coverage (coverage/)
-npm run build       # tsc -p tsconfig.build.json into dist/
+```
+src/crew/          the nine agents, one file each
+src/workflow/      the Omega workflows: tracing a fix, the backport cell, the night loop
+src/durability/    checkpoints, the intent and done journal, the run log
+src/adapters/      git, GitHub, SonarQube Cloud and Tirion
+src/policy/        the trust rules
+src/advisory/      OSV advisories
+src/report/        the morning report
+src/audit/         sternway audit
+src/verify/        sternway verify
+src/bench/         BackportBench and TraceBench
+console/           the Night Console (Vite, React), built from runs/
+scripts/           the console data builder
+test/              unit, workflow and child process tests
+prompts/           every build prompt Tirion was given, in order
+runs/              committed nights and audits: run logs, morning reports, evidence, advisories
+docs/              spec, trust rules, design, bench method, runbook
+media/             screenshots used in this README
+video/             the demo film: script, transcript and the source of every shot
 ```
 
-Child-process tests run `src` through Node's type stripping, so only erasable TypeScript is allowed (lint enforces it).
+## Documentation
+
+| Document | Contents |
+|---|---|
+| [docs/SPEC.md](docs/SPEC.md) | The design: the crew, the cell workflow, the config, the failure codes |
+| [docs/TRUST.md](docs/TRUST.md) | Every trust rule, the code that enforces it and the test that proves it |
+| [docs/DESIGN.md](docs/DESIGN.md) | The Night Console's design system |
+| [docs/BENCH.md](docs/BENCH.md) | How BackportBench and TraceBench pick and score cases |
+| [docs/VPS_RUNBOOK.md](docs/VPS_RUNBOOK.md) | Running the 6 hour night on a server |
+| [AGENTS.md](AGENTS.md) | Working on this repository as a coding agent |
+| [SUBMISSION.md](SUBMISSION.md) | The Night Shift submission |
+| [AUDIT.md](AUDIT.md) | The internal review and its findings |
+| [video/README.md](video/README.md) | The demo film, its script and transcript |
+
+## Risks and limits
+
+- **Tracing is slow.** Every probe installs the project's dependencies at that tag, about a minute each on fastify. When the test fails on every recent tag, the origin is reported as unknown rather than guessed.
+- **Tests decide everything.** A fix without a test is refused, and a flaky test can mark a line wrongly. A failing test can also mean a deliberate difference: fix #6929's test fails on 5.x because 5.x keeps an error export on purpose until v6, and Tirion said so instead of forcing a change ([AUDIT.md](AUDIT.md), finding 8). Every verdict links to the test output so a person can check it.
+- **A fork has no upstream PRs.** On a fork, fixes come from the clone's `(#N)` commit subjects, so labels are not visible.
+- **It needs a person.** Sternway opens draft PRs only. Merging stays with the maintainers.
 
 ## Credits
 
-Built with Tirion, the main builder: all product code and tests in `src/` and `test/` were written by Tirion from the prompts in [prompts/](prompts/) and [docs/TIRION_PROMPTS.md](docs/TIRION_PROMPTS.md). Claude (a helper agent) planned the spec and wrote the prompts and docs, reviewed Tirion's work, ran the Windows and Linux checks and wrote the commit messages; it did not write product code.
+Built with Tirion, the main builder: all product code and tests were written by Tirion from the prompts in [prompts/](prompts/). Claude, a helper agent, planned the spec, wrote the prompts and docs, checked each build on Windows and Linux, ran the night and made the demo film. It did not write product code.
 
 Licensed under Apache-2.0 (see [LICENSE](LICENSE)).

@@ -1,0 +1,11 @@
+{
+  "cellId": "sw-7381-5.x",
+  "line": "5.x",
+  "pr": 7381,
+  "fixMergeSha": "af612e69ae7fcd8bdc797e53922dc11f9066e663",
+  "lineSha": "b1f27e6d56ebc83afeffd4aa9af98da427bd365b",
+  "via": "cherry-pick",
+  "ref": "b1f27e6d56ebc83afeffd4aa9af98da427bd365b",
+  "subject": "fix(404): route unknown HTTP/2 methods to the not-found handler (#7381)",
+  "at": "2026-12-21T22:45:49.506Z"
+}

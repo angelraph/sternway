@@ -1,0 +1,9 @@
+{
+  "cellId": "sw-6901-4.x",
+  "line": "4.x",
+  "pr": 6901,
+  "fixMergeSha": "6ed472b6fe023cd0e6283badda231b84e45582d0",
+  "lineSha": "2d85fee1d317208e0f9c7c9103c4ebb30d7c35e6",
+  "reason": "NO_TEST_IN_FIX: PR #6901 changes no file matching test/**/*.test.js, test/**/*.test.mjs, test/**/*.test.cjs",
+  "at": "2026-12-21T22:17:47.787Z"
+}

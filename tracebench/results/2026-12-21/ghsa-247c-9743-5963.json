@@ -1,0 +1,24 @@
+{
+  "id": "ghsa-247c-9743-5963",
+  "kind": "advisory",
+  "advisoryId": "GHSA-247c-9743-5963",
+  "fixPr": 6064,
+  "fixCommit": "f3d2bcb3963cd570a582e5d39aab01a9ae692fe4",
+  "lines": [
+    {
+      "line": "5.x",
+      "advisoryRange": ">= 5.3.2, <= 5.8.4",
+      "patchedVersions": "5.8.5",
+      "sternway": {},
+      "probes": {},
+      "verdict": "unknown",
+      "extra": [],
+      "excluded": [],
+      "reason": "origin unknown: NO_GOOD_TAG"
+    }
+  ],
+  "status": "ran",
+  "origin": "unknown",
+  "reason": "NO_GOOD_TAG",
+  "verdict": "unknown"
+}

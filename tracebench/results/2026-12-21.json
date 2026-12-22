@@ -1,0 +1,170 @@
+{
+  "date": "2026-12-21",
+  "headline": {
+    "advisories": 4,
+    "exact": 0,
+    "tighter": 0,
+    "wider": 0,
+    "unknown": 4,
+    "controls": 5,
+    "controlsPassed": 0
+  },
+  "cases": [
+    {
+      "id": "ghsa-247c-9743-5963",
+      "kind": "advisory",
+      "advisoryId": "GHSA-247c-9743-5963",
+      "fixPr": 6064,
+      "fixCommit": "f3d2bcb3963cd570a582e5d39aab01a9ae692fe4",
+      "lines": [
+        {
+          "line": "5.x",
+          "advisoryRange": ">= 5.3.2, <= 5.8.4",
+          "patchedVersions": "5.8.5",
+          "sternway": {},
+          "probes": {},
+          "verdict": "unknown",
+          "extra": [],
+          "excluded": [],
+          "reason": "origin unknown: NO_GOOD_TAG"
+        }
+      ],
+      "status": "ran",
+      "origin": "unknown",
+      "reason": "NO_GOOD_TAG",
+      "verdict": "unknown"
+    },
+    {
+      "id": "ghsa-389g-gv7q-r4x8",
+      "kind": "advisory",
+      "advisoryId": "GHSA-389g-gv7q-r4x8",
+      "fixPr": 7104,
+      "fixCommit": "3241fbd2f10a8ca1503533726836b53b6e8775a2",
+      "lines": [
+        {
+          "line": "5.x",
+          "advisoryRange": ">= 5.12.2, < 5.12.6",
+          "patchedVersions": "5.12.6",
+          "sternway": {},
+          "probes": {},
+          "verdict": "unknown",
+          "extra": [],
+          "excluded": [],
+          "reason": "origin unknown: NO_GOOD_TAG"
+        }
+      ],
+      "status": "ran",
+      "origin": "unknown",
+      "reason": "NO_GOOD_TAG",
+      "verdict": "unknown"
+    },
+    {
+      "id": "ghsa-jx2c-rxcm-jvmq",
+      "kind": "advisory",
+      "advisoryId": "GHSA-jx2c-rxcm-jvmq",
+      "fixPr": 6414,
+      "fixCommit": "32d7b6add39ddf082d92579a58bea7018c5ac821",
+      "lines": [
+        {
+          "line": "5.x",
+          "advisoryRange": "< 5.7.2",
+          "patchedVersions": ">= 5.7.2",
+          "sternway": {},
+          "probes": {},
+          "verdict": "unknown",
+          "extra": [],
+          "excluded": [],
+          "reason": "origin unknown: TEST_NOT_RED_AT_PARENT"
+        }
+      ],
+      "status": "ran",
+      "origin": "unknown",
+      "reason": "TEST_NOT_RED_AT_PARENT",
+      "verdict": "unknown"
+    },
+    {
+      "id": "ghsa-mq6c-fh97-4gwv",
+      "kind": "advisory",
+      "advisoryId": "GHSA-mq6c-fh97-4gwv",
+      "fixPr": 627,
+      "fixCommit": "fabd2a011f2ffbb877394abe699f549513ffbd76",
+      "lines": [
+        {
+          "line": "0.x",
+          "advisoryRange": "<= 0.37.0",
+          "patchedVersions": "0.38.0",
+          "sternway": {},
+          "probes": {},
+          "verdict": "unknown",
+          "extra": [],
+          "excluded": [],
+          "reason": "origin unknown: NO_GOOD_TAG"
+        }
+      ],
+      "status": "ran",
+      "origin": "unknown",
+      "reason": "NO_GOOD_TAG",
+      "verdict": "unknown"
+    },
+    {
+      "id": "c-7287",
+      "kind": "control",
+      "fixPr": 7287,
+      "fixCommit": "7beeccfb44f6608aeb21e307e29acbb2a80c8504",
+      "lines": [],
+      "status": "ran",
+      "origin": "unknown",
+      "reason": "TEST_NOT_RED_AT_PARENT",
+      "originFiles": [],
+      "controlPassed": false
+    },
+    {
+      "id": "c-7295",
+      "kind": "control",
+      "fixPr": 7295,
+      "fixCommit": "724c9f9b05a6edd1c700e2cb771bad0505750b7d",
+      "lines": [],
+      "status": "ran",
+      "origin": "unknown",
+      "reason": "NO_GOOD_TAG",
+      "originFiles": [],
+      "controlPassed": false
+    },
+    {
+      "id": "c-7343",
+      "kind": "control",
+      "fixPr": 7343,
+      "fixCommit": "99ebcf0b14aa159a65ba5a47f653d4bca22dad87",
+      "lines": [],
+      "status": "ran",
+      "origin": "unknown",
+      "reason": "NO_GOOD_TAG",
+      "originFiles": [],
+      "controlPassed": false
+    },
+    {
+      "id": "c-7367",
+      "kind": "control",
+      "fixPr": 7367,
+      "fixCommit": "4412a34ce3a0993c2680205fa14c8d85e30c5caa",
+      "lines": [],
+      "status": "ran",
+      "origin": "unknown",
+      "reason": "NO_GOOD_TAG",
+      "originFiles": [],
+      "controlPassed": false
+    },
+    {
+      "id": "c-7381",
+      "kind": "control",
+      "fixPr": 7381,
+      "fixCommit": "af612e69ae7fcd8bdc797e53922dc11f9066e663",
+      "lines": [],
+      "status": "ran",
+      "origin": "unknown",
+      "reason": "NO_GOOD_TAG",
+      "originFiles": [],
+      "controlPassed": false
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "cellId": "sw-6990-5.x",
+  "line": "5.x",
+  "pr": 6990,
+  "fixMergeSha": "34402707b7743e11e58de0c05f03b455ae7cee41",
+  "lineSha": "b1f27e6d56ebc83afeffd4aa9af98da427bd365b",
+  "via": "cherry-pick",
+  "ref": "5bc73261b794f1bb710a34cef305e5c35351101b",
+  "subject": "fix: key the serialization cache by httpStatus and contentType (#6990)",
+  "at": "2026-12-21T22:29:20.353Z"
+}
