@@ -1,0 +1,83 @@
+1
+00:00:00,550 --> 00:00:04,387
+This is a walkthrough of Sternway for maintainers who want to try it.
+
+2
+00:00:04,387 --> 00:00:09,537
+We start on the landing page and open every screen of the Night Console in order.
+
+3
+00:00:10,517 --> 00:00:19,642
+The landing page shows the last night at a glance: how many fixes were checked, which release lines still ship a bug, and what is waiting for a person.
+
+4
+00:00:19,642 --> 00:00:21,317
+Every number is a link.
+
+5
+00:00:22,517 --> 00:00:25,417
+The morning report is what you read with your coffee.
+
+6
+00:00:25,417 --> 00:00:34,229
+Each fix has one line per release line: affected, not affected, backported, or unknown, with the test output behind it.
+
+7
+00:00:35,217 --> 00:00:38,442
+The night page is the run log as a timeline.
+
+8
+00:00:38,442 --> 00:00:44,117
+You can see each pass, each agent's step, and the moments the process was killed and resumed.
+
+9
+00:00:45,450 --> 00:00:55,700
+Open a fix to see its whole story: where the Tracer looked for its origin, what the Surveyor proved on each line, and what Tirion wrote when a cherry pick did not apply.
+
+10
+00:00:56,683 --> 00:00:58,870
+The lines page turns it around.
+
+11
+00:00:58,870 --> 00:01:03,720
+For each supported release line, it lists the fixes that line still needs.
+
+12
+00:01:04,717 --> 00:01:08,229
+Backport debt comes from the audit, which needs no model at all.
+
+13
+00:01:08,229 --> 00:01:13,967
+It is the list of merged fixes that still ship broken somewhere, proven by their own tests.
+
+14
+00:01:14,950 --> 00:01:22,512
+The bench page shows how Sternway scores on BackportBench and TraceBench, including the cases it could not solve.
+
+15
+00:01:23,483 --> 00:01:29,220
+Verify explains how to check a committed night yourself, with one command and no tokens.
+
+16
+00:01:30,283 --> 00:01:37,683
+The FAQ answers what maintainers ask first: what Sternway may touch, what it never does, and what it costs to run.
+
+17
+00:01:38,817 --> 00:01:43,954
+To try it on your own project, clone the repo, install, and run the audit first.
+
+18
+00:01:43,954 --> 00:01:47,779
+It needs no model and shows your backport debt in minutes.
+
+19
+00:01:47,779 --> 00:01:49,692
+When you are ready, run a night.
+
+20
+00:01:50,683 --> 00:01:52,470
+Sternway never merges.
+
+21
+00:01:52,470 --> 00:01:55,558
+It does the homework, and leaves the decision to you.

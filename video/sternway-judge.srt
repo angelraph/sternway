@@ -1,0 +1,151 @@
+1
+00:00:00,550 --> 00:00:01,887
+A fix lands on main.
+
+2
+00:00:01,887 --> 00:00:06,025
+Somewhere, an older release line still ships the same bug.
+
+3
+00:00:06,025 --> 00:00:09,175
+Nobody knows which one, and the backport waits.
+
+4
+00:00:09,175 --> 00:00:12,462
+Sternway works that out overnight, and shows its working.
+
+5
+00:00:13,450 --> 00:00:17,225
+Projects like fastify support more than one release line.
+
+6
+00:00:17,225 --> 00:00:24,775
+For every fix, someone has to ask: which lines have this bug, and who writes the backport when the cherry pick does not apply?
+
+7
+00:00:25,750 --> 00:00:27,350
+This is the Night Console.
+
+8
+00:00:27,350 --> 00:00:33,737
+It is a static site built from the night's own files, so every number here links back to evidence you can open.
+
+9
+00:00:37,183 --> 00:00:39,520
+We pointed the audit at fastify.
+
+10
+00:00:39,520 --> 00:00:42,945
+Twenty five recent fixes, two release lines.
+
+11
+00:00:42,945 --> 00:00:46,545
+For each pair it runs the fix's own test on the line.
+
+12
+00:00:46,545 --> 00:00:50,445
+Seventeen fixes still ship broken on an older line.
+
+13
+00:00:50,445 --> 00:00:52,683
+Two full runs gave the same answer.
+
+14
+00:00:53,650 --> 00:00:55,875
+Each verdict links to its test output.
+
+15
+00:00:55,875 --> 00:00:57,800
+Unknown means unknown.
+
+16
+00:00:57,800 --> 00:00:59,012
+We never guess.
+
+17
+00:01:02,917 --> 00:01:05,992
+Then Sternway ran the night on those gaps.
+
+18
+00:01:05,992 --> 00:01:13,992
+By morning there were ten draft pull requests on the fork, each with a passing SonarQube gate, and a short list of what needs a person.
+
+19
+00:01:14,983 --> 00:01:17,483
+The timeline is the night as it happened.
+
+20
+00:01:17,483 --> 00:01:20,095
+The Tracer looks for where each bug came from.
+
+21
+00:01:20,095 --> 00:01:25,258
+On fastify it found no clean tag, so it says unknown instead of guessing.
+
+22
+00:01:25,258 --> 00:01:32,670
+The Surveyor proves each line with the fix's own test, and when a cherry pick fails, Tirion writes the backport.
+
+23
+00:01:33,650 --> 00:01:37,675
+Twice, Tirion found that a line already handled the fix.
+
+24
+00:01:37,675 --> 00:01:40,062
+It made no change and wrote why.
+
+25
+00:01:40,062 --> 00:01:44,812
+That empty change still passed our check, so we fixed the check the same morning.
+
+26
+00:01:44,812 --> 00:01:46,275
+A person decides.
+
+27
+00:01:46,275 --> 00:01:48,137
+Sternway never merges.
+
+28
+00:01:51,583 --> 00:01:56,758
+We killed the night with kill minus nine while the Assayer was verifying a backport.
+
+29
+00:01:56,758 --> 00:01:57,933
+We started it again.
+
+30
+00:01:57,933 --> 00:02:02,283
+The log says resumed, from the verify step, for the same cell.
+
+31
+00:02:02,283 --> 00:02:04,408
+Nothing finished ran twice.
+
+32
+00:02:07,850 --> 00:02:12,862
+Tirion wrote all of Sternway, from build prompts that live in the repo.
+
+33
+00:02:12,862 --> 00:02:16,862
+When SonarQube found something, Tirion fixed it in the open.
+
+34
+00:02:16,862 --> 00:02:20,237
+The gate on main passes, with no open issues.
+
+35
+00:02:21,217 --> 00:02:22,979
+You do not have to take our word for it.
+
+36
+00:02:22,979 --> 00:02:32,154
+One command checks the committed night: six hours, every kill followed by a resume, one pull request per cell, every gate passed.
+
+37
+00:02:35,583 --> 00:02:36,470
+Sternway.
+
+38
+00:02:36,470 --> 00:02:40,083
+Every fix reaches every line that needs it, by morning.
