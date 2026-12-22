@@ -103,6 +103,8 @@ export interface FactsInput {
   /** Config line order. */
   lines: readonly LineName[];
   repo: RepoRef;
+  /** config.upstream: where the fixes were merged; builds the fix and origin links. */
+  upstream?: string | undefined;
   /** BackportBench results, first found wins; defaults to runs/<night>/bench.json, then bench/results.json. */
   benchPaths?: readonly string[];
 }
@@ -154,10 +156,10 @@ function linkOf(cell: Cell): Link {
 }
 
 /** Fix rows in PR order; each row has the fix's cells by line. */
-export function buildMatrix(cells: readonly Cell[], repo: RepoRef): MatrixRow[] {
+export function buildMatrix(cells: readonly Cell[], repo: RepoRef, upstream?: string): MatrixRow[] {
   const rows = new Map<number, MatrixRow>();
   for (const cell of cells) {
-    const row = rows.get(cell.fix.pr) ?? { pr: cell.fix.pr, title: cell.fix.title, prUrl: sourcePrUrl(repo, cell.fix.pr), cells: {} };
+    const row = rows.get(cell.fix.pr) ?? { pr: cell.fix.pr, title: cell.fix.title, prUrl: sourcePrUrl(repo, cell.fix.pr, upstream), cells: {} };
     row.cells[cell.line] = { symbol: symbolOf(cell), status: cell.status, link: linkOf(cell) };
     rows.set(cell.fix.pr, row);
   }
@@ -277,18 +279,18 @@ export function nightCost(events: readonly NightLogLine[]): number {
 
 // ---------------------------------------------------------------- origins and bench
 
-function originOf(facts: OsvRecord["database_specific"]["sternway"], repo: RepoRef): OriginFact["origin"] {
+function originOf(facts: OsvRecord["database_specific"]["sternway"], repo: RepoRef, upstream: string | undefined): OriginFact["origin"] {
   const origin = facts.origin;
   if ("unknown" in origin) return { unknown: origin.reason };
   return {
     sha: origin.sha,
-    ...(origin.pr === undefined ? {} : { pr: origin.pr, url: sourcePrUrl(repo, origin.pr) }),
+    ...(origin.pr === undefined ? {} : { pr: origin.pr, url: sourcePrUrl(repo, origin.pr, upstream) }),
     ...(origin.introducedIn === undefined ? {} : { introducedIn: origin.introducedIn }),
   };
 }
 
 /** One origin per advisory the Herald wrote tonight, in PR order. */
-export async function readOrigins(runDir: string, repo: RepoRef, titles: ReadonlyMap<number, string>): Promise<OriginFact[]> {
+export async function readOrigins(runDir: string, repo: RepoRef, titles: ReadonlyMap<number, string>, upstream?: string): Promise<OriginFact[]> {
   let names: string[];
   try {
     names = await readdir(join(runDir, ADVISORIES_DIR));
@@ -308,7 +310,7 @@ export async function readOrigins(runDir: string, repo: RepoRef, titles: Readonl
     origins.push({
       pr,
       title: titles.get(pr) ?? record.summary,
-      origin: originOf(facts, repo),
+      origin: originOf(facts, repo, upstream),
       probes: facts.bisect.probes,
       ranges: Object.entries(facts.lines).map(([line, lineFacts]) => lineRange(line, lineFacts, record)).join("; "),
       osvPath: advisoryRelativePath(runDir, pr),
@@ -348,13 +350,13 @@ export async function readBench(paths: readonly string[]): Promise<ReportFacts["
 export async function buildReportFacts(input: FactsInput): Promise<ReportFacts> {
   const events = await readNightEvents(input.runDir);
   const cells = await nightCells(input.stateRoot, events);
-  const matrix = buildMatrix(cells, input.repo);
+  const matrix = buildMatrix(cells, input.repo, input.upstream);
   return {
     night: basename(input.runDir),
     lines: [...input.lines],
     counts: countCells(cells, input.lines, events),
     matrix,
-    origins: await readOrigins(input.runDir, input.repo, new Map(matrix.map((row) => [row.pr, row.title]))),
+    origins: await readOrigins(input.runDir, input.repo, new Map(matrix.map((row) => [row.pr, row.title])), input.upstream),
     incidents: buildIncidents(events, cells),
     health: buildHealth(input.lines, cells, events),
     costUsd: nightCost(events),

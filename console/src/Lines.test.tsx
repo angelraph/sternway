@@ -43,6 +43,26 @@ describe("Lines", () => {
     expect(trend.querySelectorAll("circle")).toHaveLength(2);
   });
 
+  it("reads passed only for OK, failed only for ERROR, and otherwise says SonarQube had no result", () => {
+    const health = (status: string): Run => ({ ...run, events: run.events.map(entry => (entry.event === "line.health"
+      ? { ...entry, data: { ...entry.data, status } } : entry)) });
+    const cell = () => row("5.x").getAllByRole("cell")[0]?.textContent;
+    const { rerender } = render(<Lines data={data} runs={[health("OK")]} selected={null} />);
+    expect(cell()).toBe("●Passed");
+    rerender(<Lines data={data} runs={[health("ERROR")]} selected={null} />);
+    expect(cell()).toBe("●Failed");
+    rerender(<Lines data={data} runs={[health("unknown")]} selected={null} />);
+    expect(cell()).toBe("⬚SonarQube had no result for 5.x");
+  });
+
+  it("takes the gate and the cells from the newest run that has them", () => {
+    const newer: Run = { ...run, date: "2026-12-22", events: [] };
+    render(<Lines data={data} runs={[newer, run]} selected={null} />);
+    expect(row("4.x").getAllByRole("cell")[0]?.textContent).toBe("●Failed");
+    expect(row("4.x").getByRole("link", { name: "2026-12-22" })).toBeTruthy();
+    expect(row("4.x").getByRole("img").querySelectorAll("circle")).toHaveLength(2);
+  });
+
   it("lists the nights touching a selected line and marks it", () => {
     render(<Lines data={data} runs={[run]} selected="5.x" />);
     expect(row("5.x").getAllByRole("link")[0]?.getAttribute("aria-current")).toBe("location");

@@ -1,5 +1,6 @@
 source: main
 lines: ["5.x", "4.x"]                 # supported lines, newest first
+# upstream: "owner/name"               # where fixes are merged, when that is not the patient repo (a fork). Only builds links to fix and origin PRs
 select:
   labels: ["backport", "backport 5.x", "backport 4.x"]
   titlePrefixes: ["fix:", "fix("]

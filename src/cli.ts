@@ -10,10 +10,11 @@ import { COMMAND_HELP, USAGE, isHelpTopic, type HelpTopic } from "./cli-help.js"
 import { admitWorker, omegaCliAdmissionRunner, resolveOmegaCommand, type AdmissionRunner } from "./crew/admission.js";
 import type { LineName } from "./types.js";
 import { RunLog } from "./durability/runlog.js";
+import { rebuildNight } from "./report/rebuild.js";
 import { createVerifyHandler } from "./verify/command.js";
 import { createDryRunHandler } from "./workflow/dry-run.js";
 import { loadNightState, runNight, runOnce, type NightDeps } from "./workflow/night.js";
-import { createNightCrew, loadCrewSetup, type CrewSetup } from "./workflow/night-crew.js";
+import { createNightCrew, loadCrewSetup, loadReportSetup, type CrewSetup, type ReportSetup } from "./workflow/night-crew.js";
 
 export type BenchCommand =
   | { kind: "bench"; action: "run"; split: "report" | "dev" | "all"; only?: string }
@@ -368,6 +369,8 @@ export interface NightCommandDeps {
   runsRoot?: string;
   /** Defaults to loadCrewSetup(process.env). */
   setup?: (stateRoot: string) => Promise<CrewSetup>;
+  /** What `report` reads (config and repo); defaults to `setup`, else loadReportSetup. */
+  reportSetup?: (stateRoot: string) => Promise<ReportSetup>;
   /** Extra night/once dependencies (clock, signals, lock check) for tests. */
   night?: Partial<Omit<NightDeps, "stateRoot" | "runsRoot" | "crew">>;
   io?: CliIo;
@@ -402,9 +405,9 @@ export function createNightHandler(deps: NightCommandDeps = {}): CommandHandler 
 }
 
 /**
- * `sternway report [--night YYYY-MM-DD]`: rebuilds the morning report of a night (default: the one in state/night.json)
- * through the same end-of-night hook. Line health is read only when that night has none yet, and the comment is keyed
- * by the night id, so a rerun never posts a second one.
+ * `sternway report [--night YYYY-MM-DD]`: rebuilds the advisories and the morning report of a night (default: the one in
+ * state/night.json) from its log and the saved state. No model call, no GitHub call, no comment, no SonarQube read, and
+ * night.jsonl and night-shift.log are not touched.
  */
 export function createReportHandler(deps: NightCommandDeps = {}): CommandHandler {
   return async (command) => {
@@ -416,11 +419,10 @@ export function createReportHandler(deps: NightCommandDeps = {}): CommandHandler
       if (night === undefined) throw new Error("no night to report (state/night.json is missing); pass --night YYYY-MM-DD");
       const runLog = new RunLog(deps.runsRoot ?? "runs", { night });
       if (!existsSync(runLog.jsonlPath)) throw new Error(`no run log for the night ${night} (${runLog.jsonlPath})`);
-      const setup = await (deps.setup ?? ((root) => loadCrewSetup(process.env, root)))(stateRoot);
-      const purser = createNightCrew(setup).purser;
-      if (purser === undefined) throw new Error("no Purser in this crew");
-      const out = await purser({ pass: 0, runLog, shouldStop: () => false }, { lineHealth: "if-missing" });
-      io.out(`morning report for ${night}: ${out.reportPath}${out.commentUrl === undefined ? "" : " (comment " + out.commentUrl + ")"}\n`);
+      const setup = await (deps.reportSetup ?? deps.setup ?? loadReportSetup)(stateRoot);
+      const out = await rebuildNight({ night, runsRoot: deps.runsRoot ?? "runs", stateRoot, config: setup.config, repo: setup.repoRef });
+      io.out(`morning report for ${night}: ${out.reportPath}\n`);
+      if (out.advisories.skipped.length > 0) io.err(`advisories not rebuilt (no finished trace or cell in the state): ${out.advisories.skipped.map((pr) => "#" + String(pr)).join(", ")}\n`);
       return 0;
     } catch (error) {
       io.err(`sternway report: ${(error as Error).message}\n`);

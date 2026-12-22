@@ -329,7 +329,7 @@ describe("facts edge cases", DISK_SUITE, () => {
       GOOD,
     );
     expect(markdown).toContain("| [#9](https://github.com/acme/patient/pull/9) fix: something | not scanned | not scanned |");
-    expect(markdown).toContain("- **#9** fix: a: introduced by commit `0123456` before any release (3 bisect probes). Affected: 5.x unknown. [OSV record](runs/x/9.osv.json)");
+    expect(markdown).toContain("- **#9** fix: a: introduced by commit `0123456` before any release (3 bisect probes). Affected: 5.x unknown. [OSV record](../x/9.osv.json)");
   });
 
   it("ignores a bench file of another shape and reads no advisories when there are none", async () => {

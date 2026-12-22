@@ -11,7 +11,7 @@ const motion = vi.hoisted(() => {
 });
 vi.mock("motion/mini", () => ({ animate: motion.animate }));
 
-const { run } = sample();
+const { run, data } = sample();
 let media = reducedMotion(true);
 const evidence = () => within(screen.getByRole("table", { name: "Release evidence" }));
 type Entry = Run["events"][number];
@@ -108,6 +108,27 @@ describe("Fix", () => {
     expect(evidence().getByText("FEATURE_ABSENT")).toBeTruthy();
     rerender(<Fix run={run} fix={999} />);
     expect(screen.getByText("No line evidence recorded.")).toBeTruthy();
+  });
+
+  it("takes each line from the newest night that has it, and links every evidence file of the fix from nights and the audit", () => {
+    const newer: Run = { ...run, date: "2026-12-23", events: [], fixes: [], proofs: [], advisories: [], evidenceFiles: ["evidence/sw-7343-5.x/verify.json", "evidence/sw-1-5.x/expose.json"] };
+    const { container } = render(<Fix run={run} runs={[run, newer]} data={data} fix={7343} />);
+    // The newest night has no cell of this fix: the lines still show their state from the older night.
+    expect(evidence().getAllByRole("row")).toHaveLength(3);
+    expect(evidence().queryByText("No line evidence recorded.")).toBeNull();
+    const hrefs = within(screen.getByRole("list", { name: "Evidence files" })).getAllByRole("link").map(link => link.getAttribute("href"));
+    const base = "https://github.com/angelraph/sternway/blob/main/console/fixtures/runs";
+    expect(hrefs[0]).toBe(`${base}/2026-12-23/evidence/sw-7343-5.x/verify.json`);
+    expect(hrefs).toContain(`${base}/${run.date}/evidence/sw-7343-4.x/expose.json`);
+    expect(hrefs).toContain(`${base}/${run.date}/evidence/sw-7343-5.x/expose.json`);
+    expect(hrefs.some(href => href?.startsWith(`${base}/audit-`) && href.includes("/evidence/sw-7343-"))).toBe(true);
+    expect(hrefs.every(href => href?.includes("/sw-7343-"))).toBe(true);
+    expect(container.textContent).not.toContain("sw-1-5.x");
+  });
+
+  it("says when a fix has no evidence file", () => {
+    render(<Fix run={run} fix={999} />);
+    expect(screen.getByText("No evidence files recorded.")).toBeTruthy();
   });
 
   it("draws older logs without commit positions as a schematic range", () => {

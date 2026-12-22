@@ -126,6 +126,19 @@ export async function readCrewConfig(env: NodeJS.ProcessEnv, cellRepo: string): 
   return loadConfig(text, `${CONFIG_FILE} (origin/HEAD)`);
 }
 
+/** What `sternway report` needs: the config and the patient repo. No clone, no token, no model. */
+export type ReportSetup = Pick<CrewSetup, "config" | "repoRef">;
+
+/**
+ * STERNWAY_CONFIG (a local file) is enough with PATIENT_REPO. Without it the config comes from the patient repo's default
+ * branch, which is the full crew setup (clone and GITHUB_TOKEN).
+ */
+export async function loadReportSetup(stateRoot: string, env: NodeJS.ProcessEnv = process.env): Promise<ReportSetup> {
+  const path = env.STERNWAY_CONFIG?.trim();
+  if (path === undefined || path === "") return loadCrewSetup(env, stateRoot);
+  return { config: await loadConfigFile(path), repoRef: parseRepoRef(required(env, "PATIENT_REPO")) };
+}
+
 /**
  * Builds the real crew's setup from the environment (PATIENT_REPO, GITHUB_TOKEN, SONAR_TOKEN, TIRION_PATH, OMEGA_PATH,
  * optional STERNWAY_SOURCE_REPO and STERNWAY_CONFIG). Git is told never to prompt: a step that needs input fails.

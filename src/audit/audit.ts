@@ -47,6 +47,8 @@ export interface AuditRow {
 export interface AuditFile {
   generatedAt: string;
   repo: string;
+  /** config.upstream (owner/name), when set: where the fixes were merged. Only builds links. */
+  upstream?: string;
   since: string;
   /** `since` as the ISO timestamp the fixes were selected from. */
   sinceIso: string;
@@ -417,6 +419,7 @@ export async function runAudit(options: AuditOptions, deps: AuditDeps): Promise<
   const file: AuditFile = {
     generatedAt: now().toISOString(),
     repo: `${deps.repoRef.owner}/${deps.repoRef.repo}`,
+    ...(deps.config.upstream === undefined ? {} : { upstream: deps.config.upstream }),
     since: plan.since,
     sinceIso: plan.sinceIso,
     lines: plan.lines,

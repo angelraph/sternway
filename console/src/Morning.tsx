@@ -2,7 +2,9 @@ import { lazy, startTransition, Suspense, useEffect, useLayoutEffect, useRef, us
 import type { Run } from "../../scripts/console-data.js";
 import { clock, duration, evidence } from "./evidence.js";
 import { featuredNight } from "./featured.js";
-import { cells, type Cell, type Entry } from "./report.js";
+import { Incidents, refusalCode } from "./incidents.js";
+import { refusalReason } from "./refusals.js";
+import { cells, plural, type Cell } from "./report.js";
 import type { PageProps } from "./routes.js";
 import { Hint, Status, useNarrow, useReduced } from "./shared.js";
 import { PageSkeleton, Skeleton } from "./Skeleton.js";
@@ -71,30 +73,45 @@ function Matrix({ run, list }: { run: Run; list: Cell[] }) {
   </table></div>;
 }
 
-function incident(row: Entry) {
-  if (row.data.code === "NOT_AFFECTED") return false;
-  return row.event.endsWith(".error") || ["process.killed", "process.resumed", "pass.late", "pilot.refuse", "step.refused"].includes(row.event)
-    || row.data.exposure === "unknown" || row.data.status === "ERROR" || Boolean(row.data.code);
-}
 function Headline({ run }: { run: Run }) {
   const start = run.events[0]?.ts;
   const end = run.events.at(-1)?.ts;
-  const resumed = run.events.filter(row => row.event === "process.resumed").length;
+  // The counts `sternway verify` reports: a resume without a cell is a restart, one with a cell is a step resumed in flight.
+  const resumes = run.events.filter(row => row.event === "process.resumed");
+  const steps = resumes.filter(row => row.cell ?? row.data.cell).length;
+  const restarts = resumes.length - steps;
+  const resumed = [restarts ? plural(restarts, "restart") : "", steps ? `${plural(steps, "step")} resumed` : ""].filter(Boolean).join(", ");
   const killed = run.events.filter(row => row.event === "process.killed").length;
   const date = new Date(run.date).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
   return <h1><a className={s.headline} href={`#/night/${run.date}`}><code>Night of {date}
     {start && end && <> · {clock(start).slice(0, 5)} → {clock(end).slice(0, 5)} · {duration(Date.parse(end) - Date.parse(start))} unattended</>}
     {killed > 0 && <> · ● {killed} {killed === 1 ? "crash" : "crashes"}</>}
-    {resumed > 0 && <> · ● Resumed {resumed > 1 && resumed}</>}</code><span>Replay →</span></a></h1>;
+    {resumed && <> · ● {resumed}</>}</code><span>Replay →</span></a></h1>;
 }
 
+/** The oldest draft PR the Registrar registered, still waiting for review. */
+function oldestDraft(list: Cell[]) {
+  const waiting = list.flatMap(item => {
+    const registered = item.rows.find(row => row.event === "step.pr" && row.data.number);
+    return registered && item.draft?.draft !== false ? [{ item, ts: registered.ts }] : [];
+  });
+  return waiting.sort((a, b) => a.ts.localeCompare(b.ts))[0]?.item;
+}
+
+/** One decision: review the oldest draft PR. With none, look at the first cell that was refused, and say why. */
 function Decision({ list }: { list: Cell[] }) {
-  const target = list.find(item => item.needs) ?? list.find(item => item.draft);
-  if (!target) return <p>No decisions pending.</p>;
-  const url = target.rows.findLast(row => row.data.url)?.data.url;
-  return <div className={s.action}>Review the {target.needs ? "unresolved change" : "draft backport"} for
-    <code>#{target.fix}</code> on <code>{target.line}</code>.
-    <a className={s.button} href={url ?? `#/fix/${target.fix}`}>{url ? "Open pull request" : "Inspect evidence"} →</a></div>;
+  const draft = oldestDraft(list);
+  if (draft) {
+    const url = draft.rows.findLast(row => row.data.url)?.data.url;
+    return <div className={s.action}>Review draft PR{" "}{url ? <a href={url}>#{draft.draft?.number}</a> : `#${draft.draft?.number}`}:{" "}
+      <code>#{draft.fix}</code> on <code>{draft.line}</code>.
+      <a className={s.button} href={`#/fix/${draft.fix}`}>Inspect evidence →</a></div>;
+  }
+  const refused = list.find(item => item.state === "refused") ?? list.find(item => item.state === "unknown");
+  if (!refused) return <p>No decisions pending.</p>;
+  return <div className={s.action}><code>#{refused.fix}</code> on <code>{refused.line}</code>{" "}
+    {refused.state === "unknown" ? "has an unknown exposure" : "was refused"}: {refusalReason(refusalCode(refused))}.
+    <a className={s.button} href={`#/fix/${refused.fix}`}>Inspect the evidence →</a></div>;
 }
 
 /**
@@ -117,15 +134,10 @@ export function useSecondPhase() {
 
 /** The matrix, the incidents and the decision: the second phase of the morning report. */
 function Details({ run, list }: { run: Run; list: Cell[] }) {
-  const errors = run.events.filter(incident);
   return <>
     <h2>Exposure matrix</h2>{run.fixes.length ? <Matrix run={run} list={list} /> : <p>No fixes recorded this night.</p>}
     <h2>What went wrong</h2>
-    {!errors.length && <p>No incidents recorded.</p>}
-    <ul className={s.incidents}>{errors.map(row => <li key={[row.ts, row.event, row.cell, row.data.line].join(":")}>
-      <code>{clock(row.ts)}</code> <span>● {row.event.replaceAll(".", " ")}</span>
-      <code>{row.cell ?? row.data.line}</code> {row.data.code?.toLowerCase().replaceAll("_", " ") ?? row.data.status}
-    </li>)}</ul>
+    <Incidents run={run} list={list} />
     <h2>One decision for you</h2><Decision list={list} />
   </>;
 }
@@ -137,7 +149,7 @@ export function Morning({ run }: { run: Run }) {
   return <><Headline run={run} />
     <dl className={summary.figures}>
       <Figure label="Fixes checked" value={run.fixes.length} />
-      <Figure label="Lines affected" value={new Set(list.filter(item => item.affected).map(item => item.line)).size} />
+      <Figure label="Cells affected" value={list.filter(item => item.affected).length} />
       <Figure label="Draft PRs" value={list.filter(item => item.draft && item.draft.draft !== false).length} />
       <Figure label="Needs you" value={list.filter(item => item.needs).length} />
     </dl>

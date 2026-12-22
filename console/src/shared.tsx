@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { animate } from "motion/mini";
 import { query, useReduced } from "./media.js";
-import type { Entry, State } from "./report.js";
+import { gateResult, health, type Entry, type State } from "./report.js";
 import s from "./screens.module.css";
 
 export { useReduced } from "./media.js";
@@ -9,17 +9,19 @@ export { useReduced } from "./media.js";
 export const useNarrow = query("(max-width: 767px)", false);
 
 const labels = {
-  affected: ["■", "Affected"], backported: ["◧", "Backported"], not_affected: ["□", "Unaffected"],
+  affected: ["■", "Affected"], backported: ["◧", "Draft PR"], not_affected: ["□", "Unaffected"],
   refused: ["⊘", "Refused"], unknown: ["⬚", "Unknown"],
 };
-export function Status({ state, label }: { state: State; label?: string }) {
+export function Status({ state, label }: { state: State; label?: string | undefined }) {
   const [glyph, name] = labels[state];
   return <span className={s.status} data-state={state}><i aria-hidden="true">{glyph}</i>{label ?? name}</span>;
 }
 
-export function Gate({ gate }: { gate: Entry["data"] | undefined }) {
-  if (!gate || !["OK", "ERROR"].includes(gate.status ?? "")) return <Status state="unknown" />;
-  const passed = gate.status === "OK";
+/** Passed for OK and Failed for ERROR. Anything else is no result, and with a `line` it says so in words. */
+export function Gate({ gate, line }: { gate: Entry["data"] | undefined; line?: string | undefined }) {
+  const result = gateResult(gate?.status);
+  if (!result) return <Status state="unknown" label={line && health(gate?.status, line)} />;
+  const passed = result === "passed";
   return <span className={s.status} data-state={passed ? "backported" : "affected"}>
     <i aria-hidden="true">●</i>{passed ? "Passed" : "Failed"}</span>;
 }

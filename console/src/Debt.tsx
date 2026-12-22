@@ -55,7 +55,7 @@ function Matrix({ audit, filter }: { audit: Audit; filter: Filter }) {
   return <div className={s.scroll}><table aria-label="Backport debt by fix and line">
     <thead><tr><th scope="col">Fix</th>{lines.map(line => <th key={line} scope="col"><code>{line}</code></th>)}</tr></thead>
     <tbody>{rows.map(([pr, title]) => <tr key={pr}>
-      <th scope="row"><a href={`https://github.com/${audit.repo}/pull/${pr}`}><code>#{pr}</code></a><small className={s.title}>{title}</small></th>
+      <th scope="row"><a href={`https://github.com/${audit.upstream ?? audit.repo}/pull/${pr}`}><code>#{pr}</code></a><small className={s.title}>{title}</small></th>
       {lines.map(line => {
         const pair = audit.fixes.find(item => item.pr === pr && item.line === line);
         return <td key={line}><Pairing audit={audit} pair={pair} shown={!pair || shown(pair)} /></td>;

@@ -51,6 +51,11 @@ export async function resolveCommit(dir: string, ref: string): Promise<string> {
   return (await git(dir).raw(["rev-parse", "--verify", `${ref}^{commit}`])).trim();
 }
 
+/** Full SHA of the tree `ref` names. Two commits with the same tree changed nothing between them. */
+export async function resolveTree(dir: string, ref: string): Promise<string> {
+  return (await git(dir).raw(["rev-parse", "--verify", `${ref}^{tree}`])).trim();
+}
+
 // simple-git only rejects when git also writes to stderr, so `--quiet` probes would never fail:
 // existence is read from output instead.
 async function localBranchExists(dir: string, branch: string): Promise<boolean> {

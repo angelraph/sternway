@@ -352,13 +352,20 @@ describe("createNightHandler", { timeout: 30_000 }, () => {
       const first = await readFile(reportPath, "utf8");
       expect(first).toContain("# ⚓ Sternway: morning report, 2026-12-21");
       expect(first).toContain("| 5.x | unknown (no SonarQube client configured) | 0 | 0 |");
+      const logPath = join(dir, "runs", "2026-12-21", "night.jsonl");
+      const humanPath = join(dir, "runs", "2026-12-21", "night-shift.log");
+      const logBefore = await readFile(logPath);
+      const humanBefore = await readFile(humanPath);
       const io = captureIo();
       await expect(createReportHandler({ ...deps, io })({ kind: "report" })).resolves.toBe(0);
       expect(io.out).toHaveBeenCalledWith(`morning report for 2026-12-21: ${reportPath}\n`);
       expect(await readFile(reportPath, "utf8")).toBe(first);
-      const lines = parseJsonLines(await readFile(join(dir, "runs", "2026-12-21", "night.jsonl"), "utf8")) as NightLogLine[];
+      // The rebuild writes no event: the committed log stays byte for byte as it was.
+      expect((await readFile(logPath)).equals(logBefore)).toBe(true);
+      expect((await readFile(humanPath)).equals(humanBefore)).toBe(true);
+      const lines = parseJsonLines(logBefore.toString("utf8")) as NightLogLine[];
       expect(lines.filter((line) => line.event === "line.health")).toHaveLength(2);
-      expect(lines.filter((line) => line.event === "purser.written")).toHaveLength(2);
+      expect(lines.filter((line) => line.event === "purser.written")).toHaveLength(1);
     });
   });
 

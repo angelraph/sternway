@@ -36,15 +36,15 @@ exports[`runPurser on a finished night > renders the same facts with a fake mode
 **Good morning. 3 fixes were checked against 5.x and 4.x; 2 cells were backported as draft PRs.**
 
 ## Where each bug came from
-- **#7343** fix: stream payload after http2 close: introduced by [#6911](https://github.com/acme/patient/pull/6911) in **v5.1.0** (11 bisect probes). Affected: 4.x not affected; 5.x >=5.1.0 (fix unreleased). [OSV record](runs/2026-12-21/advisories/7343.osv.json)
-- **#7380** fix: keep-alive \\| header case: origin unknown, more than 3 skips in a row (6 bisect probes). Affected: 4.x unknown; 5.x >=5.1.0 (fix unreleased). [OSV record](runs/2026-12-21/advisories/7380.osv.json)
+- **#7343** fix: stream payload after http2 close: introduced by [#6911](https://github.com/acme/patient/pull/6911) in **v5.1.0** (11 bisect probes). Affected: 4.x not affected; 5.x >=5.1.0 (fix unreleased). [OSV record](advisories/7343.osv.json)
+- **#7380** fix: keep-alive \\| header case: origin unknown, more than 3 skips in a row (6 bisect probes). Affected: 4.x unknown; 5.x >=5.1.0 (fix unreleased). [OSV record](advisories/7380.osv.json)
 
 ## Which lines actually had the bug
 | Fix | 5.x | 4.x |
 |---|---|---|
-| [#7287](https://github.com/acme/patient/pull/7287) fix: forward response trailers | ⏳ [evidence](runs/2026-12-21/evidence/sw-7287-5.x) | ⛔ [evidence](runs/2026-12-21/evidence/sw-7287-4.x) |
-| [#7343](https://github.com/acme/patient/pull/7343) fix: stream payload after http2 close | 🔴→🟢 [#101](https://github.com/acme/patient/pull/101) | ✅ [evidence](runs/2026-12-21/evidence/sw-7343-4.x) |
-| [#7380](https://github.com/acme/patient/pull/7380) fix: keep-alive \\| header case | ❓ [evidence](runs/2026-12-21/evidence/sw-7380-5.x) | 🔴→🟢 [#102](https://github.com/acme/patient/pull/102) |
+| [#7287](https://github.com/acme/patient/pull/7287) fix: forward response trailers | ⏳ [evidence](evidence/sw-7287-5.x) | ⛔ [evidence](evidence/sw-7287-4.x) |
+| [#7343](https://github.com/acme/patient/pull/7343) fix: stream payload after http2 close | 🔴→🟢 [#101](https://github.com/acme/patient/pull/101) | ✅ [evidence](evidence/sw-7343-4.x) |
+| [#7380](https://github.com/acme/patient/pull/7380) fix: keep-alive \\| header case | ❓ [evidence](evidence/sw-7380-5.x) | 🔴→🟢 [#102](https://github.com/acme/patient/pull/102) |
 
 ✅ not affected (proof) · 🔴→🟢 backported, draft PR · ⛔ refused · ❓ couldn't prove either way · ⏳ still waiting
 
@@ -78,15 +78,15 @@ exports[`runPurser on a finished night > renders the template with the fallback 
 **Good morning. 3 fixes were checked against 5.x and 4.x: 4 affected, 2 backported as draft PRs, 1 refused, 1 not affected, 1 unknown and 1 still waiting.**
 
 ## Where each bug came from
-- **#7343** fix: stream payload after http2 close: introduced by [#6911](https://github.com/acme/patient/pull/6911) in **v5.1.0** (11 bisect probes). Affected: 4.x not affected; 5.x >=5.1.0 (fix unreleased). [OSV record](runs/2026-12-21/advisories/7343.osv.json)
-- **#7380** fix: keep-alive \\| header case: origin unknown, more than 3 skips in a row (6 bisect probes). Affected: 4.x unknown; 5.x >=5.1.0 (fix unreleased). [OSV record](runs/2026-12-21/advisories/7380.osv.json)
+- **#7343** fix: stream payload after http2 close: introduced by [#6911](https://github.com/acme/patient/pull/6911) in **v5.1.0** (11 bisect probes). Affected: 4.x not affected; 5.x >=5.1.0 (fix unreleased). [OSV record](advisories/7343.osv.json)
+- **#7380** fix: keep-alive \\| header case: origin unknown, more than 3 skips in a row (6 bisect probes). Affected: 4.x unknown; 5.x >=5.1.0 (fix unreleased). [OSV record](advisories/7380.osv.json)
 
 ## Which lines actually had the bug
 | Fix | 5.x | 4.x |
 |---|---|---|
-| [#7287](https://github.com/acme/patient/pull/7287) fix: forward response trailers | ⏳ [evidence](runs/2026-12-21/evidence/sw-7287-5.x) | ⛔ [evidence](runs/2026-12-21/evidence/sw-7287-4.x) |
-| [#7343](https://github.com/acme/patient/pull/7343) fix: stream payload after http2 close | 🔴→🟢 [#101](https://github.com/acme/patient/pull/101) | ✅ [evidence](runs/2026-12-21/evidence/sw-7343-4.x) |
-| [#7380](https://github.com/acme/patient/pull/7380) fix: keep-alive \\| header case | ❓ [evidence](runs/2026-12-21/evidence/sw-7380-5.x) | 🔴→🟢 [#102](https://github.com/acme/patient/pull/102) |
+| [#7287](https://github.com/acme/patient/pull/7287) fix: forward response trailers | ⏳ [evidence](evidence/sw-7287-5.x) | ⛔ [evidence](evidence/sw-7287-4.x) |
+| [#7343](https://github.com/acme/patient/pull/7343) fix: stream payload after http2 close | 🔴→🟢 [#101](https://github.com/acme/patient/pull/101) | ✅ [evidence](evidence/sw-7343-4.x) |
+| [#7380](https://github.com/acme/patient/pull/7380) fix: keep-alive \\| header case | ❓ [evidence](evidence/sw-7380-5.x) | 🔴→🟢 [#102](https://github.com/acme/patient/pull/102) |
 
 ✅ not affected (proof) · 🔴→🟢 backported, draft PR · ⛔ refused · ❓ couldn't prove either way · ⏳ still waiting
 

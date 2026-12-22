@@ -2,7 +2,7 @@ import { useState, type CSSProperties } from "react";
 import type { ConsoleData, Run } from "../../scripts/console-data.js";
 import { clock, evidence } from "./evidence.js";
 import { featuredNight } from "./featured.js";
-import { cells, plural, proven, repository, type Cell, type Entry } from "./report.js";
+import { currentCells, gateResult, health, newestFirst, plural, proven, repository, type Cell, type Entry } from "./report.js";
 import { Hint, Status, useReduced } from "./shared.js";
 import { checks, command } from "./Verify.js";
 import l from "./landing.module.css";
@@ -13,10 +13,10 @@ import summary from "./summary.module.css";
 // first paint.
 
 /** The one-line bar linking to the latest night's morning report. */
-export function Announcement({ data, run }: { data: ConsoleData; run: Run | undefined }) {
+export function Announcement({ data, run, runs = run ? [run] : [] }: { data: ConsoleData; run: Run | undefined; runs?: Run[] }) {
   const night = featuredNight(data.nights);
   if (!night) return <p className={summary.announce}>No nights recorded yet. The first published run will fill this page.</p>;
-  const lines = run && `, ${plural(cells(run).filter(proven).length, "line")} proven`;
+  const lines = run && `, ${plural(tally(data, runs).lines, "line")} proven`;
   return <a className={summary.announce} href="#/morning">
     <span>Night of <code>{night.date}</code>: {plural(night.fixes.length, "fix", "fixes")} traced{lines}.</span>
     <b>Read the morning report →</b>
@@ -41,17 +41,23 @@ function HeroCell({ item, index, step }: { item: Cell; index: number; step: numb
   </Hint>;
 }
 
-function HeroMatrix({ run }: { run: Run }) {
-  // cells() is in the order the night resolved them, so the window replays the night.
-  const list = cells(run);
+/** The featured run's own fixes and lines first, then any another run added. */
+const union = <T,>(first: T[], others: T[][]) => [...new Set([...first, ...others.flat()])];
+
+function HeroMatrix({ run, runs }: { run: Run; runs: Run[] }) {
+  // currentCells() is in the order the cells were resolved, so the window replays it. Each cell shows its current state.
+  const list = currentCells(runs);
   const order = new Map(list.map((item, index) => [item.id, { item, index }]));
   const step = cellStep(list.length);
-  if (!run.fixes.length) return <p className={l.empty}>No fixes recorded this night.</p>;
+  const others = runs.filter(item => item !== run);
+  const fixes = union(run.fixes, others.map(item => item.fixes));
+  const lines = union(run.lines, others.map(item => item.lines));
+  if (!fixes.length) return <p className={l.empty}>No fixes recorded this night.</p>;
   return <div className={s.scroll}><table aria-label="Exposure matrix of the latest night">
-    <thead><tr><th scope="col">Fix</th>{run.lines.map(line => <th key={line} scope="col"><code>{line}</code></th>)}</tr></thead>
-    <tbody>{run.fixes.map(fix => <tr key={fix}>
+    <thead><tr><th scope="col">Fix</th>{lines.map(line => <th key={line} scope="col"><code>{line}</code></th>)}</tr></thead>
+    <tbody>{fixes.map(fix => <tr key={fix}>
       <th scope="row"><a href={`#/fix/${fix}`}><code>#{fix}</code></a></th>
-      {run.lines.map(line => {
+      {lines.map(line => {
         const found = order.get(`sw-${fix}-${line}`);
         return <td key={line}>{found ? <HeroCell item={found.item} index={found.index} step={step} /> : "Not scanned"}</td>;
       })}
@@ -59,11 +65,24 @@ function HeroMatrix({ run }: { run: Run }) {
   </table></div>;
 }
 
+/** One quiet line naming the runs the matrix comes from, each linked to its night page. */
+function Sources({ data, runs }: { data: ConsoleData; runs: Run[] }) {
+  const oldestFirst = newestFirst(runs).reverse();
+  const last = runs.flatMap(run => run.events.map(row => row.ts)).sort((a, b) => b.localeCompare(a))[0];
+  const parts = oldestFirst.map(({ date }) => {
+    const found = data.nights.find(night => night.date === date);
+    const link = <a href={`#/night/${date}`}>{date}</a>;
+    return found?.short ? <>a {found.hours} h run on {link}</> : <>the night of {link}</>;
+  });
+  return <p className={l.sources}>As of {last?.slice(0, 16).replace("T", " ")} UTC: {parts.map((part, index) => <span key={oldestFirst[index]?.date}>
+    {index > 0 && (index === parts.length - 1 ? " and " : ", ")}{part}</span>)}.</p>;
+}
+
 /** The hero picture: the real exposure matrix of the latest night, in a framed window. */
-export function HeroWindow({ data, run }: { data: ConsoleData; run: Run | undefined }) {
+export function HeroWindow({ data, run, runs = run ? [run] : [] }: { data: ConsoleData; run: Run | undefined; runs?: Run[] }) {
   const night = featuredNight(data.nights);
   let body = <p className={l.empty}>The first committed night will appear here.</p>;
-  if (run) body = <HeroMatrix run={run} />;
+  if (run) body = <HeroMatrix run={run} runs={runs} />;
   else if (night) body = <p className={l.empty}>This night's log is not published.</p>;
   return <figure className={summary.window} aria-label="The latest night">
     <figcaption className={l.bar}>
@@ -72,30 +91,36 @@ export function HeroWindow({ data, run }: { data: ConsoleData; run: Run | undefi
       <small>Exposure matrix</small>
     </figcaption>
     {body}
+    {run && <Sources data={data} runs={runs} />}
   </figure>;
 }
 
 const hour = 3_600_000;
 
-/** Totals across every committed night, for the proof line. */
+/**
+ * The figures the banner and the proof line share. Each cell is counted once, in its current state. The hours are the
+ * featured night's own length, first event to last, as `sternway verify` measures it. They are never a sum.
+ */
+export function tally(data: ConsoleData, runs: Run[]) {
+  const list = currentCells(runs);
+  const featured = runs.find(item => item.date === featuredNight(data.nights)?.date);
+  const times = (featured?.events ?? []).map(row => Date.parse(row.ts));
+  return {
+    lines: list.filter(proven).length,
+    drafts: list.filter(item => item.draft && item.draft.draft !== false).length,
+    gates: list.filter(item => item.gate?.status === "OK").length,
+    hours: times.length ? Math.max(...times) - Math.min(...times) : 0,
+  };
+}
+
+/** The proof line: totals across every committed run, each cell counted once. */
 export function totals(data: ConsoleData, runs: Run[]) {
-  let lines = 0;
-  let drafts = 0;
-  let gates = 0;
-  let unattended = 0;
-  for (const run of runs) {
-    const list = cells(run);
-    lines += list.filter(proven).length;
-    drafts += list.filter(item => item.draft && item.draft.draft !== false).length;
-    gates += list.filter(item => item.gate?.status === "OK").length;
-    const times = run.events.map(row => Date.parse(row.ts));
-    if (times.length) unattended += Math.max(...times) - Math.min(...times);
-  }
+  const { lines, drafts, gates, hours } = tally(data, runs);
   return [
     plural(data.fixes.length, "fix", "fixes") + " traced",
     plural(lines, "line") + " proven",
-    plural(drafts, "backport") + " drafted",
-    plural(Number((unattended / hour).toFixed(1)), "hour") + " unattended",
+    plural(drafts, "draft PR") + " opened",
+    plural(Number((hours / hour).toFixed(1)), "hour") + " unattended",
     plural(gates, "SonarQube gate") + " passed",
   ];
 }
@@ -108,6 +133,19 @@ function on(row: Entry) {
 }
 
 const exposures = { affected: "affected", not_affected: "not affected", unknown: "unknown" };
+const things = new Map([
+  ["bounds", "tracing the fix"], ["pick", "the cherry-pick"], ["prepare", "the preparation"], ["resolve", "the conflict resolution"],
+  ["verify", "the verification"], ["register", "the registration"], ["expose", "the exposure test"], ["scan", "the scan"],
+  ["probe", "the probe"], ["attribute", "the attribution"],
+]);
+const thing = (row: Entry) => things.get(row.step ?? "") ?? "a step";
+const pull = (row: Entry) => (row.data.number ? " #" + row.data.number : "");
+const advisory = (row: Entry) => (row.data.pr ? " for #" + row.data.pr : "");
+const refusal = (row: Entry, where: string) =>
+  `Refused the backport${where}: ${(row.data.code ?? "no reason").toLowerCase().replaceAll("_", " ")}.`;
+/** A gate verdict: OK and ERROR from SonarQube, and the Registrar's own passed and failed. Anything else is no result. */
+const verdict = (status: string | undefined) => gateResult(status) ?? (status === "passed" || status === "failed" ? status : undefined);
+
 const sentences: Record<string, (row: Entry, where: string) => string> = {
   "night.start": () => "The night started.",
   "night.end": () => "The night ended.",
@@ -115,32 +153,65 @@ const sentences: Record<string, (row: Entry, where: string) => string> = {
   "pass.finished": () => "The pass finished.",
   "pass.heartbeat": () => "Still running. A heartbeat was recorded.",
   "pass.late": () => "A pass started late.",
+  "pass.error": () => "A pass hit an error.",
   "process.started": () => "The process started.",
   "process.killed": () => "The process was killed.",
+  "process.stopping": () => "The process began to stop.",
   "process.resumed": (_, where) => `It resumed from its checkpoint${where}.`,
+  "lock.takeover": () => "Took over the night lock from a stopped process.",
+  "admission.missing": (_, where) => `Held a cell back: no admission record was found${where}.`,
+  "assayer.wait": (_, where) => `Waited for SonarQube to analyse the branch${where}.`,
+  "cell.error": (_, where) => `A cell hit an error${where}.`,
   "harbormaster.scan": () => "Scanned the merged pull requests for fixes.",
   "tracer.probe": (_, where) => `Ran the fix's test on a commit while bisecting${where}.`,
   "pilot.pick": (_, where) => `Cherry-picked the fix${where}.`,
-  "pilot.refuse": (row, where) => `Refused the backport${where}: ${(row.data.code ?? "no reason").toLowerCase().replaceAll("_", " ")}.`,
+  "pilot.refuse": refusal,
+  "step.refused": refusal,
   "step.pushed": (_, where) => `Pushed the branch${where}.`,
-  "step.gate": (row, where) => `The SonarQube gate ${row.data.status === "OK" ? "passed" : "failed"}${where}.`,
-  "step.pr": (row, where) => `Opened a draft pull request${row.data.number ? " #" + row.data.number : ""}${where}.`,
-  "pr.opened": (row, where) => `Opened a draft pull request${row.data.number ? " #" + row.data.number : ""}${where}.`,
-  "herald.written": row => `Drafted an OSV advisory${row.data.pr ? " for #" + row.data.pr : ""}.`,
-  "line.health": (row, where) => `Checked the SonarQube gate${where}: ${row.data.status === "OK" ? "passed" : "failed"}.`,
-  "step.start": (row, where) => `Started ${row.step ?? "a step"}${where}.`,
+  "step.gate": (row, where) => {
+    const result = verdict(row.data.status);
+    return result ? `The SonarQube gate ${result}${where}.` : `SonarQube gave no gate result${where}.`;
+  },
+  "step.pr": (row, where) => `Opened a draft pull request${pull(row)}${where}.`,
+  "pr.opened": (row, where) => `Opened a draft pull request${pull(row)}${where}.`,
+  "step.receipt": (_, where) => `Recorded the draft pull request in the registry${where}.`,
+  "step.attempt": (row, where) => `Tirion tried the change${row.data.attempt ? ", attempt " + row.data.attempt : ""}${where}.`,
+  "step.retry": (_, where) => `Sent the change back for another try${where}.`,
+  "step.skip": (row, where) => `Skipped ${thing(row)}${where}: it was already done.`,
+  "step.suite": (row, where) => `The full test suite ${row.data.passed ? "passed" : "did not pass"}${where}.`,
+  "step.tests": (row, where) => (row.data.tests === "red_to_green"
+    ? `Showed that the fix's test fails before the change and passes after it${where}.`
+    : `Ran the fix's test on the backport${where}.`),
+  "test.setup": () => "Installed the test dependencies.",
+  "herald.written": row => `Drafted an OSV advisory${advisory(row)}.`,
+  "herald.skipped": row => `Kept the OSV advisory${advisory(row)} as it was: nothing changed.`,
+  "line.health": (row, where) => {
+    const result = gateResult(row.data.status);
+    return result ? `Checked the SonarQube gate${where}: ${result}.` : `${health(row.data.status, row.data.line ?? "this line")}.`;
+  },
+  "purser.written": () => "Wrote the morning report.",
+  "purser.model": row => (row.data.result === "ok"
+    ? "Summarized the night with the model."
+    : "Used the plain summary: the model did not answer in time."),
+  "purser.comment": row => {
+    if (row.data.result === "posted") return "Posted the morning report on the issue.";
+    return row.data.result === "skipped" ? "Did not post the report: no issue is set." : "Could not post the morning report on the issue.";
+  },
+  "purser.error": () => "Could not write the morning report.",
+  "bench.case": () => "Scored a benchmark case.",
+  "bench.finished": () => "Finished a benchmark run.",
+  "step.start": (row, where) => `Started ${thing(row)}${where}.`,
   "step.done": (row, where) => (row.data.exposure
     ? `Proved the line ${exposures[row.data.exposure]}${where}.`
-    : `Finished ${row.step ?? "a step"}${where}.`),
+    : `Finished ${thing(row)}${where}.`),
 };
 
-/** One plain sentence for a run log event. */
+/** One plain sentence for a run log event. An event nobody wrote a sentence for is still a sentence, never its name. */
 export function say(row: Entry) {
   const where = on(row);
   const known = sentences[row.event];
   if (known) return known(row, where);
-  const words = row.event.replaceAll(".", " ");
-  return words.charAt(0).toUpperCase() + words.slice(1) + where + ".";
+  return `${row.agent ?? "Sternway"} logged an event${where}.`;
 }
 
 function Happened({ run }: { run: Run }) {

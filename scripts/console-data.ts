@@ -5,6 +5,8 @@ import { basename, delimiter, dirname, isAbsolute, join, relative as relativePat
 import { z } from "zod";
 
 const text = z.string().min(1);
+/** `owner/name` of a GitHub repository. */
+const OWNER_NAME = /^[\w.-]+\/[\w.-]+$/;
 const count = z.int().nonnegative();
 const pr = z.int().positive();
 const cell = text.regex(/^sw-[1-9]\d*-.+$/);
@@ -32,6 +34,7 @@ const entry = z.object({
     verdict: text.optional(), author: text.optional(), commits: pr.optional(), position: count.optional(),
     exit: z.int().nullable().optional(), sessionId: text.nullish(), durationMs: count.optional(),
     tests: text.optional(), greenExit: z.int().nullish(), headSha: text.optional(), conflictClass: text.optional(),
+    result: text.optional(), passed: z.boolean().optional(), attempt: count.optional(), lateByMs: count.optional(),
     draft: z.boolean().optional(), url: github.optional().catch(undefined), conditions: condition.array().optional(),
     reason: z.string().transform(value => value.split(":", 1)[0]).optional(),
   }).optional(),
@@ -138,6 +141,27 @@ const osv = z.object({ schema_version: text, id: text, summary: text, details: t
   }) }).optional(),
 });
 
+const FIX_URL = /^https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/pull\/(\d+)$/;
+
+/**
+ * Where the fixes of a night were merged (`upstream` in the config, owner/name), read back from the committed OSV
+ * records: the FIX reference to the fix's own PR. Undefined for a night without advisories.
+ */
+function upstreamOf(advisories: { fix: number; record: z.infer<typeof osv> }[]) {
+  for (const { fix, record } of advisories) {
+    for (const ref of record.references) {
+      const match = ref.type === "FIX" ? FIX_URL.exec(ref.url) : null;
+      if (match && Number(match[2]) === fix) return z.string().regex(OWNER_NAME).parse(match[1]);
+    }
+  }
+  return undefined;
+}
+
+/** Every evidence file of a night or an audit folder as `evidence/<cell>/<name>`, sorted. */
+function evidenceFilesIn(dir: string) {
+  return globSync("evidence/*/*", { cwd: dir }).map(name => name.replaceAll("\\", "/")).sort((a, b) => a.localeCompare(b));
+}
+
 function artifacts(dir: string) {
   const proofs = globSync("evidence/*/expose.json", { cwd: dir }).map(name => parse(join(dir, name), evidence));
   const advisories = globSync("advisories/*.osv.json", { cwd: dir }).map(name => ({
@@ -170,7 +194,10 @@ function readNight(file: string) {
     if (data.line) lines.add(data.line);
   }
   const hours = scheduledHours(rows);
-  return { date, fixes: [...fixes], lines: [...lines], events, ...(hours !== undefined && { hours }), ...artifacts(dirname(file)) };
+  const found = artifacts(dirname(file));
+  const upstream = upstreamOf(found.advisories);
+  const evidenceFiles = evidenceFilesIn(dirname(file));
+  return { date, fixes: [...fixes], lines: [...lines], events, ...(evidenceFiles.length > 0 && { evidenceFiles }), ...(hours !== undefined && { hours }), ...(upstream !== undefined && { upstream }), ...found };
 }
 
 // The P15 `sternway audit` output. Evidence is a path relative to the audit folder; refuse anything else.
@@ -178,7 +205,9 @@ const segment = /^[\w.-]+$/;
 const relative = text.refine(path => path.split("/").every(part => segment.test(part) && part !== "." && part !== ".."),
   "evidence must be a relative path inside the audit folder");
 const audit = z.object({
-  generatedAt: z.iso.datetime({ offset: true }), repo: text.regex(/^[\w.-]+\/[\w.-]+$/), since: text, lines: text.array(),
+  generatedAt: z.iso.datetime({ offset: true }), repo: text.regex(OWNER_NAME), since: text, lines: text.array(),
+  // Where the fixes were merged (config.upstream). Only builds links to fix PRs; absent when it equals repo.
+  upstream: text.regex(OWNER_NAME).optional(),
   sinceIso: z.iso.datetime({ offset: true }).optional(), fixesFrom: z.enum(["api", "git"]).optional(),
   notes: z.string().array().optional(),
   fixes: z.array(z.object({
@@ -193,7 +222,7 @@ function readAudit(root: string, prefix: string) {
   const [newest] = globSync("runs/audit-*/audit.json", { cwd: root }).map(name => name.replaceAll("\\", "/"))
     .sort((a, b) => b.localeCompare(a));
   if (!newest) return null;
-  return { dir: prefix + dirname(newest), ...parse(join(root, newest), audit) };
+  return { dir: prefix + dirname(newest), evidenceFiles: evidenceFilesIn(join(root, dirname(newest))), ...parse(join(root, newest), audit) };
 }
 
 export type Run = NonNullable<ReturnType<typeof readNight>>;
@@ -225,6 +254,12 @@ function nights(root: string) {
     .filter(run => run !== undefined).sort((a, b) => b.date.localeCompare(a.date));
 }
 
+/** The audit with its upstream: its own, else the night's, and none when that is the audited repo itself. */
+function withUpstream<T extends { repo: string; upstream?: string | undefined }>(audit: T | null, found: string | undefined): T | null {
+  const upstream = audit?.upstream ?? found;
+  return audit && upstream && upstream !== audit.repo ? { ...audit, upstream } : audit;
+}
+
 export function buildData(root: string, fixtures = false) {
   const real = nights(root);
   const sample = fixtures && !real.length;
@@ -234,14 +269,15 @@ export function buildData(root: string, fixtures = false) {
   const audited = readAudit(root, "");
   const index = {
     // `hours` is the scheduled length; `short` marks a run under a full night, which the console never features.
-    nights: runs.map(({ date, fixes, lines, events, hours }) => ({ date, fixes, lines, ...(sample && { sample }), events: events.length,
+    nights: runs.map(({ date, fixes, lines, events, hours, upstream }) => ({ date, fixes, lines, ...(sample && { sample }), ...(upstream && { upstream }), events: events.length,
       resumes: events.filter(row => row.event === "process.resumed").length,
       ...(hours !== undefined && { hours: Math.round(hours * 10) / 10 }),
       ...(hours !== undefined && hours < FULL_NIGHT_HOURS && { short: true as const }) })),
     fixes: [...new Set(runs.flatMap(run => run.fixes))].sort((a, b) => b - a),
     lines: [...new Set(runs.flatMap(run => run.lines))].sort((a, b) => a.localeCompare(b)),
     bench: sample && !results.length ? readBench(source) : results,
-    audit: sample && !audited ? readAudit(source, "console/fixtures/") : audited,
+    // The audit's own `upstream`, else the one the night's OSV records link their fixes to.
+    audit: withUpstream(sample && !audited ? readAudit(source, "console/fixtures/") : audited, runs.find(run => run.upstream)?.upstream),
     // Every screen shows a banner when any figure comes from console/fixtures.
     meta: { sample },
   };

@@ -99,7 +99,7 @@ export interface BackportCellInput {
   repo: string;
   stateRoot: string;
   /** Tests run with the cell line's lineOverrides merged over `tests`. */
-  config: Pick<SternwayConfig, "tests" | "budget" | "sensitivePaths" | "pilot" | "wright" | "sonar"> & Partial<Pick<SternwayConfig, "lineOverrides" | "git">>;
+  config: Pick<SternwayConfig, "tests" | "budget" | "sensitivePaths" | "pilot" | "wright" | "sonar"> & Partial<Pick<SternwayConfig, "lineOverrides" | "git" | "upstream">>;
   repoRef: RepoRef;
   /** The fix's trace, for the PR body's origin section. */
   trace?: Trace;
@@ -345,6 +345,7 @@ export async function runBackportCell(input: BackportCellInput, deps: BackportCe
           runDir,
           stateRoot: input.stateRoot,
           repo: input.repoRef,
+          upstream: input.config.upstream,
           sonar: { projectKey: input.config.sonar.projectKey, ...(input.sonarBaseUrl === undefined ? {} : { baseUrl: input.sonarBaseUrl }) },
           ...(input.trace === undefined ? {} : { trace: input.trace }),
         },

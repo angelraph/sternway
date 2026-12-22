@@ -57,6 +57,8 @@ export type RefusalCode =
   | "NO_TEST_IN_FIX"
   /** The cherry-pick is empty: the fix's change is already on the line, yet its test fails there. */
   | "PICK_EMPTY"
+  /** The branch head has the same tree as the line's base: the line already handles the bug, nothing to push. */
+  | "NO_CHANGE"
   /** Tirion is not admitted as an Omega code worker (`sternway admit` has not passed). */
   | "WORKER_NOT_ADMITTED"
   /** Tirion kept failing (exit 1 twice, exit 75 past its retries, a usage error, or no resolved commit). */

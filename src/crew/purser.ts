@@ -208,7 +208,7 @@ export async function checkLineHealth(input: { lines: readonly LineName[]; proje
 // ---------------------------------------------------------------- the step
 
 export interface PurserDeps {
-  config: Pick<SternwayConfig, "lines" | "pilot" | "report">;
+  config: Pick<SternwayConfig, "lines" | "pilot" | "report" | "upstream">;
   repo: RepoRef;
   stateRoot: string;
   /** The night's run log; its folder runs/<night> holds the facts and receives the report. */
@@ -242,6 +242,7 @@ export async function runPurser(deps: PurserDeps): Promise<PurserOutput> {
     stateRoot: deps.stateRoot,
     lines: deps.config.lines,
     repo: deps.repo,
+    upstream: deps.config.upstream,
     ...(deps.benchPaths === undefined ? {} : { benchPaths: deps.benchPaths }),
   });
   const model = await writeReportText(facts, deps.writer, deps.config.pilot.classifierTimeoutSec * 1000);
@@ -265,7 +266,7 @@ export async function runPurser(deps: PurserDeps): Promise<PurserOutput> {
 }
 
 export interface PurserHookOptions {
-  config: Pick<SternwayConfig, "lines" | "pilot" | "report" | "sonar">;
+  config: Pick<SternwayConfig, "lines" | "pilot" | "report" | "sonar" | "upstream">;
   repo: RepoRef;
   stateRoot: string;
   sonar?: LineHealthReader;

@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
 import { act, cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { ConsoleData } from "../../scripts/console-data.js";
+import { readFileSync } from "node:fs";
+import type { ConsoleData, Run } from "../../scripts/console-data.js";
 import { clock } from "./evidence.js";
 import { Landing } from "./Landing.js";
-import { cellStep, HeroWindow, LandingMore, say } from "./LandingMore.js";
+import { Announcement, cellStep, HeroWindow, LandingMore, say } from "./LandingMore.js";
+import { currentCells, type Entry } from "./report.js";
 import { reducedMotion, sample, screenMedia } from "./sample.js";
 
 const { data, runs, run } = sample();
@@ -32,18 +34,18 @@ describe("Landing", () => {
     expect(href("Open the console")).toBe("#/morning");
     expect(href("How it works")).toBe("#/how");
     const window = await screen.findByRole("figure", { name: "The latest night" });
-    expect(within(window).getByText("2026-12-21")).toBeTruthy();
+    expect(within(window).getAllByText("2026-12-21")[0]).toBeTruthy();
   });
 
   it("uses the latest night's real data for the hero matrix", () => {
     render(<HeroWindow data={data} run={run} />);
     expect(matrix().getAllByRole("row").map(row => row.textContent)).toEqual([
       "Fix5.x4.x",
-      "#7343◧Backported□Unaffected",
+      "#7343◧Draft PR□Unaffected",
       "#7287■Affected⊘Refused",
       "#7380⬚Unknown□Unaffected",
     ]);
-    expect(matrix().getByRole("link", { name: /Backported/ }).getAttribute("aria-description"))
+    expect(matrix().getByRole("link", { name: /Draft PR/ }).getAttribute("aria-description"))
       .toBe("npx tap test/http2.test.js · exit 1 · 87b11c2");
     expect(matrix().getByRole("link", { name: "#7287" }).getAttribute("href")).toBe("#/fix/7287");
   });
@@ -52,14 +54,73 @@ describe("Landing", () => {
     render(<LandingMore data={data} runs={runs} />);
     const proof = within(screen.getByRole("list", { name: "Totals across committed nights" }));
     expect(proof.getAllByRole("listitem").map(item => item.textContent)).toEqual([
-      "3 fixes traced", "4 lines proven", "1 backport drafted", "6.2 hours unattended", "1 SonarQube gate passed"]);
+      "3 fixes traced", "4 lines proven", "1 draft PR opened", "6.2 hours unattended", "1 SonarQube gate passed"]);
     cleanup();
-    // A second night adds to every total except the fixes, which are counted once.
+    // An older run with the same cells adds nothing: each cell is counted once, and the hours are the night's own.
     const second = { ...run, date: "2026-12-20" };
     render(<LandingMore data={data} runs={[run, second]} />);
     expect(within(screen.getByRole("list", { name: "Totals across committed nights" })).getAllByRole("listitem")
       .map(item => item.textContent)).toEqual([
-      "3 fixes traced", "8 lines proven", "2 backports drafted", "12.4 hours unattended", "2 SonarQube gates passed"]);
+      "3 fixes traced", "4 lines proven", "1 draft PR opened", "6.2 hours unattended", "1 SonarQube gate passed"]);
+  });
+
+  it("takes each shared cell from the newest run, and agrees with the banner", () => {
+    const newer: Run = { ...run, date: "2026-12-22", events: run.events.filter(row => row.cell === "sw-7287-5.x")
+      .map(row => ({ ...row, night: "2026-12-22", data: { ...row.data, exposure: "not_affected" as const } })) };
+    const states = (list: Run[]) => new Map(currentCells(list).map(item => [item.id, item.state]));
+    expect(states([run]).get("sw-7287-5.x")).toBe("affected");
+    expect(states([run, newer]).get("sw-7287-5.x")).toBe("not_affected");
+    expect(states([newer, run]).get("sw-7287-5.x")).toBe("not_affected");
+    expect(currentCells([run, newer])).toHaveLength(currentCells([run]).length);
+  });
+
+  it("counts the hours of the featured night only, and the banner and proof line say the same lines", async () => {
+    const short: Run = { ...run, date: "2026-12-22", night: undefined, events: run.events.slice(0, 3).map(row => ({ ...row, night: "2026-12-22", ts: "2026-12-22T08:00:00.000Z" })) } as unknown as Run;
+    const both = { ...data, nights: [{ ...data.nights[0], date: "2026-12-22", short: true as const, hours: 1 }, ...data.nights] } as ConsoleData;
+    const proof = () => within(screen.getByRole("list", { name: "Totals across committed nights" })).getAllByRole("listitem").map(item => item.textContent);
+    render(<><Announcement data={both} run={run} runs={[short, run]} /><LandingMore data={both} runs={[short, run]} /></>);
+    expect(proof()[3]).toBe("6.2 hours unattended");
+    const lines = /(\d+) lines? proven/;
+    expect(screen.getByRole("link", { name: /Read the morning report/ }).textContent?.match(lines)?.[1])
+      .toBe(proof()[1]?.match(lines)?.[1]);
+  });
+
+  it("names the runs the matrix comes from, each linked to its night page", () => {
+    const both = { ...data, nights: [{ ...data.nights[0], date: "2026-12-22", short: true as const, hours: 1 }, ...data.nights] } as ConsoleData;
+    const short = { ...run, date: "2026-12-22", events: run.events.slice(-2).map(row => ({ ...row, night: "2026-12-22", ts: "2026-12-22T08:58:20.000Z" })) } as Run;
+    render(<HeroWindow data={both} run={run} runs={[short, run]} />);
+    const line = screen.getByText(/^As of /);
+    expect(line.textContent).toBe("As of 2026-12-22 08:58 UTC: the night of 2026-12-21 and a 1 h run on 2026-12-22.");
+    expect(within(line).getAllByRole("link").map(link => link.getAttribute("href"))).toEqual(["#/night/2026-12-21", "#/night/2026-12-22"]);
+  });
+
+  it("gives every event of the real logs a sentence that is not its name", () => {
+    const events = ["2026-12-21", "2026-12-22"].flatMap(date => readFileSync(`runs/${date}/night.jsonl`, "utf8").split("\n")
+      .filter(Boolean).map(raw => JSON.parse(raw) as { ts: string; event: string; agent?: string; step?: string; cell?: string; data?: Entry["data"] }));
+    const names = new Set(events.map(row => row.event));
+    expect(names.size).toBeGreaterThan(30);
+    for (const row of events) {
+      const sentence = say({ ...row, data: row.data ?? {} } as Entry);
+      const words = row.event.replaceAll(".", " ");
+      expect(sentence, row.event).toMatch(/^[A-Z].*\.$/);
+      expect(sentence.toLowerCase(), row.event).not.toContain(row.event);
+      expect(sentence.toLowerCase(), row.event).not.toMatch(new RegExp(`^${words}\\b`));
+      expect(sentence, row.event).not.toContain("logged an event");
+    }
+  });
+
+  it("words the Purser's events and the line health as the log says them", () => {
+    const row = (event: string, data: Record<string, string>) => ({ ts: "2026-12-22T04:52:29.345Z", night: "2026-12-21", pass: 1, event, agent: "Purser", data }) as unknown as Entry;
+    expect(say(row("purser.written", {}))).toBe("Wrote the morning report.");
+    expect(say(row("purser.model", { result: "ok" }))).toBe("Summarized the night with the model.");
+    expect(say(row("purser.model", { result: "fallback" }))).toBe("Used the plain summary: the model did not answer in time.");
+    expect(say(row("purser.comment", { result: "posted" }))).toBe("Posted the morning report on the issue.");
+    expect(say(row("purser.comment", { result: "skipped" }))).toBe("Did not post the report: no issue is set.");
+    expect(say(row("line.health", { line: "5.x", status: "OK" }))).toBe("Checked the SonarQube gate on 5.x: passed.");
+    expect(say(row("line.health", { line: "5.x", status: "ERROR" }))).toBe("Checked the SonarQube gate on 5.x: failed.");
+    const unknown = say(row("line.health", { line: "5.x", status: "unknown" }));
+    expect(unknown).toBe("SonarQube had no result for 5.x.");
+    expect(unknown).not.toMatch(/failed/);
   });
 
   it("lists the final eight events of the latest night in order, each linking to its timeline", () => {
@@ -111,7 +172,7 @@ describe("Landing", () => {
     expect(vi.getTimerCount()).toBe(0);
     const cells = matrix().getAllByRole("link").filter(link => link.getAttribute("aria-description"));
     expect(cells.map(cell => cell.textContent).sort((a, b) => a.localeCompare(b))).toEqual(
-      ["■Affected", "□Unaffected", "□Unaffected", "◧Backported", "⬚Unknown", "⊘Refused"].sort((a, b) => a.localeCompare(b)));
+      ["■Affected", "□Unaffected", "□Unaffected", "◧Draft PR", "⬚Unknown", "⊘Refused"].sort((a, b) => a.localeCompare(b)));
     const delays = cells.map(cell => ({ href: cell.getAttribute("href"), text: cell.textContent,
       delay: (cell.firstElementChild as HTMLElement).style.getPropertyValue("--delay") }))
       .sort((a, b) => Number.parseInt(a.delay) - Number.parseInt(b.delay));

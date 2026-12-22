@@ -29,6 +29,12 @@ describe("Backport debt", () => {
     expect(table().getByRole("link", { name: "#7343" }).getAttribute("href")).toBe("https://github.com/acme/patient/pull/7343");
   });
 
+  it("links fixes to the upstream repository when the audit names one", () => {
+    render(<Debt audit={audit && { ...audit, upstream: "fastify/fastify" }} />);
+    expect(table().getByRole("link", { name: "#7343" }).getAttribute("href")).toBe("https://github.com/fastify/fastify/pull/7343");
+    expect(screen.getByText(/fixes merged since/).textContent).toContain("acme/patient");
+  });
+
   it("links every cell to its evidence file in the published audit folder", () => {
     render(<Debt audit={audit} />);
     const evidence = table().getAllByRole("link", { name: /Affected|Backported|Unknown|Not affected/ }).map(link => link.getAttribute("href"));

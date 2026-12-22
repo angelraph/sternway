@@ -35,8 +35,8 @@ Commands:
   bench pick-advisories --repo O/N [--package P] [--source B] [--controls 5]
              [--force]      build tracebench/cases.json from the advisories
   report [--night YYYY-MM-DD]
-                            rebuild the morning report for a night (default:
-                            the last one); never posts a second comment
+                            rebuild a night's advisories and morning report
+                            (default: the last one); no model, no GitHub write
   admit                     admit Tirion as a delegated code worker
   audit [--since REF|DATE] [--lines 5.x,4.x] [--limit N] [--only PR] [--queue]
                             prove which merged fixes still ship broken on the
@@ -89,12 +89,17 @@ Exit codes:
 
 const REPORT_HELP = `Usage: sternway report [--night YYYY-MM-DD]
 
-Rebuilds the morning report (runs/<night>/morning-report.md) from the facts in
-runs/<night>/night.jsonl. The issue comment is keyed by the night id, so a rerun
-never posts a second comment.
+Rebuilds runs/<night>/advisories/ and runs/<night>/morning-report.md from
+runs/<night>/night.jsonl and the saved state/. It makes no model call, no GitHub
+call and no comment, reads no SonarQube gate, and leaves night.jsonl as it is.
+The report uses the plain summary. Links to fix and origin PRs use the upstream
+key of the config.
 
 Flags:
   --night D   the night to report (default: the last night in state/night.json)
+
+Environment: PATIENT_REPO and STERNWAY_CONFIG (a local .sternway.yml) are enough; without
+STERNWAY_CONFIG the config is read from the patient repo (needs GITHUB_TOKEN).
 
 ${exitCodes(["0  report written", "1  no such night, no run log, or a setup error"])}`;
 

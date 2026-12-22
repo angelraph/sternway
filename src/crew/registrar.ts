@@ -33,13 +33,27 @@ export function sonarViewUrl(projectKey: string, target: SonarTarget | undefined
   return url.toString();
 }
 
-export function sourcePrUrl(repo: RepoRef, pr: number): string {
-  return `https://github.com/${repo.owner}/${repo.repo}/pull/${pr}`;
+/** The `upstream` of the config (owner/name) as a repo reference; undefined when it is not set. Used only for links. */
+export function upstreamRef(upstream: string | undefined): RepoRef | undefined {
+  if (upstream === undefined) return undefined;
+  const [owner, repo] = upstream.split("/");
+  return owner === undefined || repo === undefined ? undefined : { owner, repo };
+}
+
+/**
+ * The link to a fix or origin PR: in `upstream` (where fixes are merged) when the config names one, else in `repo`.
+ * Draft backport PRs are always in `repo`; their link is the one GitHub returned, never built here.
+ */
+export function sourcePrUrl(repo: RepoRef, pr: number, upstream?: string): string {
+  const home = upstreamRef(upstream) ?? repo;
+  return `https://github.com/${home.owner}/${home.repo}/pull/${pr}`;
 }
 
 export interface PrBodyInput {
   cell: Cell;
   repo: RepoRef;
+  /** config.upstream: where the fix was merged; only builds the fix link. */
+  upstream?: string | undefined;
   /** runs/<night>/evidence/<cellId>/expose.json */
   exposeEvidencePath: string;
   sonarUrl: string;
@@ -109,7 +123,7 @@ export function buildPrBody(input: PrBodyInput): string {
   const verify = cell.verify;
   const sonar = verify?.sonar;
   return [
-    "Backport of #" + String(cell.fix.pr) + " (" + sourcePrUrl(input.repo, cell.fix.pr) + ") onto `" + cell.line + "`: " + cell.fix.title,
+    "Backport of #" + String(cell.fix.pr) + " (" + sourcePrUrl(input.repo, cell.fix.pr, input.upstream) + ") onto `" + cell.line + "`: " + cell.fix.title,
     "",
     "## Exposure",
     "",
@@ -204,6 +218,8 @@ export interface RegistrarInput {
   runDir: string;
   stateRoot: string;
   repo: RepoRef;
+  /** config.upstream; only builds the fix link in the PR body. */
+  upstream?: string | undefined;
   sonar: { projectKey: string; baseUrl?: string };
   trace?: Trace;
 }
@@ -264,6 +280,7 @@ export async function runRegistrar(input: RegistrarInput, deps: RegistrarDeps): 
     const body = buildPrBody({
       cell,
       repo: input.repo,
+      upstream: input.upstream,
       exposeEvidencePath: exposePath,
       sonarUrl: sonarViewUrl(input.sonar.projectKey, cell.verify?.sonar?.target, input.sonar.baseUrl),
       ...(input.trace === undefined ? {} : { trace: input.trace }),

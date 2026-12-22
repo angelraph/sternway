@@ -1,5 +1,6 @@
 // Morning report (docs/MORNING_REPORT_TEMPLATE.md) rendered from night facts. Pure: every number, symbol, link and
 // time comes from the facts; the model (or its deterministic fallback) supplies only the opening and the decision.
+import { posix } from "node:path";
 import { SYMBOLS, type LineHealthFact, type MatrixRow, type OriginFact, type ReportFacts } from "./matrix.js";
 
 export interface ReportText {
@@ -14,7 +15,17 @@ function escapeCell(value: string): string {
   return value.replaceAll("|", String.raw`\|`).replaceAll("\n", " ");
 }
 
-function originLine(origin: OriginFact): string {
+/**
+ * A file link as GitHub resolves it from the report: relative to the report's own folder runs/<night>. Facts hold
+ * repository-relative paths ("runs/2026-12-21/advisories/6929.osv.json"); web links and absolute paths pass through.
+ */
+export function reportLink(path: string, night: string): string {
+  const clean = path.replaceAll("\\", "/");
+  if (clean.includes("://") || clean.startsWith("/")) return clean;
+  return posix.relative(posix.join("runs", night), posix.normalize(clean));
+}
+
+function originLine(origin: OriginFact, night: string): string {
   const head = `- **#${origin.pr}** ${escapeCell(origin.title)}: `;
   const probes = `(${origin.probes} bisect probes)`;
   let source: string;
@@ -25,18 +36,18 @@ function originLine(origin: OriginFact): string {
     const release = origin.origin.introducedIn === undefined ? "before any release" : `in **${origin.origin.introducedIn}**`;
     source = `introduced by ${by} ${release} ${probes}`;
   }
-  return `${head}${source}. Affected: ${origin.ranges}. [OSV record](${origin.osvPath})`;
+  return `${head}${source}. Affected: ${origin.ranges}. [OSV record](${reportLink(origin.osvPath, night)})`;
 }
 
 function originsSection(facts: ReportFacts): string[] {
   if (facts.origins.length === 0) return ["No bug origins were traced tonight."];
-  return facts.origins.map(originLine);
+  return facts.origins.map((origin) => originLine(origin, facts.night));
 }
 
-function matrixRow(row: MatrixRow, lines: readonly string[]): string {
+function matrixRow(row: MatrixRow, lines: readonly string[], night: string): string {
   const cells = lines.map((line) => {
     const cell = row.cells[line];
-    return cell === undefined ? "not scanned" : `${cell.symbol} [${cell.link.text}](${cell.link.url})`;
+    return cell === undefined ? "not scanned" : `${cell.symbol} [${cell.link.text}](${reportLink(cell.link.url, night)})`;
   });
   return `| [#${row.pr}](${row.prUrl}) ${escapeCell(row.title)} | ${cells.join(" | ")} |`;
 }
@@ -49,7 +60,7 @@ function matrixSection(facts: ReportFacts): string[] {
   return [
     `| Fix | ${facts.lines.join(" | ")} |`,
     `|---|${facts.lines.map(() => "---|").join("")}`,
-    ...facts.matrix.map((row) => matrixRow(row, facts.lines)),
+    ...facts.matrix.map((row) => matrixRow(row, facts.lines, facts.night)),
     "",
     `${SYMBOLS.not_affected} not affected (proof) · ${SYMBOLS.backported} backported, draft PR · ${SYMBOLS.refused} refused · ${SYMBOLS.unknown} couldn't prove either way · ${SYMBOLS.waiting} still waiting`,
   ];

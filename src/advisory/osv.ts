@@ -84,7 +84,7 @@ export interface OsvInput {
   fix: Fix;
   trace: Trace;
   cells: readonly Cell[];
-  config: Pick<SternwayConfig, "lines" | "package">;
+  config: Pick<SternwayConfig, "lines" | "package" | "upstream">;
   repo: RepoRef;
   /** ISO timestamp for `modified`, and for `published` unless that is given. */
   timestamp: string;
@@ -164,7 +164,7 @@ function originParagraph(input: OsvInput): string[] {
     return ["The commit that introduced the bug is unknown" + (trace.reason === undefined ? "." : ": " + trace.reason + "."), "Affected versions unknown."];
   }
   const origin = trace.origin;
-  const pr = origin.pr === undefined ? "" : " (#" + String(origin.pr) + (origin.title === undefined ? "" : ", " + origin.title) + ", " + sourcePrUrl(input.repo, origin.pr) + ")";
+  const pr = origin.pr === undefined ? "" : " (#" + String(origin.pr) + (origin.title === undefined ? "" : ", " + origin.title) + ", " + sourcePrUrl(input.repo, origin.pr, input.config.upstream) + ")";
   const released = origin.introducedIn === undefined ? ", in no release yet" : ", first released in " + origin.introducedIn;
   const bounds = trace.good === undefined || trace.bad === undefined ? "" : " between " + code(trace.good) + " (good) and " + code(trace.bad) + " (bad)";
   const probes = String(trace.probes) + (trace.probes === 1 ? " probe" : " probes") + ", " + String(trace.skips) + " skipped";
@@ -189,7 +189,7 @@ function lineBullet(line: LineName, facts: SternwayLineFacts): string {
 
 function buildDetails(input: OsvInput, lines: Map<LineName, LinePlan>, known: boolean): string {
   const { fix } = input;
-  const out = ["Fixed by #" + String(fix.pr) + " (" + sourcePrUrl(input.repo, fix.pr) + "): " + fix.title.trim(), "", "## Origin", "", ...originParagraph(input), ""];
+  const out = ["Fixed by #" + String(fix.pr) + " (" + sourcePrUrl(input.repo, fix.pr, input.config.upstream) + "): " + fix.title.trim(), "", "## Origin", "", ...originParagraph(input), ""];
   if (input.trace.origin !== "unknown" && !known) out.push("Affected versions unknown: no supported line has a confirmed introduced version.", "");
   out.push("## Exposure per line", "");
   for (const [line, plan] of lines) out.push(lineBullet(line, plan.facts));
@@ -209,9 +209,9 @@ export function osvSummary(title: string): string {
 }
 
 function references(input: OsvInput): OsvReference[] {
-  const refs: OsvReference[] = [{ type: "FIX", url: sourcePrUrl(input.repo, input.fix.pr) }];
+  const refs: OsvReference[] = [{ type: "FIX", url: sourcePrUrl(input.repo, input.fix.pr, input.config.upstream) }];
   const origin = input.trace.origin;
-  if (origin !== "unknown" && origin.pr !== undefined) refs.push({ type: "WEB", url: sourcePrUrl(input.repo, origin.pr) });
+  if (origin !== "unknown" && origin.pr !== undefined) refs.push({ type: "WEB", url: sourcePrUrl(input.repo, origin.pr, input.config.upstream) });
   const seen = new Set(refs.map((ref) => ref.url));
   for (const line of input.config.lines) {
     const url = input.cells.find((cell) => cell.line === line)?.pr?.url;

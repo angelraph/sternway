@@ -4,7 +4,7 @@ import type { ConsoleData, Run } from "../../scripts/console-data.js";
 import { nightLink, NotFound } from "./NotFound.js";
 import type { PageProps } from "./routes.js";
 import { conditions, duration, evidence } from "./evidence.js";
-import { cells, type Cell, type Entry } from "./report.js";
+import { currentCells, newestFirst, repository, type Cell, type Entry } from "./report.js";
 import { Gate, Status, useReduced } from "./shared.js";
 import s from "./screens.module.css";
 
@@ -101,15 +101,36 @@ function Advisory({ record }: { record: Run["advisories"][number]["record"] }) {
     <pre role="region" aria-label="OSV advisory JSON"><code>{json}</code></pre></>;
 }
 
-export function Fix({ run, fix }: { run: Run; fix: number }) {
-  // One row per line, in the night's line order, like the morning matrix.
-  const list = cells(run).filter(item => item.fix === fix)
-    .sort((a, b) => run.lines.indexOf(a.line) - run.lines.indexOf(b.line));
+/** Every evidence file of the fix: in each committed night, then in the audit. Each links to the file in the repository. */
+function EvidenceFiles({ runs, fix, data }: { runs: Run[]; fix: number; data: ConsoleData | undefined }) {
+  const prefix = `evidence/sw-${fix}-`;
+  const folder = data?.meta.sample ? "console/fixtures/runs" : "runs";
+  const audit = data?.audit;
+  const groups = [
+    ...newestFirst(runs).map(run => ({ label: `Night ${run.date}`, base: `${folder}/${run.date}`, files: run.evidenceFiles })),
+    { label: "Audit", base: audit?.dir, files: audit?.evidenceFiles },
+  ].flatMap(({ label, base, files }) => base === undefined ? [] :
+    (files ?? []).filter(name => name.startsWith(prefix)).map(name => ({ label, base, name })));
+  if (!groups.length) return <p>No evidence files recorded.</p>;
+  return <ul aria-label="Evidence files">{groups.map(({ label, base, name }) => <li key={`${base}/${name}`}>
+    {label}: <a href={`${repository}/blob/main/${base}/${name}`}><code>{name.slice("evidence/".length)}</code></a></li>)}</ul>;
+}
+
+/**
+ * One fix across its lines. `run` is the newest night that has the fix (origin, advisory); each line shows its current
+ * state: the newest night that has the cell, falling back to older nights.
+ */
+export function Fix({ run, fix, runs = [run], data }: { run: Run; fix: number; runs?: Run[]; data?: ConsoleData }) {
+  // One row per line, in the newest nights' line order, like the morning matrix.
+  const order = newestFirst(runs).flatMap(night => night.lines);
+  const list = currentCells(runs).filter(item => item.fix === fix)
+    .sort((a, b) => order.indexOf(a.line) - order.indexOf(b.line));
   const record = run.advisories.find(item => item.fix === fix)?.record;
   return <><Origin run={run} fix={fix} />
     <h2>Release evidence</h2>{list.length ? <div className={s.scroll}><table aria-label="Release evidence"><thead><tr>
       {["Line", "Exposure / conflict", "Tirion", "Proof", "SonarQube", "Draft"].map(name => <th key={name} scope="col">{name}</th>)}
     </tr></thead><tbody>{list.map(item => <LineProof key={item.id} item={item} />)}</tbody></table></div> : <p>No line evidence recorded.</p>}
+    <h2>Evidence files</h2><EvidenceFiles runs={runs} fix={fix} data={data} />
     <h2>OSV advisory</h2>{record ? <Advisory record={record} /> : <p>No advisory published.</p>}
   </>;
 }
@@ -120,10 +141,10 @@ export const FixRoute = ({ data, runs, path }: PageProps) =>
 /** `#/fix/<pr>`: one fix across every line, and the nights that recorded it. */
 export function FixPage({ data, runs, fix }: { data: ConsoleData; runs: Run[]; fix: number }) {
   if (!data.fixes.includes(fix)) return <NotFound />;
-  const run = runs.find(item => item.fixes.includes(fix));
+  const run = newestFirst(runs).find(item => item.fixes.includes(fix));
   return <>
     <h1>Fix <code>#{fix}</code></h1>
-    {run && <Fix run={run} fix={fix} />}
+    {run && <Fix run={run} runs={runs} data={data} fix={fix} />}
     <h2>Recorded on</h2>
     {data.nights.filter(night => night.fixes.includes(fix)).map(night => nightLink(night.date))}
   </>;

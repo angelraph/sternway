@@ -140,7 +140,7 @@ type CellStatus = "queued" | "running" | "backported" | "not_affected" | "refuse
 type RefusalCode =
   | "NOT_AFFECTED" | "EXPOSURE_UNKNOWN" | "FEATURE_ABSENT" | "SECURITY_SENSITIVE"
   | "GATE_FAILED_TWICE" | "DIFF_OVER_BUDGET" | "TIRION_TIMEOUT" | "SUITE_BROKEN" | "NO_TEST_IN_FIX"
-  | "PICK_EMPTY" | "WORKER_NOT_ADMITTED" | "TIRION_FAILED";
+  | "PICK_EMPTY" | "NO_CHANGE" | "WORKER_NOT_ADMITTED" | "TIRION_FAILED";
 
 interface Cell {
   id: CellId; fix: Fix; line: LineName; baseSha: string;
@@ -166,6 +166,7 @@ System events: `night.start`, `process.started`, `process.resumed` (with `fromSt
 ```yaml
 source: main
 lines: ["5.x", "4.x"]                 # supported lines, newest first
+upstream: "fastify/fastify"            # optional, owner/name: where fixes are merged when the patient repo is a fork
 select:
   labels: ["backport", "backport 5.x", "backport 4.x"]
   titlePrefixes: ["fix:", "fix("]
@@ -199,6 +200,10 @@ pilot:
 
 `tests.setup` runs in a checkout before any test there (Surveyor, every Tracer probe, the Assayer's red, green and suite runs, both benches). It is skipped when `node_modules/.sternway-setup.json` records the same hash of the setup command, `package.json` and any lockfile; a mismatched install first removes `node_modules`, which is kept out of git through `info/exclude`. A failed setup is never red: Surveyor and Assayer report exposure unknown / `EXPOSURE_UNKNOWN` with its last 40 lines, and a Tracer probe counts as a bisect skip. Each setup logs `test.setup` (duration, cached or not). A test run that fails because a module is missing (`MODULE_NOT_FOUND`, `ERR_MODULE_NOT_FOUND`), the test file is not on the checkout, or a `SyntaxError` while loading is exposure unknown, never affected. `docs/patient/fastify.sternway.yml` is the ready config for the patient fork. `sternway once --pr N [--line L] --dry-run [--state DIR]` runs trace, expose, pick and resolve in a scratch clone and publishes nothing.
 
+`upstream` (optional, `owner/name`) names the repository where the fixes were merged, for a patient that is a fork: a fork carries none of its upstream's PRs. It is used only to build the links to fix and origin PRs (the morning report, the OSV records, the Herald's text, the PR body, the audit and the console). Sternway never calls its API and never writes to it. Links to Sternway's own draft PRs stay on the patient repo. Without `upstream`, every link uses the patient repo.
+
+Every file link in the morning report is relative to the report's own folder `runs/<night>/` (`advisories/6929.osv.json`, `../audit-2026-12-21/evidence/sw-6929-4.x`), so GitHub resolves it. Paths inside the OSV JSON stay relative to the repository root, because they are data. `sternway report --night D` rebuilds the report and that night's advisories from the committed log and the saved state with no model call, no GitHub write and no comment, and leaves `night.jsonl` as it is.
+
 `sonar.gateOn` says where the Assayer reads the gate. `pull_request` (the default) is for plans without branch results: after red to green, a passing suite and the push, the Assayer opens the draft PR of `sternway/<cellId>` (idempotency key `registrar:<cellId>`, journal intent and done, `pr.opened` in the run log), checkpoints `cell.pr`, and reads the gate of that PR. The Registrar later updates the same PR with the final gate. `branch` reads the gate of the pushed branch and opens no PR in `verify`. A replay and a dry run never open a PR.
 
 ## 8. Trust policy (enforced in code, tested)
@@ -209,6 +214,8 @@ pilot:
 - Diff budget: `(backport additions+deletions) ≤ maxDiffRatio × (original additions+deletions)`, and changed files ⊆ (fix.files ∪ allowedExtraPaths).
 - No exposure proof means no backport: `unknown` exposure is reported, never acted on.
 - A fix without a test is reported as `NO_TEST_IN_FIX` (needs human). Sternway does not invent tests to prove exposure.
+- An empty change is never pushed. Before the push the Assayer compares the head's tree with the base's tree. When they are equal the cell ends `NO_CHANGE` (needs human) with no push and no PR, and Tirion's commit message is kept in `no-change.json` as the explanation: "Tirion found the line already handles this and made no change; a person should confirm."
+- Green means the fix's own test passes with the backport. The Assayer's green run puts the fix's version of each test file (from `fixMergeSha`) on top of the head, as expose puts it on the base, and `verify.json` records the version of each file in `testVersions`.
 
 ## 9. External APIs used
 

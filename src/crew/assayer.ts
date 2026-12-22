@@ -2,7 +2,7 @@
 // `verify` and 9). No model. Every sub-step writes its result to the cell checkpoint before the next one, keyed by
 // the branch head: a resumed verify of the same head never re-runs a stored step, pushes twice or waits again.
 import { readFile } from "node:fs/promises";
-import { checkoutBranch, checkoutDetached, checkoutFiles, currentBranch, push, resolveCommit, restoreWorktree, type PushResult } from "../adapters/git.js";
+import { checkoutBranch, checkoutDetached, checkoutFiles, commitInfo, currentBranch, push, resolveCommit, resolveTree, restoreWorktree, type PushResult } from "../adapters/git.js";
 import type { GitHubAdapter, RepoRef } from "../adapters/github.js";
 import { SonarRefusedError, type SonarClient, type SonarIssue, type SonarTarget } from "../adapters/sonarcloud.js";
 import type { SternwayConfig } from "../config.js";
@@ -11,7 +11,7 @@ import { writeFileAtomic } from "../durability/fsutil.js";
 import type { Journal } from "../durability/journal.js";
 import type { RunLog } from "../durability/runlog.js";
 import { cellBranch } from "../policy/branch-guard.js";
-import type { Cell, Exposure, RefusalCode, SonarGate, SonarIssueRecord, TestFailure, TestVerdict, Trace, VerifyRecord } from "../types.js";
+import type { Cell, CellStatus, Exposure, RefusalCode, SonarGate, SonarIssueRecord, TestFailure, TestVerdict, Trace, VerifyRecord } from "../types.js";
 import { DEFAULT_SONAR_URL, buildPrBody, prTitle, readAdvisory, sonarViewUrl } from "./registrar.js";
 import { SETUP_TAIL_LINES, ensureDependencies, type SetupLogger, type SetupResult } from "./setup.js";
 import {
@@ -33,6 +33,8 @@ import type { SonarFailures } from "./wright.js";
 export type { TestVerdict } from "../types.js";
 
 export const VERIFY_FILE = "verify.json";
+/** A head with the base's tree: what Tirion said about it, kept as the explanation (no push, no PR). */
+export const NO_CHANGE_FILE = "no-change.json";
 /** A failed dependency setup during verify: the SetupResult with its last lines. */
 export const SETUP_FILE = "setup.json";
 /** Wright attempts after which a failed verify refuses instead of sending the cell back. */
@@ -48,7 +50,7 @@ export interface AssayerInput {
   /** runs/<night>: verify.json goes to <runDir>/evidence/<cellId>/, the Surveyor's expose.json is read there. */
   runDir: string;
   /** The tests of the cell's line (lineOverrides already merged). */
-  config: { tests: SternwayConfig["tests"]; sonar: SternwayConfig["sonar"] };
+  config: { tests: SternwayConfig["tests"]; sonar: SternwayConfig["sonar"]; upstream?: SternwayConfig["upstream"] };
   /** The draft PR of this branch, when one exists: the gate is then read for the PR. */
   pullRequest?: number;
   remote?: string;
@@ -96,10 +98,31 @@ export interface AssayerOutput {
   refusal?: { code: RefusalCode; detail: string };
 }
 
+/** Which version of a test file the green run used. The fix's own test runs on the head, as expose put it on the base. */
+export interface TestFileVersion {
+  path: string;
+  version: "fix_merge";
+  sha: string;
+}
+
+/** no-change.json: why a cell ended NO_CHANGE. `message` is Tirion's commit message, the explanation of the empty head. */
+export interface NoChangeEvidence {
+  cellId: string;
+  line: string;
+  baseSha: string;
+  headSha: string;
+  tree: string;
+  subject: string;
+  message: string;
+  at: string;
+}
+
 /** verify.json: the green run on the head in the shape of expose.json, plus the red run and the suite. */
 export interface VerifyEvidence extends ExposeEvidence {
   headSha: string;
   tests: TestVerdict;
+  /** The version of each test file the green run ran: the fix's, from its merge commit. */
+  testVersions: TestFileVersion[];
   red: {
     /** "expose": the Surveyor's evidence for this base SHA was reused; "run": the Assayer ran it. */
     source: "expose" | "run";
@@ -239,13 +262,18 @@ async function redRun(ctx: Context): Promise<{ red: VerifyEvidence["red"]; setup
   }
 }
 
-/** The green run: the fix's test files as the branch head has them. */
-async function greenRun(ctx: Context): Promise<{ run: FixTestRun; evidence: ExposeEvidence }> {
+/**
+ * The green run: the fix's test files at the fix's version (from its merge commit) on top of the branch head, the way
+ * expose puts them on the base. A line that already handles the bug passes on its own copy, so the line's copy proves nothing.
+ */
+async function greenRun(ctx: Context): Promise<{ run: FixTestRun; evidence: ExposeEvidence; versions: TestFileVersion[] }> {
   const { cell } = ctx.input;
   try {
     const origins = await testFileOrigins(ctx.wt, cell.fix.testFiles);
+    await checkoutFiles(ctx.wt, cell.fix.mergeSha, cell.fix.testFiles);
+    const versions = cell.fix.testFiles.map((path): TestFileVersion => ({ path, version: "fix_merge", sha: cell.fix.mergeSha }));
     const run = await runFixTestsWithSetup(ctx.wt, cell.fix.testFiles, ctx.input.config.tests, testRunOptions(ctx));
-    return { run, evidence: testRunEvidence(cell, ctx.base, origins, run, ctx.now()) };
+    return { run, evidence: testRunEvidence(cell, ctx.base, origins, run, ctx.now()), versions };
   } finally {
     await restoreWorktree(ctx.wt, ctx.head);
   }
@@ -295,9 +323,9 @@ export async function runAssayer(input: AssayerInput, deps: AssayerDeps): Promis
     if (record.sonar !== undefined) out.sonar = record.sonar;
     return out;
   };
-  const refuse = async (code: RefusalCode, detail: string, data: Record<string, unknown> = {}): Promise<AssayerOutput> => {
+  const refuse = async (code: RefusalCode, detail: string, data: Record<string, unknown> = {}, status: CellStatus = "refused"): Promise<AssayerOutput> => {
     const refusal = { code, detail };
-    cell = { ...cell, status: "refused", refusal };
+    cell = { ...cell, status, refusal };
     await save();
     await log("refused", { code, detail, ...data });
     return output("refused", { refusal });
@@ -332,6 +360,7 @@ export async function runAssayer(input: AssayerInput, deps: AssayerDeps): Promis
     const body = buildPrBody({
       cell,
       repo: input.repo,
+      upstream: input.config.upstream,
       exposeEvidencePath: evidencePathFor(input.runDir, cell.id, EXPOSE_FILE),
       sonarUrl: sonarViewUrl(input.config.sonar.projectKey, undefined, input.sonarBaseUrl ?? DEFAULT_SONAR_URL),
       ...(input.trace === undefined ? {} : { trace: input.trace }),
@@ -341,6 +370,18 @@ export async function runAssayer(input: AssayerInput, deps: AssayerDeps): Promis
     await deps.journal.recordDone(key, { number: pr.number, url: pr.url, action: pr.action });
     return pr;
   };
+
+  // 0. an empty head is no backport: the same tree as the base means the line already handles the bug (needs a person)
+  const tree = await resolveTree(wt, head);
+  if (tree === (await resolveTree(wt, ctx.base))) {
+    const info = await commitInfo(wt, head);
+    const message = [info.subject, info.body].filter((part) => part !== "").join("\n\n");
+    const path = evidencePathFor(input.runDir, cell.id, NO_CHANGE_FILE);
+    const evidence: NoChangeEvidence = { cellId: cell.id, line: cell.line, baseSha: ctx.base, headSha: head, tree, subject: info.subject, message, at: now().toISOString() };
+    await writeJson(path, evidence);
+    const said = info.subject === "" ? "" : ` Tirion said: ${info.subject}`;
+    return refuse("NO_CHANGE", `${branch} has the same tree as ${cell.line} at ${ctx.base}: Tirion found the line already handles this and made no change; a person should confirm.${said} Its message is in ${path}`, { evidence: path, tree }, "needs_human");
+  }
 
   // 1. red -> green
   if (record.tests === undefined) {
@@ -356,7 +397,7 @@ export async function runAssayer(input: AssayerInput, deps: AssayerDeps): Promis
     const greenAfter = passed(green.run);
     const tests: TestVerdict = greenAfter ? "red_to_green" : "still_red";
     const evidencePath = evidencePathFor(input.runDir, cell.id, VERIFY_FILE);
-    const evidence: VerifyEvidence = { ...green.evidence, headSha: head, tests, red };
+    const evidence: VerifyEvidence = { ...green.evidence, headSha: head, tests, testVersions: green.versions, red };
     await writeJson(evidencePath, evidence);
     record = { ...record, redBefore, greenAfter, tests, evidencePath };
     if (!greenAfter) record.failure = testFailure("still_red", green.run);

@@ -31,6 +31,12 @@ export const proven = (cell: Cell) => cell.affected || cell.state === "not_affec
 
 export const plural = (count: number, one: string, many = one + "s") => `${count} ${count === 1 ? one : many}`;
 
+/** What a SonarQube gate status says: passed for OK, failed for ERROR, and nothing else. */
+export const gateResult = (status: string | undefined) => new Map([["OK", "passed"], ["ERROR", "failed"]]).get(status ?? "");
+
+/** The line health in words. Any status other than OK or ERROR is a missing result, never a failure. */
+export const health = (status: string | undefined, line: string) => gateResult(status) ?? `SonarQube had no result for ${line}`;
+
 export function cells(run: Run) {
   const grouped = new Map<string, Entry[]>();
   for (const row of run.events) {
@@ -45,4 +51,19 @@ export function cells(run: Run) {
   }
   return [...grouped].map(([id, rows]) => cellReport(run, id, rows))
     .filter(item => run.lines.includes(item.line)).sort((a, b) => a.time - b.time);
+}
+
+/** Runs newest first. Equal dates keep the order given. */
+export const newestFirst = (runs: Run[]) => [...runs].sort((a, b) => b.date.localeCompare(a.date));
+
+/**
+ * Each cell once, in its current state: the state in the newest run that has the cell, falling back to older runs.
+ * The landing matrix, the banner, the proof line and the Lines page all count from this.
+ */
+export function currentCells(runs: Run[]) {
+  const current = new Map<string, Cell>();
+  for (const run of newestFirst(runs)) {
+    for (const item of cells(run)) if (!current.has(item.id)) current.set(item.id, item);
+  }
+  return [...current.values()].sort((a, b) => a.time - b.time);
 }

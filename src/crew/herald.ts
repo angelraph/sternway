@@ -27,7 +27,7 @@ export interface HeraldOutput {
 }
 
 export interface HeraldDeps {
-  config: Pick<SternwayConfig, "lines" | "package">;
+  config: Pick<SternwayConfig, "lines" | "package" | "upstream">;
   repo: RepoRef;
   stateRoot: string;
   /** Its folder runs/<night> receives advisories/. */
@@ -60,7 +60,7 @@ export function lineRange(line: string, facts: SternwayLineFacts, record: OsvRec
 }
 
 /** Five plain lines: what, origin, affected range per line, backports, the draft note. Pure. */
-export function heraldSummary(record: OsvRecord, input: HeraldInput, repo: RepoRef): string {
+export function heraldSummary(record: OsvRecord, input: HeraldInput, repo: RepoRef, upstream?: string): string {
   const facts = record.database_specific.sternway;
   const origin = facts.origin;
   const originText =
@@ -71,7 +71,7 @@ export function heraldSummary(record: OsvRecord, input: HeraldInput, repo: RepoR
   const affected = (facts.affectedVersions === "unknown" ? "Affected versions unknown: " : "Affected: ") + (lines.length === 0 ? "no supported lines" : lines.join("; ")) + ".";
   const backports = Object.entries(facts.lines).flatMap(([line, lineFacts]) => (lineFacts.backport === undefined ? [] : [line + " " + lineFacts.backport]));
   return [
-    "What: " + record.summary + " (#" + String(input.fix.pr) + ", " + sourcePrUrl(repo, input.fix.pr) + ").",
+    "What: " + record.summary + " (#" + String(input.fix.pr) + ", " + sourcePrUrl(repo, input.fix.pr, upstream) + ").",
     originText,
     affected,
     "Backports: " + (backports.length === 0 ? "none yet." : backports.join("; ") + "."),
@@ -152,7 +152,7 @@ export async function runHerald(input: HeraldInput, deps: HeraldDeps): Promise<H
   let record = build(times.modified ?? now, times.published ?? now);
   if (formatOsvJson(record) !== previous) record = build(now, times.published ?? now);
   const json = formatOsvJson(record);
-  const summary = heraldSummary(record, input, deps.repo);
+  const summary = heraldSummary(record, input, deps.repo, deps.config.upstream);
   const wroteOsv = await writeIfChanged(paths.osv, json, previous);
   const wroteMd = await writeIfChanged(paths.md, summary, await readIfExists(paths.md));
   const ranges = record.affected[0]?.ranges?.length ?? 0;

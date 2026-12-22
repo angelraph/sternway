@@ -60,7 +60,7 @@ describe("public console data", () => {
       await audit("2026-12-20", { ...report, fixes: [] });
       await audit("2026-12-21", { ...report, token: "secret", fixes: [{ ...pair, stderr: "private", backportRef: "abc1234" }] });
       const data = buildData(root, true);
-      expect(data.audit).toEqual({ dir: "runs/audit-2026-12-21", ...report, fixes: [{ ...pair, backportRef: "abc1234" }] });
+      expect(data.audit).toEqual({ dir: "runs/audit-2026-12-21", evidenceFiles: [], ...report, fixes: [{ ...pair, backportRef: "abc1234" }] });
       expect(await readFile(output("audit"), "utf8")).not.toMatch(/secret|private/);
     });
 
@@ -87,7 +87,45 @@ describe("public console data", () => {
       await audit("2026-12-21", written);
       // The Surveyor's reason stays in the audit folder; the console links to the evidence instead.
       const fixes = written.fixes.map((row: AuditRow) => Object.fromEntries(Object.entries(row).filter(([key]) => key !== "reason")));
-      expect(buildData(root).audit).toEqual({ dir: "runs/audit-2026-12-21", ...written, fixes });
+      expect(buildData(root).audit).toEqual({ dir: "runs/audit-2026-12-21", evidenceFiles: [], ...written, fixes });
+    });
+
+    it("lists the evidence files that exist in the audit folder and in each night, sorted, and nothing else", async () => {
+      await audit("2026-12-21", report);
+      const folders = [join(root, "runs/audit-2026-12-21/evidence/sw-12-5.x"), join(root, "runs", NIGHT, "evidence/sw-12-5.x"), join(root, "runs", NIGHT, "evidence/sw-12-4.x")];
+      for (const folder of folders) await mkdir(folder, { recursive: true });
+      await writeFile(join(folders[0] as string, "expose.json"), "{}");
+      await writeFile(join(folders[0] as string, "no-test.json"), "{}");
+      await writeFile(join(folders[1] as string, "verify.json"), "{}");
+      await writeFile(join(folders[2] as string, "expose.json"), JSON.stringify({ cellId: "sw-12-4.x", baseSha: "a".repeat(40), classification: "affected", exitCode: 1 }));
+      await writeFile(join(root, "runs/audit-2026-12-21/audit-note.txt"), "not evidence");
+      await log({ ...event, data: { pr: 12 } });
+      const data = buildData(root);
+      expect(data.audit?.evidenceFiles).toEqual(["evidence/sw-12-5.x/expose.json", "evidence/sw-12-5.x/no-test.json"]);
+      const night = JSON.parse(await readFile(output(`night-${NIGHT}`), "utf8")) as { evidenceFiles?: string[] };
+      expect(night.evidenceFiles).toEqual(["evidence/sw-12-4.x/expose.json", "evidence/sw-12-5.x/verify.json"]);
+    });
+
+    it("publishes the upstream of the fixes, and refuses one that is not owner/name", async () => {
+      await audit("2026-12-21", { ...report, upstream: "fastify/fastify" });
+      expect(buildData(root).audit).toMatchObject({ repo: "acme/patient", upstream: "fastify/fastify" });
+      for (const upstream of ["fastify", "https://github.com/fastify/fastify", "a/b/c", ""]) {
+        await audit("2026-12-21", { ...report, upstream });
+        expect(() => buildData(root), upstream).toThrow("audit.json");
+      }
+    });
+
+    it("takes the upstream from the FIX link of the night's OSV records when the audit has none", async () => {
+      await writeNightFixture(join(root, "runs"), join(root, "state"));
+      const advisory = join(root, "runs", NIGHT, "advisories", "7343.osv.json");
+      await writeFile(advisory, (await readFile(advisory, "utf8")).replaceAll("acme/patient/pull/7343", "fastify/fastify/pull/7343"));
+      await audit("2026-12-21", report);
+      const data = buildData(root);
+      expect(data.audit?.upstream).toBe("fastify/fastify");
+      expect(data.nights[0]?.upstream).toBe("fastify/fastify");
+      expect(JSON.parse(await readFile(output(`night-${NIGHT}`), "utf8")).upstream).toBe("fastify/fastify");
+      await audit("2026-12-21", { ...report, upstream: "other/repo" });
+      expect(buildData(root).audit?.upstream).toBe("other/repo");
     });
 
     it("refuses an unknown status", async () => {

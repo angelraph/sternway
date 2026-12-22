@@ -7,6 +7,7 @@
 @keyframes live { 50% { opacity: 0.35; } }
 .bar + div { border: none; border-radius: 0; box-shadow: none; }
 .empty { margin: 0; padding: var(--lg); }
+.sources { margin: 0; padding: var(--sm) var(--md); border-top: 1px solid var(--border); color: var(--text-2); font-size: var(--cell); }
 /* Rendered final once; each cell and event fades in after its own --delay, set inline. Reduced motion sets none. */
 .settle { display: inline-flex; animation: settle 240ms ease-out var(--delay, 0ms) backwards; }
 .final { display: inline-flex; }

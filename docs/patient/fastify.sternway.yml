@@ -4,6 +4,7 @@
 # its dependencies (tests.setup) before any test runs there.
 source: main                           # 6.0.0-alpha: where fixes land first
 lines: ["5.x", "4.x"]                  # supported lines, newest first
+upstream: "fastify/fastify"            # where the fixes were merged; the fork carries none of these PRs. Only builds links
 select:
   # fastify's fix PRs: Conventional Commit titles ("fix: ...", "fix(types): ..."), and the bugfix label.
   labels: ["bugfix", "backport", "backport 5.x", "backport 4.x"]

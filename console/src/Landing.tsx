@@ -20,7 +20,7 @@ export function Landing({ data, runs }: { data: ConsoleData | undefined; runs: R
   const frame = <div className={s.window} />;
   const bar = <p className={s.announce} aria-hidden="true" />;
   return <>
-    {data ? <Suspense fallback={bar}><Announcement data={data} run={run} /></Suspense> : bar}
+    {data ? <Suspense fallback={bar}><Announcement data={data} run={run} runs={runs} /></Suspense> : bar}
     <section className={s.hero} aria-labelledby="hero-title">
       <h1 id="hero-title">Every fix reaches every release line that needs it. By morning, with proof.</h1>
       <p>When a fix lands on main, Sternway runs its own test on every supported release line, backports it where the
@@ -30,7 +30,7 @@ export function Landing({ data, runs }: { data: ConsoleData | undefined; runs: R
         <a className={s.quiet} href="#/how">How it works</a>
       </div>
     </section>
-    {data ? <Suspense fallback={frame}><Window data={data} run={run} /></Suspense> : frame}
+    {data ? <Suspense fallback={frame}><Window data={data} run={run} runs={runs} /></Suspense> : frame}
     {data ? <Suspense fallback={<div className={s.more} />}><More data={data} runs={runs} /></Suspense> : <div className={s.more} />}
   </>;
 }

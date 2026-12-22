@@ -54,6 +54,14 @@ describe("never merges, never marks a PR ready", () => {
   });
 });
 
+describe("upstream only builds links", () => {
+  it("never lets an adapter read config.upstream", async () => {
+    const adapters = (await sourceFiles()).filter(({ path }) => path.startsWith("adapters/"));
+    expect(adapters.length).toBeGreaterThan(3);
+    expect(adapters.filter(({ text }) => /upstream/i.test(text)).map(({ path }) => path)).toEqual([]);
+  });
+});
+
 describe("Omega packages", () => {
   it("come only from @future-agi: no @omega/ package in package.json or package-lock.json", async () => {
     const manifest = await readFile(new URL("package.json", root), "utf8");

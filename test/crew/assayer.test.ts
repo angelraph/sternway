@@ -10,6 +10,7 @@ import {
   sonarTargetFor,
   type AssayerDeps,
   type AssayerInput,
+  type NoChangeEvidence,
   type VerifyEvidence,
 } from "../../src/crew/assayer.js";
 import { runShellCommand, type CommandRunner } from "../../src/crew/surveyor.js";
@@ -188,6 +189,7 @@ describe("runAssayer", { timeout: 90_000 }, () => {
     const evidence = await readVerify(saved?.cell.verify?.evidencePath);
     expect(saved?.cell.verify?.evidencePath).toBe(join(fx.runDir, "evidence", prepared.cell.id, "verify.json"));
     expect(evidence).toMatchObject({ cellId: prepared.cell.id, headSha: prepared.head, baseSha: fx.lines["2.x"], tests: "red_to_green", exitCode: 0, red: { source: "expose", classification: "affected" }, suite: { passed: true, exitCode: 0 } });
+    expect(evidence.testVersions).toEqual([{ path: "test/parse.test.mjs", version: "fix_merge", sha: fx.fixSha }]);
 
     const status = sonar.calls.find((url) => url.pathname === "/api/qualitygates/project_status");
     expect(status?.searchParams.get("branch")).toBe(branchOf(prepared));
@@ -480,6 +482,46 @@ describe("runAssayer", { timeout: 90_000 }, () => {
     expect(out).toMatchObject({ result: "passed" });
     expect(out.cell.pr).toBeUndefined();
     expect(createsFor(prepared)).toEqual([]);
+  });
+
+  it("ends NO_CHANGE for an empty head: no test run, no push, no PR, Tirion's message kept as the explanation", async () => {
+    const prepared = await prepareCell(fx, 90, "empty", true);
+    const sonar = fakeSonar({ analysed: [prepared.head] });
+    const { runner, commands } = counting();
+
+    const out = await runAssayer(makePrInput(prepared), makeDeps(sonar.client, { runner }));
+
+    expect(out).toMatchObject({ result: "refused", refusal: { code: "NO_CHANGE" }, cell: { status: "needs_human", refusal: { code: "NO_CHANGE" } } });
+    expect(out.refusal?.detail).toContain("Tirion found the line already handles this and made no change; a person should confirm.");
+    expect(out.refusal?.detail).toContain("No change: 2.x already handles this");
+    expect(commands).toEqual([]);
+    expect(sonar.calls).toEqual([]);
+    expect(createsFor(prepared)).toEqual([]);
+    expect(await remoteSha(fx.dir, "origin", branchOf(prepared))).toBeUndefined();
+    expect(await pushEntries(prepared.cell.id)).toEqual([]);
+    expect((await checkpoints().load(prepared.cell.id))?.cell).toMatchObject({ status: "needs_human", refusal: { code: "NO_CHANGE" } });
+
+    const evidence = JSON.parse(await readFile(join(fx.runDir, "evidence", prepared.cell.id, "no-change.json"), "utf8")) as NoChangeEvidence;
+    expect(evidence).toMatchObject({ cellId: prepared.cell.id, baseSha: fx.lines["2.x"], headSha: prepared.head, subject: "No change: 2.x already handles this" });
+    expect(evidence.message).toContain("so nothing to backport");
+    expect(await readFile(runLog().jsonlPath, "utf8")).toContain('"code":"NO_CHANGE"');
+  });
+
+  it("runs the fix's version of the test on the head: the line's own copy of the test file proves nothing", async () => {
+    const prepared = await prepareCell(fx, 91, "own_test", true);
+    const sonar = fakeSonar({ analysed: [prepared.head] });
+
+    const out = await runAssayer(makeInput(prepared), makeDeps(sonar.client));
+
+    expect(out).toMatchObject({ result: "retry", tests: "still_red" });
+    expect(out.sonarFeedback?.tests?.outputTail.join("\n")).toContain("parse trims both ends");
+    expect(sonar.calls).toEqual([]);
+    expect(await remoteSha(fx.dir, "origin", branchOf(prepared))).toBeUndefined();
+    const evidence = await readVerify(out.cell.verify?.evidencePath);
+    expect(evidence.testVersions).toEqual([{ path: "test/parse.test.mjs", version: "fix_merge", sha: fx.fixSha }]);
+    // The worktree is back on the head with the line's own copy, nothing left over.
+    expect(await git(prepared.worktreePath, "rev-parse", "HEAD")).toBe(prepared.head);
+    expect(await git(prepared.worktreePath, "status", "--porcelain")).toBe("");
   });
 
   it("refuses EXPOSURE_UNKNOWN when the stored exposure for the base is not red", async () => {

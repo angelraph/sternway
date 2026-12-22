@@ -2,6 +2,8 @@
 //   clean:    the fix cherry-picked cleanly                          → the test goes red → green
 //   resolved: a Wright-style commit (trailer) that carries the fix   → red → green
 //   unfixed:  a Wright-style commit with the test but not the fix    → still red
+//   empty:    a Wright-style empty commit that says the line is fine → the head has the base's tree
+//   own_test: the line's own passing copy of the test, not the fix   → green only on the line's copy
 import { join } from "node:path";
 import { cherryPick, ensureWorktree } from "../../src/adapters/git.js";
 import { shellQuote, survey } from "../../src/crew/surveyor.js";
@@ -31,7 +33,13 @@ export async function createAssayerRepo(root: string): Promise<AssayerRepo> {
   return { ...repo, root, origin, stateRoot: join(root, "state"), runDir: join(root, "runs", NIGHT) };
 }
 
-export type AssayerCellKind = "clean" | "resolved" | "unfixed";
+export type AssayerCellKind = "clean" | "resolved" | "unfixed" | "empty" | "own_test";
+
+/** What Tirion wrote in the empty commit. */
+export const EMPTY_MESSAGE = "No change: 2.x already handles this\n\nThe line trims both ends already, so nothing to backport.";
+
+/** A test of the same name that passes on any line: the line's own copy, not the fix's. */
+const OWN_TEST = `import { test } from "node:test";\ntest("parse trims both ends", () => {});\n`;
 
 export interface PreparedCell {
   cell: Cell;
@@ -50,6 +58,17 @@ export async function prepareCell(fx: AssayerRepo, n: number, kind: AssayerCellK
     const pick = await cherryPick(wt, fx.fixSha);
     const head = pick.headSha ?? "";
     return { cell: { ...cell, pick: { result: "clean", sha: head } }, worktreePath: wt, head };
+  }
+  if (kind === "empty" || kind === "own_test") {
+    let head: string;
+    if (kind === "empty") {
+      await git(wt, "commit", "-q", "--allow-empty", "-m", `${EMPTY_MESSAGE}\n\n${cellTrailer(id)}`);
+      head = await git(wt, "rev-parse", "HEAD");
+    } else {
+      head = await commitFiles(wt, { [TEST_FILE]: OWN_TEST, "src/own-note.mjs": "export const note = 1;\n" }, `test: keep the line's own test\n\n${cellTrailer(id)}`);
+    }
+    cell = { ...cell, pick: { result: "conflict", conflictClass: "semantic", reason: "test" }, wright: { attempts: 1, commitSha: head } };
+    return { cell, worktreePath: wt, head };
   }
   const testSource = `${await git(fx.dir, "show", `${fx.fixSha}:${TEST_FILE}`)}\n`;
   const files: Record<string, string> = { [TEST_FILE]: testSource };

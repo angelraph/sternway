@@ -11,6 +11,7 @@ import {
   prTitle,
   runRegistrar,
   sonarViewUrl,
+  sourcePrUrl,
   type RegistrarDeps,
   type RegistrarInput,
 } from "../../src/crew/registrar.js";
@@ -103,6 +104,21 @@ describe("buildPrBody", () => {
     expect(sonarViewUrl("k", { pullRequest: "42" }, "https://sonar.example/")).toBe("https://sonar.example/summary/new_code?id=k&pullRequest=42");
     expect(sonarViewUrl("k", undefined)).toBe("https://sonarcloud.io/summary/new_code?id=k");
     expect(prTitle(verifiedCell())).toBe("[5.x] fix: reject bad header (backport of #7343)");
+  });
+});
+
+describe("sourcePrUrl", () => {
+  it("links to the patient repo without upstream and to upstream with it", () => {
+    expect(sourcePrUrl(REPO, 6929)).toBe("https://github.com/acme/patient/pull/6929");
+    expect(sourcePrUrl(REPO, 6929, undefined)).toBe("https://github.com/acme/patient/pull/6929");
+    expect(sourcePrUrl(REPO, 6929, "fastify/fastify")).toBe("https://github.com/fastify/fastify/pull/6929");
+  });
+
+  it("puts the fix link of a PR body on upstream and names the draft PR's own repo nowhere else", () => {
+    const cell = verifiedCell();
+    const text = buildPrBody({ cell, repo: REPO, upstream: "fastify/fastify", exposeEvidencePath: "runs/2026-12-19/evidence/sw-7343-5.x/expose.json", sonarUrl: sonarViewUrl("acme_patient", cell.verify?.sonar?.target) });
+    expect(text.split("\n")[0]).toContain("(https://github.com/fastify/fastify/pull/7343)");
+    expect(text).not.toContain("github.com/acme/patient");
   });
 });
 

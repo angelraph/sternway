@@ -29,6 +29,11 @@ export type LineOverrides = Record<LineName, { tests?: LineTestsOverride | undef
 export interface SternwayConfig {
   source: LineName;
   lines: LineName[];
+  /**
+   * owner/name of the repository where fixes are merged, when that is not the patient repo (a fork). Used only to
+   * build links to fix and origin PRs. Sternway never calls its API and never writes to it.
+   */
+  upstream?: string | undefined;
   select: { labels: string[]; titlePrefixes: string[] };
   since: string;
   tests: TestsConfig;
@@ -70,6 +75,8 @@ const lineName = z
   .string()
   .regex(LINE_NAME_PATTERN, "line name must contain only letters, digits, '_' and '.' (e.g. \"5.x\")");
 const nonEmpty = z.string().trim().min(1);
+/** `owner/name` of a GitHub repository. */
+export const UPSTREAM_PATTERN = /^[\w.-]+\/[\w.-]+$/;
 
 export const DEFAULT_TEST_GLOBS = ["test/**", "tests/**", "**/*.test.*", "**/*.spec.*"] as const;
 /** Runs node:test files and tap-style files alike (a tap-style file exits non-zero on a failed assertion). */
@@ -97,6 +104,7 @@ function isValidRegex(pattern: string): boolean {
 export const configSchema = z.strictObject({
   source: lineName,
   lines: z.array(lineName).min(1, "at least one supported line is required"),
+  upstream: z.string().trim().regex(UPSTREAM_PATTERN, 'must look like "owner/name"').optional(),
   select: z
     .strictObject({
       labels: z.array(nonEmpty).default(["backport"]),
