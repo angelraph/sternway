@@ -21,7 +21,7 @@ When a fix lands on `main`, a project that still supports older release lines ha
 | **Who writes code** | Tirion, and only Tirion, as a supervised Omega code worker inside a diff budget |
 | **Who decides** | SonarQube's gate on the draft PR against its release line, then a person. Sternway opens draft PRs and never merges |
 | **Real audit on fastify** | 25 recent fixes x 2 lines: **17 fixes still ship broken** on 5.x or 4.x, proven by their own tests (24 pairs). 10 pairs were already backported, 4 are not affected, 12 could not be proven either way. [runs/audit-2026-12-21](runs/audit-2026-12-21/audit.md) |
-| **The night** | 6 hours on fastify, unattended, 22:51 to 04:51 UTC on 21 to 22 Dec, then a follow-up after two fixes ([runs/2026-12-21](runs/2026-12-21/)) and a 1 hour run ([runs/2026-12-22](runs/2026-12-22/)). 17 fixes traced, 24 fix x line cells: **10 draft PRs** on the fork, each red to green on its line with a passing SonarQube gate, none merged. 4 cells found the change already on the line, 3 lines lack the code, 7 needed a person after Tirion or the gate said no. Killed with `kill -9` twice on purpose; it resumed at the same step each time |
+| **The night** | 6 hours on fastify, unattended, 22:51 to 04:51 UTC on 21 to 22 Dec, then a follow-up in the same log ([runs/2026-12-21](runs/2026-12-21/)) and a 1 hour run that read the last SonarQube gates ([runs/2026-12-22](runs/2026-12-22/)). 17 fixes traced, 24 fix x line cells: **10 draft PRs** on the fork, each with a passing SonarQube gate, none merged. 8 carry a backport. 2 (#1 and #9) are empty: Tirion found the line already handles the bug and wrote why, for a person to confirm ([AUDIT.md](AUDIT.md), finding 8). Of the other 14 cells, 4 found the change already on the line, 3 lines lack the code, and 7 needed a person after Tirion or the gate said no. Killed with `kill -9` twice on purpose; it resumed at the same step each time |
 | **Built by** | Tirion, from the build prompts in [prompts/](prompts/). SonarQube Cloud checked every push; the gate on `main` passes with 0 open issues |
 | **Night Console** | A static site built from `runs/`, 17 pages, every number linked to its evidence. Lighthouse 0.95 or more in every category, checked in CI |
 
@@ -83,7 +83,16 @@ Add `--json` for the raw report. The checks are in [src/verify/verify.ts](src/ve
 
 The [Night Console](https://angelraph.github.io/sternway/) is built from `runs/` at deploy time. It has no server and no database.
 
-FILL_TOUR
+| | |
+|---|---|
+| ![Landing page](media/landing.png) | **Landing.** Where each fix stands on each line right now, from every committed run, with the numbers counted once. |
+| ![Morning report](media/morning.png) | **Morning.** The report for one night: what was checked, what needs a person, and what went wrong, grouped by kind. |
+| ![Night timeline](media/night.png) | **Night.** The run log as a timeline, one row per agent, with every restart and the step each one resumed from. Replay it with Space. |
+| ![One fix](media/fix.png) | **Fix.** One fix across lines: the test that proved exposure, Tirion's session, red to green, the SonarQube gate and the draft PR, with every evidence file. |
+| ![Backport debt](media/debt.png) | **Backport debt.** From `sternway audit`: merged fixes that still ship broken on an older line, proven by their own tests, with no model calls. |
+| ![Verify](media/verify.png) | **Verify.** The six checks `sternway verify` runs on the committed night, and their result. |
+
+On a phone the matrix turns into cards ([landing](media/landing-mobile.png), [morning](media/morning-mobile.png)).
 
 ## How a night works
 
@@ -145,6 +154,7 @@ Tirion wrote this codebase: every file in `src/`, `test/`, `console/` and `scrip
 | [`6272aa2`](https://github.com/angelraph/sternway/commit/6272aa2) | S6845: `tabIndex` on two non-interactive elements in the console |
 | [`7bd2aaf`](https://github.com/angelraph/sternway/commit/7bd2aaf) | the real night: SonarQube Cloud refuses `api/ce/*` for a user token and keeps no results for non-main branches on the free plan; the gate is now read on the draft PR |
 | [`848a30b`](https://github.com/angelraph/sternway/commit/848a30b) | the real night: an empty cherry-pick was retried on every pass; it now ends the cell as `PICK_EMPTY` for a person |
+| [`31310eb`](https://github.com/angelraph/sternway/commit/31310eb) | the real night: two empty commits passed the Assayer as red to green; it now runs the fix's version of the test, and an empty change ends as `NO_CHANGE` |
 
 Inside Sternway, Tirion is the only part allowed to write a backport, and SonarQube decides whether that backport ever reaches a person.
 
@@ -182,7 +192,7 @@ Two full runs gave the same result. Every cell links to its evidence: [runs/audi
 
 | Check | Result |
 |---|---|
-| Tests | 806 tests in 52 files, passing on Linux with no global git identity, as CI runs them |
+| Tests | 841 tests in 53 files, passing on Linux with no global git identity, as CI runs them |
 | Lint and types | ESLint and `tsc --noEmit`, both clean |
 | SonarQube Cloud | gate passing on `main`, 0 open issues |
 | Night Console | Lighthouse 0.95 or more in performance, accessibility, best practices and SEO, median of 3 runs, in CI before every deploy |
@@ -199,7 +209,7 @@ Internal review rounds are in [AUDIT.md](AUDIT.md). It is an internal review, no
 | 2026-12-19 | Durability (checkpoints, journal), the adapters, Harbormaster, Surveyor and Tracer, each with its Sonar findings fixed |
 | 2026-12-20 | Pilot, Wright (Tirion as an Omega code worker), Assayer, Registrar, the backport cell workflow, the plug test, the night loop, Herald and OSV |
 | 2026-12-21 | Purser and the morning report, BackportBench and TraceBench, hardening, `sternway audit` and `sternway verify`, the Night Console with 17 pages and a Lighthouse gate. The real fastify audit: 17 fixes still broken |
-| 2026-12-22 | The 6 hour night on fastify, with the plug test, committed to `runs/`. What the real services taught us went back to Tirion the same morning (P20 to P26): the SonarQube gate is read on the draft PR, an empty pick goes to a person, and the console features the latest full night. 10 draft PRs on the fork, each with a passing gate |
+| 2026-12-22 | The 6 hour night on fastify, with the plug test, committed to `runs/`. What the real services taught us went back to Tirion the same morning (P20 to P30): the SonarQube gate is read on the draft PR, an empty pick or an empty change goes to a person, the Assayer runs the fix's version of the test, fix links point at the upstream repository, and the console counts each cell once. 10 draft PRs on the fork, each with a passing gate, 8 of them with a backport |
 
 ## Quickstart
 

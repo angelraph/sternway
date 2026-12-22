@@ -66,7 +66,8 @@ Each finding says where it came from: SonarQube, CI, Lighthouse, a test, or runn
 **Source:** the first backport of the real night, cell `sw-6929-5.x`.
 **What happened:** the audit marked fix #6929 as affected on 5.x, because the fix's own test fails there. When the cell reached Tirion, it made an empty commit and explained why: the change had already reached 5.x through #7060, and 5.x keeps one error export on purpose until v6 to avoid a breaking change. The test asserts that the export is gone, so it fails on 5.x for a deliberate reason, not a missing fix.
 **What we did:** nothing was merged; the cell's draft PR carries Tirion's explanation for a maintainer to confirm. We count this as a false positive of the audit and say so in the README.
-**Still open:** a no-op commit should be reported as "already applied" rather than as a backport, and the Assayer should run the fix's version of the test file, so "red to green" cannot pass on an unchanged line.
+The same happened later on `sw-7250-5.x` (draft PR #9): Tirion found 5.x already validates the boolean router options and carries a superset of the fix's test, and made an empty commit saying so. Both empty PRs passed the Assayer as red to green. The red side was the fix's version of the test on the base; the green side was the line's own copy of the test on the unchanged head.
+**Fixed after the night (P30):** the Assayer now runs the fix's version of the test files on the head, and a head with no change ends the cell as `NO_CHANGE` with no push and no PR. The committed night is left as it ran, so #1 and #9 stay open as drafts for a maintainer to close.
 
 ### 9. The real night could not reach SonarQube
 
@@ -79,6 +80,12 @@ Each finding says where it came from: SonarQube, CI, Lighthouse, a test, or runn
 **One more gap, and what it cost:** the first PR scans had no test coverage, so the gate failed PRs #2 and #3 on "coverage on new code" (0%). Sternway did what it is built to do: it sent each back to Tirion once with the SonarQube feedback, Tirion could not fix a missing coverage report, and both cells ended as `TIRION_FAILED`. We then added the line's unit tests under c8 to the fork's scan, and the same two PRs pass the gate. We left those two cells ended instead of resetting their state: they are draft PRs with a passing gate, waiting for a person.
 **A scan that needed a person:** the workflow on the fork's main was meant to scan new draft PRs every 5 minutes, but GitHub never ran its schedule on the fork. Every PR scan from 04:22 to 07:52 UTC was started by hand with `gh workflow run`, so in that window the gate waited for a person, not for a schedule. Sternway itself did nothing different: it opened each PR and waited for SonarQube. At about 07:55 UTC we added `sternway-sonar-pr.yml` to the fork's 5.x and 4.x lines. It runs on `pull_request`, so a draft PR from a `sternway/*` branch is scanned as soon as it opens, with nobody involved.
 **Still open:** nothing for the gate itself. The follow-up run after the night (05:02 to 07:02 UTC, in the same run log) is where the backports of the night got their PRs and gates.
+
+### 10. Links to the fixes pointed at the fork
+
+**Source:** reading the committed morning report the day after the night.
+**What happened:** the night runs on the fork `angelraph/fastify`, but the fixes were merged upstream in `fastify/fastify`. Sternway built every fix link from the fork, so links like `angelraph/fastify/pull/6929` were 404s. The morning report also linked its advisories and evidence from the repository root, which GitHub resolves inside the report's own folder.
+**What we did:** P29 adds an `upstream` setting, used only to build links (Sternway never calls it or writes to it), and makes report links relative to the report. `sternway report --night` now rebuilds a report and its advisories from the committed log and the saved state, without touching `night.jsonl`. We rebuilt `runs/2026-12-22`, the last run, whose saved state is unchanged since it ended; only links changed. We left `runs/2026-12-21` exactly as the night wrote it, because rebuilding it from today's state would show results that night did not produce. Its fix links still point at the fork: open them on `fastify/fastify` instead, or use the Night Console, whose links are right.
 
 ## Earlier SonarQube and CI findings
 
