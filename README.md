@@ -296,6 +296,6 @@ video/             the demo film: script, transcript and the source of every sho
 
 ## Credits
 
-Built with Tirion, the main builder: all product code and tests were written by Tirion from the prompts in [prompts/](prompts/). Claude, a helper agent, planned the spec, wrote the prompts and docs, checked each build on Windows and Linux, ran the night and made the demo film. It did not write product code.
+Built with Tirion, the main builder: all product code and tests were written by Tirion from the prompts in [prompts/](prompts/). Claude, a helper agent, planned the spec, wrote the prompts and docs, checked each build on Windows and Linux, ran the night and made the demo film. It did not write product code. The film's voice is Microsoft Edge text to speech, and it is rendered with Remotion. No other AI tools were used.
 
 Licensed under Apache-2.0 (see [LICENSE](LICENSE)).
