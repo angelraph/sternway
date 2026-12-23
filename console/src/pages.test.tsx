@@ -143,7 +143,7 @@ describe("Changelog", () => {
     render(<Changelog />);
     const ids = within(screen.getByRole("list", { name: "Build log, newest first" })).getAllByRole("listitem")
       .map(item => item.querySelector("code")?.textContent);
-    expect(ids[0]).toBe("P30");
+    expect(ids[0]).toBe("P31");
     expect(ids.at(-1)).toBe("P1");
     expect(new Set(ids).size).toBe(ids.length);
     for (const entry of site.changelog) {

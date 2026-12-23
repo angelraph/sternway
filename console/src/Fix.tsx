@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { animate } from "motion/mini";
 import type { ConsoleData, Run } from "../../scripts/console-data.js";
+import { FixLink, fixTarget } from "./fixLink.js";
 import { nightLink, NotFound } from "./NotFound.js";
 import type { PageProps } from "./routes.js";
 import { conditions, duration, evidence } from "./evidence.js";
@@ -142,8 +143,10 @@ export const FixRoute = ({ data, runs, path }: PageProps) =>
 export function FixPage({ data, runs, fix }: { data: ConsoleData; runs: Run[]; fix: number }) {
   if (!data.fixes.includes(fix)) return <NotFound />;
   const run = newestFirst(runs).find(item => item.fixes.includes(fix));
+  const repo = run?.upstream ?? data.audit?.upstream ?? data.audit?.repo;
   return <>
     <h1>Fix <code>#{fix}</code></h1>
+    {fixTarget(data.links, repo, fix) && <p><FixLink links={data.links} repo={repo} number={fix}>Merged fix on GitHub</FixLink></p>}
     {run && <Fix run={run} runs={runs} data={data} fix={fix} />}
     <h2>Recorded on</h2>
     {data.nights.filter(night => night.fixes.includes(fix)).map(night => nightLink(night.date))}

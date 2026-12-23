@@ -21,9 +21,9 @@ if (first) {
   if (first.layout === "console") import("./ConsoleFrame.js").catch(() => undefined);
 }
 async function start() {
-  const [nights, fixes, lines, bench, audit, meta] = await Promise.all([
-    load("nights"), load("fixes"), load("lines"), load("bench"), load("audit"), load("meta")]);
+  const [nights, fixes, lines, bench, audit, links, meta] = await Promise.all([
+    load("nights"), load("fixes"), load("lines"), load("bench"), load("audit"), load("links"), load("meta")]);
   const runs = await Promise.all(nights.map(night => load(`night-${night.date}`)));
-  root.render(<App data={{ nights, fixes, lines, bench, audit, meta }} runs={runs} />);
+  root.render(<App data={{ nights, fixes, lines, bench, audit, links, meta }} runs={runs} />);
 }
 void start().catch(() => root.render(<App failed />));

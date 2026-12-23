@@ -18,7 +18,7 @@ Sternway is a night crew of nine [Omega](https://github.com/future-agi/omega) ag
 - **Honest morning report.** An affected-versions matrix, what went wrong, release-line health, and one decision for you.
 
 > **TraceBench**: on N published fastify security advisories, Sternway reproduced the affected range exactly in **A**, proved a tighter range in **B**, and found **C** where unlisted versions are affected.
-> **BackportBench** (20 real fastify backports, replayed): exposure agreement **x/20**, behaviour match with maintainers' hand-made backports **y/15**. [Full results](bench/RESULTS.md)
+> **BackportBench** (20 real fastify backports, replayed): exposure agreement **x/20**, behaviour match with maintainers' hand-made backports **y/15**. [Full results](../bench/RESULTS.md)
 
 ## How it works
 <!-- architecture diagram from docs/SPEC.md §3 -->
@@ -50,10 +50,10 @@ npx sternway bench              # BackportBench
 Kill `sternway night` at any moment and start it again. See `runs/<night>/night-shift.log` for the `process.resumed` line.
 
 ## Trust policy
-Writes only to `sternway/*` branches · never merges · never changes the quality gate · diff ≤ 3× the original · unknown exposure is never acted on · refusal codes are listed in [docs/SPEC.md](docs/SPEC.md#8-trust-policy-enforced-in-code-tested).
+Writes only to `sternway/*` branches · never merges · never changes the quality gate · diff ≤ 3× the original · unknown exposure is never acted on · refusal codes are listed in [docs/SPEC.md](SPEC.md#8-trust-policy-enforced-in-code-tested).
 
 ## Built with
-- **Tirion** (Sonar) wrote this codebase, with Vortex/SonarQube checks during the build. See the commit history and [SonarQube Cloud project](<link>).
+- **Tirion** (Sonar) wrote this codebase, with Vortex/SonarQube checks during the build. See the commit history and [SonarQube Cloud project](https://sonarcloud.io/summary/overall?id=angelraph_sternway).
 - **Omega** (Future AGI): workflows, checkpoints, supervised CLI workers, worker admission, nightly scheduling.
 - Helpers (allowed by the rules, listed here): Claude was used for research, the spec and planning documents only, not for writing the code.
 

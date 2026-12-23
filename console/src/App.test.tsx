@@ -19,9 +19,9 @@ const data: ConsoleData = {
   ],
   fixes: [73, 42], lines: ["5.x", "release/4.x"],
   bench: ["bench", "tracebench"].map(track => ({ track, date: today, headline: null, cases: [] })),
-  audit: null, meta: { sample: false },
+  audit: null, links: {}, meta: { sample: false },
 };
-const empty: ConsoleData = { nights: [], fixes: [], lines: [], bench: [], audit: null, meta: { sample: false } };
+const empty: ConsoleData = { nights: [], fixes: [], lines: [], bench: [], audit: null, links: {}, meta: { sample: false } };
 const heading = (name: string) => screen.findByRole("heading", { name });
 
 beforeAll(async () => {

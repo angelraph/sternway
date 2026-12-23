@@ -143,6 +143,20 @@ const osv = z.object({ schema_version: text, id: text, summary: text, details: t
 
 const FIX_URL = /^https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/pull\/(\d+)$/;
 
+/** `runs/upstream-links.json`: a fix number mapped to the link to use instead of its PR, with a one line reason. */
+const upstreamLinks = z.record(z.string().regex(/^\d+$/, "a key must be a fix number"), z.strictObject({
+  url: z.string().max(300).regex(/^https:\/\/github\.com\/[\w./-]+$/, "url must start with https://github.com/"),
+  reason: z.string().min(1).max(200).regex(/^[^\r\n<>`]+$/, "reason must be one line of plain text"),
+}));
+export type UpstreamLinks = z.infer<typeof upstreamLinks>;
+export const UPSTREAM_LINKS_FILE = "runs/upstream-links.json";
+
+/** The committed overrides for fix links. A missing file means none. */
+export function readUpstreamLinks(root: string): UpstreamLinks {
+  const file = join(root, UPSTREAM_LINKS_FILE);
+  return existsSync(file) ? parse(file, upstreamLinks) : {};
+}
+
 /**
  * Where the fixes of a night were merged (`upstream` in the config, owner/name), read back from the committed OSV
  * records: the FIX reference to the fix's own PR. Undefined for a night without advisories.
@@ -249,7 +263,7 @@ function scheduledHours(rows: string[]) {
   return undefined;
 }
 
-function nights(root: string) {
+export function nights(root: string) {
   return globSync("runs/*/night.jsonl", { cwd: root }).map(file => readNight(join(root, file)))
     .filter(run => run !== undefined).sort((a, b) => b.date.localeCompare(a.date));
 }
@@ -278,6 +292,8 @@ export function buildData(root: string, fixtures = false) {
     bench: sample && !results.length ? readBench(source) : results,
     // The audit's own `upstream`, else the one the night's OSV records link their fixes to.
     audit: withUpstream(sample && !audited ? readAudit(source, "console/fixtures/") : audited, runs.find(run => run.upstream)?.upstream),
+    // Where a fix's PR is not served, the link to use instead. Always read from the real runs/, never from the fixtures.
+    links: readUpstreamLinks(root),
     // Every screen shows a banner when any figure comes from console/fixtures.
     meta: { sample },
   };

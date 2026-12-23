@@ -1,0 +1,6 @@
+{
+  "7068": {
+    "url": "https://github.com/fastify/fastify/commit/5c081d4b7237f0eb2db9f1204dc6400e3aa1325e",
+    "reason": "GitHub no longer serves PR #7068; this is its fix commit, named by backport #7087."
+  }
+}

@@ -43,7 +43,45 @@ describe("public console data", () => {
       expect(JSON.parse(await readFile(output(name), "utf8"))).toEqual([]);
     }
     expect(JSON.parse(await readFile(output("audit"), "utf8"))).toBeNull();
+    expect(JSON.parse(await readFile(output("links"), "utf8"))).toEqual({});
     expect(JSON.parse(await readFile(output("meta"), "utf8"))).toEqual({ sample: false });
+  });
+
+  describe("upstream links", () => {
+    const good = { url: "https://github.com/fastify/fastify/commit/5c081d4b7237f0eb2db9f1204dc6400e3aa1325e", reason: "GitHub no longer serves PR #7068; this is its fix commit." };
+    const write = async (value: unknown) => {
+      await mkdir(join(root, "runs"), { recursive: true });
+      await writeFile(join(root, "runs/upstream-links.json"), typeof value === "string" ? value : JSON.stringify(value));
+    };
+
+    it("treats a missing file as no overrides, over the fixtures too", () => {
+      expect(buildData(root).links).toEqual({});
+      expect(buildData(root, true).links).toEqual({});
+    });
+
+    it("publishes a good file with the data", async () => {
+      await write({ 7068: good });
+      expect(buildData(root).links).toEqual({ "7068": good });
+      expect(JSON.parse(await readFile(output("links"), "utf8"))).toEqual({ "7068": good });
+    });
+
+    it.each([
+      ["a key that is not digits", { "70a8": good }],
+      ["a url outside github.com", { 7068: { ...good, url: "https://example.com/x" } }],
+      ["a url that only starts like github.com", { 7068: { ...good, url: "https://github.com.evil.example/x" } }],
+      ["a plain http url", { 7068: { ...good, url: "http://github.com/fastify/fastify/pull/1" } }],
+      ["an empty reason", { 7068: { ...good, reason: "" } }],
+      ["a reason on two lines", { 7068: { ...good, reason: "one\ntwo" } }],
+      ["a reason with markup", { 7068: { ...good, reason: "<b>no</b>" } }],
+      ["a long reason", { 7068: { ...good, reason: "x".repeat(201) } }],
+      ["a missing reason", { 7068: { url: good.url } }],
+      ["an unknown field", { 7068: { ...good, note: "extra" } }],
+      ["a list", [good]],
+      ["text that is not JSON", "{"],
+    ])("refuses %s", async (_name, value) => {
+      await write(value);
+      expect(() => buildData(root)).toThrow("upstream-links.json");
+    });
   });
 
   describe("backport audit", () => {

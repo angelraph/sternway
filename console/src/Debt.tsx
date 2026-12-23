@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 import type { ConsoleData } from "../../scripts/console-data.js";
 import { clock } from "./evidence.js";
+import { FixLink, type FixLinks } from "./fixLink.js";
 import { repository, type State } from "./report.js";
 import { Status } from "./shared.js";
 import type { PageProps } from "./routes.js";
@@ -46,7 +47,7 @@ function Filters({ audit, filter, choose }: { audit: Audit; filter: Filter; choo
   </fieldset>;
 }
 
-function Matrix({ audit, filter }: { audit: Audit; filter: Filter }) {
+function Matrix({ audit, filter, links }: { audit: Audit; filter: Filter; links: FixLinks | undefined }) {
   const lines = [...new Set([...audit.lines, ...audit.fixes.map(pair => pair.line)])];
   const fixes = [...new Map(audit.fixes.map(pair => [pair.pr, pair.title])).entries()];
   const shown = (pair: Pair) => filter === "all" || pair.status === filter;
@@ -55,7 +56,7 @@ function Matrix({ audit, filter }: { audit: Audit; filter: Filter }) {
   return <div className={s.scroll}><table aria-label="Backport debt by fix and line">
     <thead><tr><th scope="col">Fix</th>{lines.map(line => <th key={line} scope="col"><code>{line}</code></th>)}</tr></thead>
     <tbody>{rows.map(([pr, title]) => <tr key={pr}>
-      <th scope="row"><a href={`https://github.com/${audit.upstream ?? audit.repo}/pull/${pr}`}><code>#{pr}</code></a><small className={s.title}>{title}</small></th>
+      <th scope="row"><FixLink links={links} repo={audit.upstream ?? audit.repo} number={pr} /><small className={s.title}>{title}</small></th>
       {lines.map(line => {
         const pair = audit.fixes.find(item => item.pr === pr && item.line === line);
         return <td key={line}><Pairing audit={audit} pair={pair} shown={!pair || shown(pair)} /></td>;
@@ -64,9 +65,9 @@ function Matrix({ audit, filter }: { audit: Audit; filter: Filter }) {
   </table></div>;
 }
 
-export const DebtPage = ({ data }: PageProps) => data && <Debt audit={data.audit} />;
+export const DebtPage = ({ data }: PageProps) => data && <Debt audit={data.audit} links={data.links} />;
 
-export function Debt({ audit }: { audit: ConsoleData["audit"] }) {
+export function Debt({ audit, links }: { audit: ConsoleData["audit"]; links?: FixLinks }) {
   const [filter, choose] = useState<Filter>("all");
   if (!audit) {
     return <><h1>Backport debt</h1>
@@ -82,7 +83,7 @@ export function Debt({ audit }: { audit: ConsoleData["audit"] }) {
         their own tests</small></p>
     <p className={s.quiet}><code>{audit.repo}</code> · fixes merged since <code>{audit.since}</code> · audited
       {" "}<code>{audit.generatedAt.slice(0, 10)} {clock(audit.generatedAt).slice(0, 5)} UTC</code></p>
-    {audit.fixes.length ? <><Filters audit={audit} filter={filter} choose={choose} /><Matrix audit={audit} filter={filter} /></>
+    {audit.fixes.length ? <><Filters audit={audit} filter={filter} choose={choose} /><Matrix audit={audit} filter={filter} links={links} /></>
       : <p className={s.quiet}>The audit found no merged fixes since <code>{audit.since}</code>.</p>}
   </>;
 }

@@ -10,7 +10,7 @@ import { currentCells, type Entry } from "./report.js";
 import { reducedMotion, sample, screenMedia } from "./sample.js";
 
 const { data, runs, run } = sample();
-const empty: ConsoleData = { nights: [], fixes: [], lines: [], bench: [], audit: null, meta: { sample: false } };
+const empty: ConsoleData = { nights: [], fixes: [], lines: [], bench: [], audit: null, links: {}, meta: { sample: false } };
 const href = (name: string | RegExp) => screen.getByRole("link", { name }).getAttribute("href");
 const matrix = () => within(screen.getByRole("table", { name: "Exposure matrix of the latest night" }));
 const events = () => within(screen.getByRole("list", { name: "The final events of the latest night" })).getAllByRole("listitem");
