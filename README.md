@@ -192,7 +192,7 @@ Two full runs gave the same result. Every cell links to its evidence: [runs/audi
 
 | Check | Result |
 |---|---|
-| Tests | 841 tests in 53 files, passing on Linux with no global git identity, as CI runs them |
+| Tests | 872 tests in 55 files, passing on Linux with no global git identity, as CI runs them |
 | Lint and types | ESLint and `tsc --noEmit`, both clean |
 | SonarQube Cloud | gate passing on `main`, 0 open issues |
 | Night Console | Lighthouse 0.95 or more in performance, accessibility, best practices and SEO, median of 3 runs, in CI before every deploy |
@@ -210,6 +210,7 @@ Internal review rounds are in [AUDIT.md](AUDIT.md). It is an internal review, no
 | 2026-12-20 | Pilot, Wright (Tirion as an Omega code worker), Assayer, Registrar, the backport cell workflow, the plug test, the night loop, Herald and OSV |
 | 2026-12-21 | Purser and the morning report, BackportBench and TraceBench, hardening, `sternway audit` and `sternway verify`, the Night Console with 17 pages and a Lighthouse gate. The real fastify audit: 17 fixes still broken |
 | 2026-12-22 | The 6 hour night on fastify, with the plug test, committed to `runs/`. What the real services taught us went back to Tirion the same morning (P20 to P30): the SonarQube gate is read on the draft PR, an empty pick or an empty change goes to a person, the Assayer runs the fix's version of the test, fix links point at the upstream repository, and the console counts each cell once. 10 draft PRs on the fork, each with a passing gate, 8 of them with a backport |
+| 2026-12-23 | A check of every link a judge can click. The 21 Dec report's links fixed by hand (only links changed), and P31: one helper builds every fix link, and a test fails CI on any broken link in the docs or the committed runs |
 
 ## Quickstart
 
