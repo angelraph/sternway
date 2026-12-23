@@ -1,3 +1,5 @@
+> Early draft, kept for history: P12 wrote the real [README](../README.md) from it. Numbers shown as x and y were placeholders; the measured ones are in [bench/RESULTS.md](../bench/RESULTS.md).
+
 # Sternway
 
 **Every fix you merge today: where the bug came from, which released versions ship it, and the backports to fix them. Ready by morning, with proof.**

@@ -30,7 +30,7 @@ Patient fork of `fastify/fastify` (MIT). Its merged PR history has 166 backports
 | `files_jaccard` | overlap of files touched |
 | `cost_usd`, `minutes` | from Tirion result-json and timestamps |
 
-**Headline numbers** for the README and the report: *exposure agreement x/25*, *behavioural match on hand-made backports y/15*, *median size ratio*, *median cost*. Publish every case, failures included, in `bench/RESULTS.md`.
+**Headline numbers** for the README and the report: *exposure agreement x/25*, *behavioural match on hand-made backports y/15*, *median size ratio*, *median cost*. (x and y were placeholders in this plan; the measured numbers are in [bench/RESULTS.md](../bench/RESULTS.md).) Publish every case, failures included, in `bench/RESULTS.md`.
 
 ## Track 2: TraceBench (origin and affected ranges against published advisories)
 
