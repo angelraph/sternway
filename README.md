@@ -71,7 +71,7 @@ It prints six checks and exits `0` only when all of them pass:
 | Check | What it proves |
 |---|---|
 | Duration | the night ran 6 hours or more, with no gap longer than three pass intervals |
-| Unattended | every process was started by the night loop, nothing by hand |
+| Unattended | every process start in the log is the `night` command, with no manual or interactive command. The restarts a person made are listed in [AUDIT.md](AUDIT.md) |
 | Resume | every kill was followed by a resume at the same step, cell and Tirion session, with no finished step run again |
 | Idempotence | exactly one PR per cell |
 | Gates | no PR was marked ready before its SonarQube gate passed, and nothing was merged |
